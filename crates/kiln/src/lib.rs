@@ -10,6 +10,7 @@ pub mod parse;
 pub mod snapshot;
 pub mod structure;
 pub mod terminology;
+pub mod ucum;
 pub mod validator;
 
 pub use context::Context;
