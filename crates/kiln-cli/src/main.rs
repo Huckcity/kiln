@@ -1,5 +1,8 @@
 //! kiln — a fast FHIR validator.
 
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 use kiln::outcome::Outcome;
 use kiln::validator::Validator;
 use kiln::Context;
@@ -51,17 +54,41 @@ fn cmd_validate(args: &[String]) -> ExitCode {
     let files: Vec<PathBuf> = o.files.iter().flat_map(|f| expand_paths(f)).collect();
     let (mut errs, mut warns, mut infos, mut bad_files) = (0, 0, 0, 0);
     let mut json_out = Vec::new();
-    for f in &files {
-        let name = f.to_string_lossy().to_string();
-        let text = match std::fs::read_to_string(f) {
-            Ok(t) => t,
-            Err(e) => {
-                eprintln!("error: {name}: {e}");
-                bad_files += 1;
-                continue;
+    // validate in parallel, report in order
+    let results: Vec<Option<(String, kiln::outcome::Outcome)>> = {
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let slots: Vec<std::sync::Mutex<Option<(String, kiln::outcome::Outcome)>>> =
+            files.iter().map(|_| std::sync::Mutex::new(None)).collect();
+        let threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(4)
+            .min(files.len().max(1));
+        std::thread::scope(|scope| {
+            for _ in 0..threads {
+                scope.spawn(|| loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if i >= files.len() {
+                        break;
+                    }
+                    let name = files[i].to_string_lossy().to_string();
+                    let r = match std::fs::read_to_string(&files[i]) {
+                        Ok(text) => Some((name, v.validate_text(&text))),
+                        Err(e) => {
+                            eprintln!("error: {name}: {e}");
+                            None
+                        }
+                    };
+                    *slots[i].lock().unwrap() = r;
+                });
             }
+        });
+        slots.into_iter().map(|m| m.into_inner().unwrap()).collect()
+    };
+    for r in results {
+        let Some((name, out)) = r else {
+            bad_files += 1;
+            continue;
         };
-        let out = v.validate_text(&text);
         errs += out.errors();
         warns += out.warnings();
         infos += out.infos();

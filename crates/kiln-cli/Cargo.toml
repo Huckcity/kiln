@@ -19,3 +19,4 @@ kiln-fhir = { path = "../kiln" }
 ureq = "3"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 tar = { version = "0.4", default-features = false }
+mimalloc = { version = "0.1", default-features = false }
