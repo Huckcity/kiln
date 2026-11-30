@@ -37,6 +37,34 @@ fn codings(v: &VCtx, node: NodeId) -> Vec<(NodeId, Option<String>, Option<String
     }
 }
 
+fn plain_code_membership(exp: &terminology::Expansion, code: &str, ctx: &crate::context::Context) -> Membership {
+    if exp.codes.keys().any(|(_, c)| c == code) {
+        return Membership::Yes;
+    }
+    let mut unknown = exp.incomplete || !exp.unknown_systems.is_empty();
+    for sys in &exp.whole_systems {
+        if sys == terminology::UCUM {
+            if crate::ucum::validate(code).is_ok() {
+                return Membership::Yes;
+            }
+            continue;
+        }
+        match terminology::code_system(ctx, sys) {
+            Some(cs) if cs.complete() => {
+                if cs.lookup(code).is_some() {
+                    return Membership::Yes;
+                }
+            }
+            _ => unknown = true,
+        }
+    }
+    if unknown {
+        Membership::Unknown("the value set could not be fully expanded".into())
+    } else {
+        Membership::No
+    }
+}
+
 pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) {
     let ed = &sd.elements[ei];
     let Some(b) = ed.binding.clone() else { return };
@@ -84,21 +112,7 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
             None => {
                 if v.tree.node(node).kind == Kind::Primitive {
                     // a plain code: any system in the expansion
-                    if exp.codes.keys().any(|(_, c)| c == code) {
-                        Membership::Yes
-                    } else if !exp.unknown_systems.is_empty() || exp.incomplete {
-                        if exp.whole_systems.contains(terminology::UCUM) {
-                            if crate::ucum::validate(code).is_ok() {
-                                Membership::Yes
-                            } else {
-                                Membership::No
-                            }
-                        } else {
-                            Membership::Unknown("the value set could not be fully expanded".into())
-                        }
-                    } else {
-                        Membership::No
-                    }
+                    plain_code_membership(&exp, code, v.ctx)
                 } else {
                     Membership::No
                 }

@@ -73,13 +73,27 @@ impl<'c> Parser<'c> {
     // ---------------------------------------------------------------- JSON
 
     pub fn parse_json_text(mut self, text: &str, opts: &ParseOptions) -> (Option<Tree>, Vec<Issue>) {
-        let parsed = JsonParser::new(text, JsonOptions { allow_comments: opts.allow_comments }).parse();
+        let parsed = JsonParser::new(text, JsonOptions { allow_comments: opts.allow_comments, lenient: true }).parse_recovering();
         match parsed {
             Err(e) => {
                 self.issues.push(issue(Severity::Fatal, "invalid", "json-syntax", format!("Error parsing JSON: {}", e.msg), "", e.pos));
                 (None, self.issues)
             }
-            Ok((j, _)) => {
+            Ok((j, recovered)) => {
+                let root = j.str_at("resourceType").unwrap_or("$").to_string();
+                for r in recovered {
+                    let mut p = root.clone();
+                    for seg in &r.path {
+                        match seg {
+                            crate::json::PathSeg::Key(k) => {
+                                p.push('.');
+                                p.push_str(k);
+                            }
+                            crate::json::PathSeg::Index(i) => p.push_str(&format!("[{i}]")),
+                        }
+                    }
+                    self.issues.push(issue(Severity::Error, "invalid", "json-syntax-recovered", r.msg, &p, r.pos));
+                }
                 if j.as_object().is_none() {
                     self.issues.push(issue(Severity::Fatal, "invalid", "json-root", "The JSON root must be an object".into(), "", j.pos));
                     return (None, self.issues);
@@ -167,9 +181,6 @@ impl<'c> Parser<'c> {
                 continue; // handled with the partner
             }
             let partner = if underscore { None } else { props.iter().find(|(kk, _, _)| kk.strip_prefix('_') == Some(base)).map(|(_, _, v)| v) };
-            if k == "fhir_comments" {
-                continue;
-            }
             match sd.match_child(elem, base) {
                 None => {
                     let p = self.tree.path(node);
@@ -237,6 +248,9 @@ impl<'c> Parser<'c> {
                     if !repeating {
                         self.err("json-array-not-allowed", format!("This property must be a simple value, not an array (at _{name})"), &ppath, *pos);
                     }
+                    if a.is_empty() {
+                        self.err("json-array-empty", "Array cannot be empty - the property should not be present if it has no values".into(), &ppath, *pos);
+                    }
                     a.iter().map(|x| if matches!(x.kind, JsonKind::Null) { None } else { Some(x) }).collect()
                 }
                 Some(v) => {
@@ -282,8 +296,11 @@ impl<'c> Parser<'c> {
                         }
                         JsonKind::Null => {}
                         _ => {
-                            let p = self.path_of(Some(node), &name, index);
-                            self.err("json-primitive-object", format!("This property must be a primitive value, not a {}", json_kind_desc(v)), &p, v.pos);
+                            let mut p = self.path_of(Some(node), &name, index);
+                            if is_choice {
+                                p.push_str(&format!(".ofType({type_code})"));
+                            }
+                            self.err("json-primitive-object", format!("The property '{name}' is invalid (a primitive value is required, not a {})", json_kind_desc(v)), &p, v.pos);
                             continue;
                         }
                     }
@@ -448,7 +465,12 @@ impl<'c> Parser<'c> {
     fn xml_attrs_check(&mut self, doc: &roxmltree::Document, el: roxmltree::Node, node: NodeId, allowed: &[&str]) {
         for a in el.attributes() {
             let n = a.name();
-            if a.namespace() == Some("http://www.w3.org/2001/XMLSchema-instance") || a.namespace() == Some("http://www.w3.org/2000/xmlns/") {
+            if a.namespace() == Some("http://www.w3.org/2000/xmlns/") {
+                continue;
+            }
+            if a.namespace() == Some("http://www.w3.org/2001/XMLSchema-instance") {
+                let p = self.tree.path(node);
+                self.err("xml-unknown-attribute", format!("Undefined attribute '@xsi:{n}' on {} for type {}", el.tag_name().name(), self.tree.node(node).type_code), &p, self.xpos(doc, el));
                 continue;
             }
             if a.namespace().is_none() && allowed.contains(&n) {
@@ -467,9 +489,10 @@ impl<'c> Parser<'c> {
         // first pass to know totals for repeating index
         for c in el.children() {
             if c.is_text() {
-                if !c.text().unwrap_or("").trim().is_empty() {
+                let txt = c.text().unwrap_or("").trim();
+                if !txt.is_empty() {
                     let p = self.tree.path(node);
-                    self.err("xml-text", "Text content is not allowed here".into(), &p, self.xpos(doc, el));
+                    self.err("xml-text", format!("Text should not be present ('{txt}')"), &p, self.xpos(doc, el));
                 }
                 continue;
             }
@@ -486,7 +509,8 @@ impl<'c> Parser<'c> {
                 self.err("xml-namespace", format!("Element '{cname}' is in the wrong namespace '{}'", c.tag_name().namespace().unwrap_or("")), &p, self.xpos(doc, c));
                 continue;
             }
-            let Some((ci, choice_type)) = sd.match_child(elem, cname) else {
+            let prim_value = self.tree.node(node).kind == Kind::Primitive && cname == "value";
+            let Some((ci, choice_type)) = sd.match_child(elem, cname).filter(|_| !prim_value) else {
                 let p = self.tree.path(node);
                 self.err("unknown-property", format!("Undefined element '{cname}'"), &p, self.xpos(doc, c));
                 continue;

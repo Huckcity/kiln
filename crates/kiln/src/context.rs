@@ -61,7 +61,7 @@ pub fn parse_resource_text(text: &str, filename: &str, ctx: Option<&Context>) ->
         let (tree, _) = crate::parse::Parser::new(ctx, crate::model::Format::Xml).parse_xml_text(text);
         tree.map(|t| crate::compose::to_json(&t))
     } else {
-        JsonParser::new(text, JsonOptions { allow_comments: true }).parse().ok().map(|(j, _)| j)
+        JsonParser::new(text, JsonOptions { allow_comments: true, lenient: false }).parse().ok().map(|(j, _)| j)
     }
 }
 

@@ -12,6 +12,8 @@ pub(crate) fn check_resource(v: &mut VCtx, node: NodeId) {
         if let Some(id) = v.tree.node(idn).value.clone() {
             if id.len() > 64 {
                 v.error(idn, "invalid", "id-too-long", format!("Invalid Resource id: Too long ({} chars)", id.len()));
+            } else if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.') || id.is_empty() {
+                v.error(idn, "invalid", "id-invalid", format!("Invalid Resource id: Invalid Characters ('{id}')"));
             }
         }
     }

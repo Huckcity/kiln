@@ -42,6 +42,23 @@ impl std::fmt::Display for JsonError {
 #[derive(Debug, Clone, Default)]
 pub struct JsonOptions {
     pub allow_comments: bool,
+    /// Recover from common syntax faults (comments, missing/extra commas, unquoted
+    /// names) and record them instead of failing.
+    pub lenient: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum PathSeg {
+    Key(String),
+    Index(usize),
+}
+
+/// A recovered syntax problem: message, position and the JSON path of the enclosing value.
+#[derive(Debug, Clone)]
+pub struct Recovered {
+    pub msg: String,
+    pub pos: Pos,
+    pub path: Vec<PathSeg>,
 }
 
 pub struct JsonParser<'a> {
@@ -51,6 +68,8 @@ pub struct JsonParser<'a> {
     col: u32,
     opts: JsonOptions,
     pub comments_seen: bool,
+    pub recovered: Vec<Recovered>,
+    stack: Vec<PathSeg>,
 }
 
 impl Json {
@@ -199,12 +218,27 @@ pub fn arr(v: Vec<Json>) -> Json {
 
 impl<'a> JsonParser<'a> {
     pub fn new(src: &'a str, opts: JsonOptions) -> Self {
-        let mut p = JsonParser { src: src.as_bytes(), i: 0, line: 1, col: 1, opts, comments_seen: false };
+        let mut p = JsonParser { src: src.as_bytes(), i: 0, line: 1, col: 1, opts, comments_seen: false, recovered: Vec::new(), stack: Vec::new() };
         // skip BOM
         if p.src.starts_with(&[0xEF, 0xBB, 0xBF]) {
             p.i = 3;
         }
         p
+    }
+
+    /// Parse, returning recovered problems as well (lenient mode).
+    pub fn parse_recovering(mut self) -> Result<(Json, Vec<Recovered>), JsonError> {
+        self.ws()?;
+        let v = self.value(0)?;
+        self.ws()?;
+        if self.i < self.src.len() {
+            return Err(self.err("Unexpected content after end of JSON"));
+        }
+        Ok((v, self.recovered))
+    }
+
+    fn recover(&mut self, msg: &str) {
+        self.recovered.push(Recovered { msg: msg.to_string(), pos: self.pos(), path: self.stack.clone() });
     }
 
     pub fn parse(mut self) -> Result<(Json, bool), JsonError> {
@@ -245,7 +279,10 @@ impl<'a> JsonParser<'a> {
                 }
                 Some(b'/') if self.src.get(self.i + 1) == Some(&b'/') => {
                     if !self.opts.allow_comments {
-                        return Err(self.err("Comments are not allowed in JSON"));
+                        if !self.opts.lenient {
+                            return Err(self.err("Comments are not allowed in JSON"));
+                        }
+                        self.recover("Comments are not allowed in JSON");
                     }
                     self.comments_seen = true;
                     while let Some(c) = self.peek() {
@@ -257,7 +294,10 @@ impl<'a> JsonParser<'a> {
                 }
                 Some(b'/') if self.src.get(self.i + 1) == Some(&b'*') => {
                     if !self.opts.allow_comments {
-                        return Err(self.err("Comments are not allowed in JSON"));
+                        if !self.opts.lenient {
+                            return Err(self.err("Comments are not allowed in JSON"));
+                        }
+                        self.recover("Comments are not allowed in JSON");
                     }
                     self.comments_seen = true;
                     self.bump();
@@ -295,25 +335,61 @@ impl<'a> JsonParser<'a> {
                     loop {
                         self.ws()?;
                         let kpos = self.pos();
-                        if self.peek() != Some(b'"') {
-                            if self.peek() == Some(b'}') && self.opts.allow_comments {
-                                self.bump();
-                                break;
+                        let k = if self.peek() == Some(b'"') {
+                            self.string()?
+                        } else if self.peek() == Some(b'}') && (self.opts.allow_comments || self.opts.lenient) {
+                            if !self.opts.allow_comments {
+                                self.recover("There is an extra comma at the end of the Object in the JSON");
                             }
+                            self.bump();
+                            break;
+                        } else if self.opts.lenient && matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_')) {
+                            let st = self.i;
+                            while matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_')) {
+                                self.bump();
+                            }
+                            let name = String::from_utf8_lossy(&self.src[st..self.i]).to_string();
+                            self.recover(&format!("The JSON property '{name}' has no quotes around the name of the property"));
+                            name
+                        } else {
                             return Err(self.err("Expected a property name in double quotes"));
-                        }
-                        let k = self.string()?;
+                        };
                         self.ws()?;
                         if self.bump() != Some(b':') {
                             return Err(self.err("Expected ':' after property name"));
                         }
                         self.ws()?;
-                        let v = self.value(depth + 1)?;
+                        self.stack.push(PathSeg::Key(k.clone()));
+                        let v = if self.opts.lenient && matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_')) && !self.src[self.i..].starts_with(b"true") && !self.src[self.i..].starts_with(b"false") && !self.src[self.i..].starts_with(b"null") {
+                            let vpos = self.pos();
+                            let st = self.i;
+                            while matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' | b'-' | b'.')) {
+                                self.bump();
+                            }
+                            let word = String::from_utf8_lossy(&self.src[st..self.i]).to_string();
+                            self.stack.pop();
+                            self.recover(&format!("The JSON property '{k}' has no quotes around the value of the property '{word}'"));
+                            self.stack.push(PathSeg::Key(k.clone()));
+                            Json { kind: JsonKind::String(word), pos: vpos }
+                        } else {
+                            self.value(depth + 1)?
+                        };
+                        self.stack.pop();
                         props.push((k, kpos, v));
                         self.ws()?;
-                        match self.bump() {
-                            Some(b',') => continue,
-                            Some(b'}') => break,
+                        match self.peek() {
+                            Some(b',') => {
+                                self.bump();
+                                continue;
+                            }
+                            Some(b'}') => {
+                                self.bump();
+                                break;
+                            }
+                            Some(b'"') if self.opts.lenient => {
+                                self.recover("A Comma is missing in the JSON");
+                                continue;
+                            }
                             _ => return Err(self.err("Expected ',' or '}' in object")),
                         }
                     }
@@ -329,15 +405,30 @@ impl<'a> JsonParser<'a> {
                 } else {
                     loop {
                         self.ws()?;
-                        if self.peek() == Some(b']') && self.opts.allow_comments {
+                        if self.peek() == Some(b']') && (self.opts.allow_comments || self.opts.lenient) {
+                            if !self.opts.allow_comments {
+                                self.recover("There is an extra comma at the end of the Array in the JSON");
+                            }
                             self.bump();
                             break;
                         }
+                        self.stack.push(PathSeg::Index(items.len()));
                         items.push(self.value(depth + 1)?);
+                        self.stack.pop();
                         self.ws()?;
-                        match self.bump() {
-                            Some(b',') => continue,
-                            Some(b']') => break,
+                        match self.peek() {
+                            Some(b',') => {
+                                self.bump();
+                                continue;
+                            }
+                            Some(b']') => {
+                                self.bump();
+                                break;
+                            }
+                            Some(b'"' | b'{' | b'[' | b'0'..=b'9' | b'-' | b't' | b'f' | b'n') if self.opts.lenient => {
+                                self.recover("A Comma is missing in the JSON");
+                                continue;
+                            }
                             _ => return Err(self.err("Expected ',' or ']' in array")),
                         }
                     }
