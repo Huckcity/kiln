@@ -17,3 +17,12 @@ jobs:
         with:
           files: web/examples/patient-valid.json
           args: --no-tx
+
+  published:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Huckcity/kiln-action@v1
+        with:
+          files: web/examples/patient-valid.json
+          args: --no-tx
