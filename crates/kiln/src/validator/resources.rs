@@ -90,15 +90,20 @@ fn check_contained_referenced(v: &mut VCtx, node: NodeId) {
                 if k != c {
                     let mut tmp = Vec::new();
                     refs(&t, k, &mut tmp);
-                    if t.node(k).type_code == "Reference" {
+                    let kn = t.node(k);
+                    if kn.type_code == "Reference" {
                         if let Some(r) = t.child_value(k, "reference") {
                             tmp.push(r.to_string());
+                        }
+                    } else if matches!(kn.type_code.as_str(), "canonical" | "uri" | "url") {
+                        if let Some(val) = &kn.value {
+                            tmp.push(val.clone());
                         }
                     }
                     others.extend(tmp);
                 }
             }
-            others.iter().any(|r| *r == target)
+            others.contains(&target)
         };
         let refers_to_container = own.iter().any(|r| r == "#");
         let _ = &all;

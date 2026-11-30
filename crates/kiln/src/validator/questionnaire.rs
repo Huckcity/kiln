@@ -415,13 +415,14 @@ fn validate_item(v: &mut VCtx, cx: &mut QCtx, qi: &QItem, ri: NodeId) {
             let exclusive = list(qi.j, "answerOption").iter().any(|o| {
                 o.get("valueCoding")
                     .map(|c| c.str_at("system") == sys && c.str_at("code") == code)
-                    .unwrap_or(false) && list(o, "extension").iter().any(|x| {
-                    x.str_at("url")
+                    .unwrap_or(false)
+                    && list(o, "extension").iter().any(|x| {
+                        x.str_at("url")
                         == Some(
                             "http://hl7.org/fhir/StructureDefinition/questionnaire-optionExclusive",
                         )
                         && x.get("valueBoolean").and_then(|b| b.as_bool()) == Some(true)
-                })
+                    })
             });
             if exclusive {
                 v.error(
