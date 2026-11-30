@@ -454,3 +454,39 @@ fn filter_match(cs: &CodeSys, con: &Concept, f: &Json) -> bool {
         _ => false,
     }
 }
+
+// ---------------------------------------------------------------------------
+// External terminology services
+
+/// A code validation request sent to a terminology service.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct TxRequest {
+    pub system: Option<String>,
+    pub version: Option<String>,
+    pub code: String,
+    pub display: Option<String>,
+    /// When set, validate membership in this value set; otherwise validate against the code system.
+    pub value_set: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TxIssue {
+    pub severity: crate::outcome::Severity,
+    pub text: String,
+    /// The part of the coding the issue is about: "code", "display", "system", "version" or "".
+    pub location: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct TxResponse {
+    pub result: bool,
+    pub display: Option<String>,
+    pub message: Option<String>,
+    pub issues: Vec<TxIssue>,
+}
+
+/// A terminology service (for example a FHIR terminology server reached over HTTP).
+/// The core library never does I/O itself; hosts plug an implementation in.
+pub trait Terminology: Send + Sync {
+    fn validate_code(&self, req: &TxRequest) -> Option<TxResponse>;
+}

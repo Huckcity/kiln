@@ -6,7 +6,7 @@
 //! GET  /metadata                 a minimal CapabilityStatement
 //! GET  /health                   "ok"
 
-use crate::setup::{build_context, parse_opts, HELP};
+use crate::setup::{build_context, parse_opts, tx_client, HELP};
 use kiln::json::{arr, obj, s, Json};
 use kiln::validator::Validator;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -29,7 +29,11 @@ pub fn serve(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let v = Arc::new(Validator::with_options(Arc::new(ctx), o.vopts.clone()));
+    let mut v = Validator::with_options(Arc::new(ctx), o.vopts.clone());
+    if let Some(tx) = tx_client(&o) {
+        v = v.with_terminology(tx);
+    }
+    let v = Arc::new(v);
     let addr = format!("0.0.0.0:{}", o.port);
     let listener = match TcpListener::bind(&addr) {
         Ok(l) => l,

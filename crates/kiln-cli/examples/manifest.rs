@@ -109,6 +109,7 @@ fn main() {
     let filter = arg("--filter");
     let out_dir = arg("--out").map(PathBuf::from);
     let verbose = args.iter().any(|a| a == "-v");
+    let tx: Option<Arc<kiln_cli::tx::TxClient>> = arg("--tx").map(|u| Arc::new(kiln_cli::tx::TxClient::new(&u, Some(PathBuf::from("bench/tx-cache")))));
     let manifest = kiln::json::parse(&std::fs::read_to_string(dir.join("manifest.json")).unwrap()).unwrap();
     let mut cache = PackageCache::new();
     cache.verbose = verbose;
@@ -220,7 +221,10 @@ fn main() {
                 let ctx = Arc::new(ctx);
                 let extra: Vec<String> = t.get("profile").and_then(|p| p.str_at("source")).filter(|s| s.starts_with("http")).map(|s| vec![s.to_string()]).unwrap_or_default();
                 let ctx = if std::env::var("KILN_NO_AUTOLOAD").is_ok() { ctx } else { kiln_cli::autoload::augment(&ctx, &text, &extra, &cache) };
-                let v = Validator::with_options(ctx.clone(), opts);
+                let mut v = Validator::with_options(ctx.clone(), opts);
+                if let Some(tx) = &tx {
+                    v = v.with_terminology(tx.clone());
+                }
                 let t1 = std::time::Instant::now();
                 let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| v.validate_text(&text)));
                 kiln_ms += t1.elapsed().as_secs_f64() * 1000.0;
@@ -274,7 +278,10 @@ fn main() {
                             let _ = pctx.add_file_text(&text, src, "test");
                         }
                     }
-                    let pv = Validator::with_options(Arc::new(pctx), v.opts.clone());
+                    let mut pv = Validator::with_options(Arc::new(pctx), v.opts.clone());
+                    if let Some(tx) = &tx {
+                        pv = pv.with_terminology(tx.clone());
+                    }
                     let po = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pv.validate_text_with(&text, &[purl.clone()])));
                     let pgot = match po {
                         Ok(o) => issues_to_exp(&o.issues),
@@ -311,6 +318,10 @@ fn main() {
     report.push('\n');
     report.push_str(&firely.row("Firely SDK (current)"));
     report.push_str(&format!("\n\nSkipped (non-FHIR formats / logical models / no expected outcome): {skipped}. Wall time {:.1}s, Kiln validation time {:.0} ms.\n", t0.elapsed().as_secs_f64(), kiln_ms));
+    if let Some(tx) = &tx {
+        let st = tx.stats.lock().unwrap();
+        report.push_str(&format!("Terminology server {}: {} cached, {} fetched.\n", tx.base, st.0, st.1));
+    }
     println!("{report}");
     if let Some(od) = out_dir {
         std::fs::create_dir_all(&od).unwrap();

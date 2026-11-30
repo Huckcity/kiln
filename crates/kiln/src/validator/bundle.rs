@@ -118,12 +118,18 @@ pub(crate) fn check_reference(v: &mut VCtx, node: NodeId, ed: &ElemDef) {
                 v.error(node, "structure", "ref-bundle-nofullurl", "Relative Reference appears inside Bundle whose entry is missing a fullUrl".into());
             }
         }
-        // a relative reference inside a RESTful bundle must resolve to an entry
-        if !r.starts_with('#') && !is_absolute(&r) && resolved.is_none() {
-            if let Some(fu) = v.tree.child_value(entry, "fullUrl") {
-                if fu.starts_with("http") && ref_type_id(fu).is_some() {
-                    v.error(node, "not-found", "ref-bundle-unresolved", format!("Bundled or contained reference not found within the bundle/resource {r}"));
-                }
+    }
+    // aggregation rules: the target must be contained / bundled
+    let aggs: Vec<String> = ed.types.iter().filter(|t| t.code == "Reference").flat_map(|t| t.aggregation.clone()).collect();
+    if !aggs.is_empty() && !aggs.iter().any(|a| a == "referenced") {
+        let contained = r.starts_with('#') && resolved.is_some();
+        let bundled = !r.starts_with('#') && resolved.is_some() && enclosing_entry(v, node).is_some();
+        let ok = (aggs.iter().any(|a| a == "contained") && contained) || (aggs.iter().any(|a| a == "bundled") && bundled);
+        if !ok {
+            if aggs.iter().any(|a| a == "bundled") && enclosing_entry(v, node).is_some() {
+                v.error(node, "not-found", "ref-aggregation", format!("Bundled or contained reference not found within the bundle/resource {r}"));
+            } else if !aggs.iter().any(|a| a == "bundled") && !r.starts_with('#') {
+                v.error(node, "structure", "ref-aggregation", format!("Reference '{r}' must be to a contained resource (aggregation = {})", aggs.join(", ")));
             }
         }
     }

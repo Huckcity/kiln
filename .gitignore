@@ -7,3 +7,4 @@
 /web/pkg
 *.swp
 /bench/package-cache
+/bench/tx-cache

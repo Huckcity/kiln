@@ -65,8 +65,30 @@ impl<'a> Env<'a> {
     }
 }
 
+static NOW_PROVIDER: std::sync::OnceLock<fn() -> f64> = std::sync::OnceLock::new();
+
+/// Override the clock (seconds since the Unix epoch). Needed on platforms without
+/// `SystemTime`, such as wasm32-unknown-unknown.
+pub fn set_now_provider(f: fn() -> f64) {
+    let _ = NOW_PROVIDER.set(f);
+}
+
+fn now_secs() -> f64 {
+    if let Some(f) = NOW_PROVIDER.get() {
+        return f();
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        0.0
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
+    }
+}
+
 pub fn now_dt() -> DT {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+    let secs = now_secs();
     let total = secs as i64;
     let ms = ((secs - total as f64) * 1000.0) as u32;
     let days = total.div_euclid(86400);

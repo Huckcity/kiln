@@ -62,14 +62,22 @@ pub struct Validator {
     pub ctx: Arc<Context>,
     pub opts: ValidationOptions,
     pub(crate) exprs: ExprCache,
+    /// Optional terminology service for code systems that aren't available locally.
+    pub tx: Option<Arc<dyn crate::terminology::Terminology>>,
 }
 
 impl Validator {
     pub fn new(ctx: Arc<Context>) -> Validator {
-        Validator { ctx, opts: ValidationOptions::default(), exprs: ExprCache::default() }
+        Validator { ctx, opts: ValidationOptions::default(), exprs: ExprCache::default(), tx: None }
     }
     pub fn with_options(ctx: Arc<Context>, opts: ValidationOptions) -> Validator {
-        Validator { ctx, opts, exprs: ExprCache::default() }
+        Validator { ctx, opts, exprs: ExprCache::default(), tx: None }
+    }
+
+    /// Attach a terminology service.
+    pub fn with_terminology(mut self, tx: Arc<dyn crate::terminology::Terminology>) -> Validator {
+        self.tx = Some(tx);
+        self
     }
 
     /// Parse and validate a document (JSON or XML).
@@ -294,7 +302,7 @@ impl<'v> VCtx<'v> {
                     }
                 }
                 let p = tr.profiles[0].clone();
-                if self.once(node, format!("typeprof|{p}")) {
+                if tc != "Extension" && self.once(node, format!("typeprof|{p}")) {
                     self.error(node, "not-found", "type-profile-unknown", format!("Unable to find profile {p} for the type {tc}"));
                 }
             }

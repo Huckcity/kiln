@@ -113,7 +113,30 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
     if any_yes {
         return;
     }
-    if let Some(_r) = unknown_reason {
+    if unknown_reason.is_some() {
+        if let Some(tx) = v.v.tx.clone() {
+            let mut any_in = false;
+            let mut any_answer = false;
+            for (_, sys, code) in &items {
+                let Some(code) = code else { continue };
+                let req = terminology::TxRequest { system: sys.clone(), version: None, code: code.clone(), display: None, value_set: Some(vs_url.clone()) };
+                if let Some(resp) = tx.validate_code(&req) {
+                    any_answer = true;
+                    if resp.result {
+                        any_in = true;
+                        break;
+                    }
+                }
+            }
+            if any_in {
+                return;
+            }
+            if any_answer {
+                unknown_reason = None;
+            }
+        }
+    }
+    if unknown_reason.is_some() {
         if b.strength == "required" {
             v.info(node, "not-found", "binding-unknown", format!("Could not confirm that the codes provided are from the required value set {} because there is no terminology service", vs_url));
         }

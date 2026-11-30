@@ -1,0 +1,15 @@
+[package]
+name = "kiln-wasm"
+description = "Kiln FHIR validator for the browser (WebAssembly)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kiln-fhir = { path = "../kiln" }
+wasm-bindgen = "=0.2.130"

@@ -4,7 +4,7 @@ use kiln::outcome::{Outcome, Severity};
 use kiln::validator::{ValidationOptions, Validator};
 use kiln::Context;
 use kiln_cli::packages::PackageCache;
-use kiln_cli::setup::{build_context, expand_paths, parse_opts, Opts, HELP};
+use kiln_cli::setup::{build_context, expand_paths, parse_opts, tx_client, Opts, HELP};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -46,7 +46,10 @@ fn cmd_validate(args: &[String]) -> ExitCode {
         }
     };
     let load_ms = t0.elapsed().as_millis();
-    let v = Validator::with_options(Arc::new(ctx), o.vopts.clone());
+    let mut v = Validator::with_options(Arc::new(ctx), o.vopts.clone());
+    if let Some(tx) = tx_client(&o) {
+        v = v.with_terminology(tx);
+    }
     let files: Vec<PathBuf> = o.files.iter().flat_map(|f| expand_paths(f)).collect();
     let (mut errs, mut warns, mut infos, mut bad_files) = (0, 0, 0, 0);
     let mut json_out = Vec::new();
@@ -233,6 +236,59 @@ fn cmd_packages(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn cmd_pack(args: &[String]) -> ExitCode {
+    // kiln pack --out file.tgz --name id --version v <id#ver>...
+    let mut out = None;
+    let mut name = "kiln.bundle".to_string();
+    let mut version = "1.0.0".to_string();
+    let mut specs = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--out" => {
+                i += 1;
+                out = args.get(i).cloned();
+            }
+            "--name" => {
+                i += 1;
+                name = args.get(i).cloned().unwrap_or(name);
+            }
+            "--version" => {
+                i += 1;
+                version = args.get(i).cloned().unwrap_or(version);
+            }
+            s => specs.push(s.to_string()),
+        }
+        i += 1;
+    }
+    let Some(out) = out else {
+        eprintln!("usage: kiln pack --out bundle.tgz [--name id] [--version v] <package#version>...");
+        return ExitCode::from(2);
+    };
+    let cache = PackageCache::new();
+    let mut folders = Vec::new();
+    for s in &specs {
+        let (id, v) = s.split_once('#').map(|(a, b)| (a.to_string(), Some(b.to_string()))).unwrap_or((s.clone(), None));
+        match cache.resolve_version(&id, v.as_deref()).and_then(|v| cache.fetch(&id, &v)) {
+            Ok(f) => folders.push(f),
+            Err(e) => {
+                eprintln!("error: {e}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    match kiln_cli::pack::pack(&folders, &name, &version, Path::new(&out)) {
+        Ok((n, size)) => {
+            println!("{out}: {n} resources, {:.1} MB", size as f64 / 1e6);
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(|s| s.as_str()) {
@@ -241,6 +297,7 @@ fn main() -> ExitCode {
         Some("convert") => cmd_convert(&args[1..]),
         Some("serve") => kiln_cli::server::serve(&args[1..]),
         Some("packages") => cmd_packages(&args[1..]),
+        Some("pack") => cmd_pack(&args[1..]),
         Some("version") | Some("--version") | Some("-V") => {
             println!("kiln {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS

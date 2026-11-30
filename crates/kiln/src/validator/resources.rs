@@ -2,6 +2,7 @@
 
 use super::VCtx;
 use crate::model::NodeId;
+use crate::outcome::Severity;
 use crate::terminology;
 
 pub(crate) fn check_resource(v: &mut VCtx, node: NodeId) {
@@ -129,6 +130,13 @@ fn check_coding(v: &mut VCtx, node: NodeId) {
     let cs = terminology::code_system_version(v.ctx, &sys, version.as_deref()).or_else(|| terminology::code_system(v.ctx, &sys));
     match cs {
         None => {
+            if let Some(tx) = v.v.tx.clone() {
+                let req = terminology::TxRequest { system: Some(sys.clone()), version: version.clone(), code: code.clone(), display: display.clone(), value_set: None };
+                if let Some(resp) = tx.validate_code(&req) {
+                    report_tx_issues(v, node, &resp);
+                    return;
+                }
+            }
             if terminology::is_external_system(&sys) {
                 return;
             }
@@ -175,6 +183,23 @@ fn check_coding(v: &mut VCtx, node: NodeId) {
                 }
             }
         }
+    }
+}
+
+/// Map terminology-service issues onto the coding's elements.
+pub(crate) fn report_tx_issues(v: &mut VCtx, node: NodeId, resp: &terminology::TxResponse) {
+    let t = v.tree.clone();
+    for i in &resp.issues {
+        let target = match i.location.as_str() {
+            "code" | "display" | "system" | "version" => t.child(node, &i.location).unwrap_or(node),
+            _ => node,
+        };
+        let mut sev = if i.location == "display" && i.severity.is_error() { v.v.opts.wrong_display } else { i.severity };
+        if i.text.starts_with("A definition for CodeSystem") || i.text.contains("could not be found, so the code cannot be validated") {
+            sev = Severity::Warning;
+        }
+        let rule = if i.location == "display" { "tx-display" } else { "tx-code" };
+        v.issue(target, sev, if sev.is_error() { "code-invalid" } else { "informational" }, rule, i.text.clone());
     }
 }
 

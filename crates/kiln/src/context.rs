@@ -20,6 +20,7 @@ pub struct ResourceEntry {
     pub package: String,
     pub filename: String,
     raw: RwLock<Option<Arc<[u8]>>>,
+    path: Option<std::path::PathBuf>,
     parsed: OnceLock<Option<Arc<Json>>>,
 }
 
@@ -27,7 +28,10 @@ impl ResourceEntry {
     pub fn json(&self) -> Option<Arc<Json>> {
         self.parsed
             .get_or_init(|| {
-                let raw = self.raw.write().ok()?.take()?;
+                let raw: Arc<[u8]> = match self.raw.write().ok()?.take() {
+                    Some(r) => r,
+                    None => std::fs::read(self.path.as_ref()?).ok()?.into(),
+                };
                 let text = String::from_utf8_lossy(&raw);
                 parse_resource_text(&text, &self.filename, None).map(Arc::new)
             })
@@ -43,6 +47,7 @@ impl ResourceEntry {
             package: package.to_string(),
             filename: filename.to_string(),
             raw: RwLock::new(None),
+            path: None,
             parsed: OnceLock::new(),
         };
         let _ = e.parsed.set(Some(Arc::new(j)));
@@ -197,6 +202,42 @@ impl Context {
     /// Load an extracted npm package folder (the folder containing `package/`, or `package/` itself).
     pub fn load_package_dir(&mut self, dir: &Path) -> Result<(String, String), String> {
         let pdir = if dir.join("package").is_dir() { dir.join("package") } else { dir.to_path_buf() };
+        // fast path: index + lazy file reads
+        let index_path = pdir.join(".index.json");
+        let pj_path = pdir.join("package.json");
+        if index_path.exists() && pj_path.exists() {
+            let pj = json::parse(&std::fs::read_to_string(&pj_path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+            let index = json::parse(&std::fs::read_to_string(&index_path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+            if let Some(list) = index.get("files").and_then(|f| f.as_array()) {
+                let name = pj.str_at("name").unwrap_or("?").to_string();
+                let version = pj.str_at("version").unwrap_or("?").to_string();
+                if self.has_package(&name, &version) {
+                    return Ok((name, version));
+                }
+                self.note_core_version(&name, &pj);
+                let pkg = format!("{name}#{version}");
+                for f in list {
+                    let (Some(fname), Some(rt)) = (f.str_at("filename"), f.str_at("resourceType")) else { continue };
+                    if !is_conformance_type(rt) {
+                        continue;
+                    }
+                    self.push(ResourceEntry {
+                        rtype: rt.to_string(),
+                        id: f.str_at("id").unwrap_or("").to_string(),
+                        url: f.str_at("url").map(|s| s.to_string()),
+                        version: f.str_at("version").map(|s| s.to_string()),
+                        package: pkg.clone(),
+                        filename: fname.to_string(),
+                        raw: RwLock::new(None),
+                        path: Some(pdir.join(fname)),
+                        parsed: OnceLock::new(),
+                    });
+                }
+                self.packages.push((name.clone(), version.clone()));
+                self.sd_cache.write().unwrap().clear();
+                return Ok((name, version));
+            }
+        }
         let mut files = HashMap::new();
         for ent in std::fs::read_dir(&pdir).map_err(|e| format!("{}: {e}", pdir.display()))? {
             let ent = ent.map_err(|e| e.to_string())?;
@@ -206,6 +247,14 @@ impl Context {
             }
         }
         self.load_package_files(files)
+    }
+
+    fn note_core_version(&mut self, name: &str, pj: &Json) {
+        if let Some(fv) = pj.get("fhirVersions").and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str()) {
+            if name.starts_with("hl7.fhir.r") && name.ends_with(".core") {
+                self.fhir_version = fv.to_string();
+            }
+        }
     }
 
     fn load_package_files(&mut self, mut files: HashMap<String, Vec<u8>>) -> Result<(String, String), String> {
@@ -241,6 +290,7 @@ impl Context {
                         package: pkg.clone(),
                         filename: fname.to_string(),
                         raw: RwLock::new(Some(raw.into())),
+                        path: None,
                         parsed: OnceLock::new(),
                     });
                 }

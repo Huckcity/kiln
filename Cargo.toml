@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/kiln", "crates/kiln-cli"]
+members = ["crates/kiln", "crates/kiln-cli", "crates/kiln-wasm"]
 
 [workspace.package]
 version = "0.1.0"

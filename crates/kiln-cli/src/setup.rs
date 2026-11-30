@@ -26,7 +26,9 @@ VALIDATE / SERVE OPTIONS:
   --best-practice <ignore|warning|error>
   --allow-extension-domain <url>     Accept unknown extensions under this URL prefix
   --no-terminology-packages          Don't load hl7.terminology / extensions / tools packages
-  --offline                          Never download packages
+  --tx <url>                         Terminology server for SNOMED, LOINC etc. (default https://tx.fhir.org/r4)
+  --no-tx                            Don't use a terminology server
+  --offline                          Never download packages or call the terminology server
   --quiet, -q                        Only print the summary
 
 Exit status: 0 = no errors, 1 = validation errors, 2 = usage or setup problem.";
@@ -43,6 +45,7 @@ pub struct Opts {
     pub no_tx_packages: bool,
     pub quiet: bool,
     pub port: u16,
+    pub tx: Option<String>,
 }
 
 pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
@@ -58,6 +61,7 @@ pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
         no_tx_packages: false,
         quiet: false,
         port: 8080,
+        tx: Some("default".into()),
     };
     let mut i = 0;
     while i < args.len() {
@@ -93,6 +97,8 @@ pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
             "--offline" => std::env::set_var("KILN_OFFLINE", "1"),
             "--quiet" | "-q" => o.quiet = true,
             "--port" => o.port = val()?.parse().map_err(|_| "bad port")?,
+            "--tx" | "-tx" => o.tx = Some(val()?),
+            "--no-tx" => o.tx = None,
             "--allow-comments" => o.vopts.allow_comments = true,
             s if s.starts_with('-') => return Err(format!("unknown option {s}")),
             _ => o.files.push(a.to_string()),
@@ -101,6 +107,26 @@ pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
     }
     o.vopts.profiles = o.profiles.clone();
     Ok(o)
+}
+
+/// The terminology client for these options (None when disabled).
+pub fn tx_client(o: &Opts) -> Option<std::sync::Arc<crate::tx::TxClient>> {
+    let base = o.tx.clone()?;
+    if std::env::var("KILN_OFFLINE").is_ok() {
+        return None;
+    }
+    let base = if base == "default" {
+        match o.fhir.as_str() {
+            v if v.starts_with('5') => "https://tx.fhir.org/r5".to_string(),
+            v if v.starts_with("4.3") => "https://tx.fhir.org/r4".to_string(),
+            v if v.starts_with('3') => "https://tx.fhir.org/r3".to_string(),
+            _ => "https://tx.fhir.org/r4".to_string(),
+        }
+    } else {
+        base
+    };
+    let cache = PackageCache::new().dir.parent().map(|p| p.join("kiln-tx-cache"));
+    Some(std::sync::Arc::new(crate::tx::TxClient::new(&base, cache)))
 }
 
 pub fn build_context(o: &Opts) -> Result<Context, String> {

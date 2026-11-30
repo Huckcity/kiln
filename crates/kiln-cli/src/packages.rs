@@ -8,6 +8,8 @@ pub struct PackageCache {
     pub dir: PathBuf,
     pub offline: bool,
     pub verbose: bool,
+    /// Look up the newest version online even when a version is cached.
+    pub update: bool,
 }
 
 impl PackageCache {
@@ -16,11 +18,11 @@ impl PackageCache {
             let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_else(|_| ".".into());
             Path::new(&home).join(".fhir").join("packages")
         });
-        PackageCache { dir, offline: std::env::var("KILN_OFFLINE").is_ok(), verbose: false }
+        PackageCache { dir, offline: std::env::var("KILN_OFFLINE").is_ok(), verbose: false, update: std::env::var("KILN_UPDATE").is_ok() }
     }
 
     pub fn with_dir(dir: PathBuf) -> PackageCache {
-        PackageCache { dir, offline: false, verbose: false }
+        PackageCache { dir, offline: false, verbose: false, update: false }
     }
 
     fn folder(&self, id: &str, version: &str) -> PathBuf {
@@ -42,9 +44,17 @@ impl PackageCache {
             let prefix = v.trim_end_matches('x');
             local.retain(|l| l.starts_with(prefix));
         }
+        local.retain(|l| self.folder(id, l).join("package").join("package.json").exists());
+        local.sort_by(|a, b| kiln::context::compare_versions(Some(a), Some(b)));
+        // prefer released versions over pre-releases
+        let released: Vec<&String> = local.iter().filter(|l| !l.contains('-')).collect();
+        if !self.update || self.offline {
+            if let Some(v) = released.last().map(|s| s.to_string()).or_else(|| local.last().cloned()) {
+                return Ok(v);
+            }
+        }
         if self.offline {
-            local.sort_by(|a, b| kiln::context::compare_versions(Some(a), Some(b)));
-            return local.pop().ok_or_else(|| format!("package {id} not in cache (offline)"));
+            return Err(format!("package {id} not in cache (offline)"));
         }
         let url = format!("https://packages.fhir.org/{id}");
         let body = http_get(&url).map_err(|e| format!("cannot look up {id}: {e}"))?;
