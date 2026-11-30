@@ -4,6 +4,25 @@ Kiln is a standalone FHIR validator in Rust: parser (JSON/XML), FHIRPath engine,
 generator, validator, terminology (local + FHIR terminology server), CLI, `$validate` server,
 WebAssembly build and browser app, GitHub Action.
 
+## Distribution (v0.1.3)
+
+- Release binaries for 5 platforms (`release.yml` on `v*` tags).
+- Container: `ghcr.io/huckcity/kiln` (amd64 + arm64, public, distroless, `serve` on 8080, `/packages` volume),
+  built by the `image` job from the release's musl binaries (`docker/Dockerfile`).
+- crates.io: `kiln-fhir` (library) and `kiln-fhir-cli` (binary `kiln`; `kiln-cli` is taken). The `crates`
+  job publishes when the repo secret `CARGO_REGISTRY_TOKEN` exists; until then it skips with a notice.
+- npm: `kiln-fhir` (WebAssembly build + R4 core/terminology bundles, `createValidator()`, `npx kiln-fhir`),
+  source in `npm/`. The `npm` job publishes when the repo secret `NPM_TOKEN` exists.
+- GitHub Action: `Huckcity/kiln-action@v1` (separate repo, as the Marketplace requires; keep its
+  action.yml identical to this repo's). Listing on the Marketplace needs the owner to tick "Publish this
+  Action to the GitHub Marketplace" on its release and accept the Marketplace agreement.
+- Site pages: `/`, `/fhirpath/`, `/convert/` (generated from `web/index.html` by `tools/gen_site.py`;
+  rerun it after editing the home page), `/vs-hl7-validator/`, `/pro/`; `sitemap.xml`, `robots.txt`.
+  Search Console Domain property `sc-domain:kilnfhir.com` verified 30 Nov 2026 (TXT record), sitemap submitted.
+- fhir-test-cases: Kiln outcomes PR https://github.com/FHIR/fhir-test-cases/pull/347 (982 outcomes, written
+  by `examples/manifest.rs --write-outcomes`). Upstream issue: hapifhir/org.hl7.fhir.core#2916 (bundle
+  fullUrl error locations).
+
 ## Final judged numbers (release candidate, 30 Nov 2026)
 
 | Judge | Result |
@@ -57,10 +76,11 @@ Pro features → refund → revoked. **Live since 30 Nov 2026** (Adam approved):
 
 ## Next steps
 
-1. Watch the first sales: Stripe events → claim → email (new domain mail may land in spam for a day or two: Fastmail's URIBL_ZRD new-domain rule).
-2. FHIRPath static type checker (also enables SearchParameter/invariant expression checks in the `sd` suite).
-3. StructureDefinition authoring checks; Measure/MeasureReport rules.
-4. R5-specific rules and an R4B run.
+1. Follow fhir-test-cases#347 and org.hl7.fhir.core#2916; regenerate outcomes after engine changes.
+2. Watch the first sales: Stripe events → claim → email (new domain mail may land in spam for a day or two: Fastmail's URIBL_ZRD new-domain rule).
+3. FHIRPath static type checker (also enables SearchParameter/invariant expression checks in the `sd` suite).
+4. StructureDefinition authoring checks; Measure/MeasureReport rules.
+5. R5-specific rules and an R4B run.
 
 ## How to run the judges
 
