@@ -319,6 +319,38 @@ fn validate_item(v: &mut VCtx, cx: &mut QCtx, qi: &QItem, ri: NodeId) {
             ),
         );
     }
+    let occurs = |url: &str| -> Option<usize> {
+        qi.ext(url)
+            .and_then(|x| x.get("valueInteger"))
+            .and_then(super::json_prim_text)
+            .and_then(|n| n.parse().ok())
+    };
+    if let Some(maxo) = occurs("http://hl7.org/fhir/StructureDefinition/questionnaire-maxOccurs") {
+        if answers.len() > maxo {
+            v.error(
+                ri,
+                "structure",
+                "qr-max-occurs",
+                format!(
+                    "The maximum number of answers is {maxo} but this has {} answers",
+                    answers.len()
+                ),
+            );
+        }
+    }
+    if let Some(mino) = occurs("http://hl7.org/fhir/StructureDefinition/questionnaire-minOccurs") {
+        if answers.len() < mino && !cx.in_progress {
+            v.error(
+                ri,
+                "structure",
+                "qr-min-occurs",
+                format!(
+                    "The minimum number of answers is {mino} but this has {} answers",
+                    answers.len()
+                ),
+            );
+        }
+    }
     if answers.len() > 1 && !qi.repeats() {
         for &a in &answers[1..] {
             v.error(
@@ -358,11 +390,7 @@ fn validate_item(v: &mut VCtx, cx: &mut QCtx, qi: &QItem, ri: NodeId) {
         };
         if ty == "choice"
             && vt == "string"
-            && !constraint_allows_string(qi)
-            && (qi.j.get("answerConstraint").is_some()
-                || !list(qi.j, "answerOption")
-                    .iter()
-                    .any(|o| o.get("valueString").is_some()))
+            && qi.j.str_at("answerConstraint") == Some("optionsOnly")
         {
             let ac = qi.j.str_at("answerConstraint").unwrap_or("optionsOnly");
             v.error(
@@ -393,6 +421,7 @@ fn validate_item(v: &mut VCtx, cx: &mut QCtx, qi: &QItem, ri: NodeId) {
         }
         check_options(v, cx, qi, a, val);
         check_limits(v, qi, val);
+        check_sdc(v, cx, qi, val);
         if vt == "Attachment" {
             check_attachment(v, qi, a, val);
         }
@@ -445,6 +474,173 @@ fn constraint_allows_string(qi: &QItem) -> bool {
         qi.j.str_at("answerConstraint"),
         Some("optionsOrString") | Some("optionsOrType")
     )
+}
+
+fn exts<'a>(qi: &QItem<'a>, url: &str) -> Vec<&'a Json> {
+    list(qi.j, "extension")
+        .into_iter()
+        .filter(|x| x.str_at("url") == Some(url))
+        .collect()
+}
+
+/// SDC rendering/entry constraints: regex, unit options, allowed reference types, value sets for strings.
+fn check_sdc(v: &mut VCtx, cx: &QCtx, qi: &QItem, val: NodeId) {
+    let t = v.tree.clone();
+    let vt = t.node(val).type_code.clone();
+    if vt == "string" {
+        let s = t.node(val).value.clone().unwrap_or_default();
+        if let Some(re) = qi
+            .ext("http://hl7.org/fhir/StructureDefinition/regex")
+            .and_then(|x| x.str_at("valueString"))
+        {
+            if let Ok(r) = regex::Regex::new(re) {
+                if !r.is_match(&s) {
+                    let fmt = qi
+                        .ext("http://hl7.org/fhir/StructureDefinition/entryFormat")
+                        .and_then(|x| x.str_at("valueString"))
+                        .unwrap_or("");
+                    v.error(val, "invalid", "qr-regex", format!("The answer '{s}' does not conform to the expected format '{fmt}' (regex '{re}')"));
+                }
+            }
+        }
+        if list(qi.j, "answerOption").is_empty() {
+            if let Some(vs) = qi.j.str_at("answerValueSet") {
+                let exp = if let Some(id) = vs.strip_prefix('#') {
+                    match list(cx.q, "contained")
+                        .into_iter()
+                        .find(|c| c.str_at("id") == Some(id))
+                    {
+                        Some(j) => std::sync::Arc::new(terminology::expand_json(v.ctx, j)),
+                        None => return,
+                    }
+                } else {
+                    terminology::expand(v.ctx, vs)
+                };
+                if !exp.incomplete
+                    && exp.unknown_systems.is_empty()
+                    && !exp.codes.is_empty()
+                    && !exp
+                        .codes
+                        .iter()
+                        .any(|((_, c), d)| *c == s || d.as_deref() == Some(s.as_str()))
+                {
+                    v.error(val, "code-invalid", "qr-string-vs", format!("The value '{s}' is not in the list of allowed values (value set '{vs}')"));
+                }
+            }
+        }
+    }
+    if vt == "Quantity" {
+        let units = exts(
+            qi,
+            "http://hl7.org/fhir/StructureDefinition/questionnaire-unitOption",
+        );
+        if !units.is_empty() {
+            let code = t.child_value(val, "code");
+            let sys = t.child_value(val, "system");
+            let ok = units.iter().any(|u| {
+                u.get("valueCoding")
+                    .map(|c| c.str_at("code") == code && c.str_at("system") == sys)
+                    .unwrap_or(false)
+            });
+            if !ok {
+                let allowed: Vec<String> = units
+                    .iter()
+                    .filter_map(|u| u.get("valueCoding"))
+                    .map(|c| {
+                        format!(
+                            "{} (UCUM#{})",
+                            c.str_at("display").unwrap_or(""),
+                            c.str_at("code").unwrap_or("")
+                        )
+                    })
+                    .collect();
+                let desc = format!(
+                    "{} {} (UCUM#{})",
+                    t.child_value(val, "value").unwrap_or(""),
+                    t.child_value(val, "unit").unwrap_or(""),
+                    code.unwrap_or("null")
+                );
+                v.error(
+                    val,
+                    "code-invalid",
+                    "qr-unit",
+                    format!(
+                        "The value {desc} has a unit that is not valid (allowed = {})",
+                        allowed.join(",")
+                    ),
+                );
+            }
+        }
+        if let Some(uvs) = qi
+            .ext("http://hl7.org/fhir/StructureDefinition/questionnaire-unitValueSet")
+            .and_then(|x| x.str_at("valueCanonical"))
+        {
+            let exp = terminology::expand(v.ctx, uvs);
+            let code = t.child_value(val, "code");
+            let sys = t.child_value(val, "system").unwrap_or(terminology::UCUM);
+            let ok = code
+                .map(|c| !matches!(exp.contains(sys, c, v.ctx), Membership::No))
+                .unwrap_or(false);
+            if !ok {
+                let desc = format!(
+                    "{} {} (UCUM#{})",
+                    t.child_value(val, "value").unwrap_or(""),
+                    t.child_value(val, "unit").unwrap_or(""),
+                    code.unwrap_or("null")
+                );
+                v.error(
+                    val,
+                    "code-invalid",
+                    "qr-unit-vs",
+                    format!(
+                        "The value {desc} has a unit that is not in the unit value set '{uvs}'"
+                    ),
+                );
+            }
+        }
+    }
+    if vt == "Reference" {
+        let Some(r) = t.child_value(val, "reference").map(String::from) else {
+            return;
+        };
+        if r.contains(char::is_whitespace) {
+            v.error(
+                val,
+                "invalid",
+                "qr-ref-invalid",
+                format!("The reference '{r}' is not a valid reference"),
+            );
+        }
+        let rt = r
+            .split("/_history")
+            .next()
+            .unwrap_or(&r)
+            .rsplit('/')
+            .nth(1)
+            .unwrap_or("")
+            .to_string();
+        if !rt.is_empty() && !r.starts_with('#') {
+            if !v.ctx.is_resource_type(&rt) {
+                v.error(
+                    val,
+                    "invalid",
+                    "qr-ref-type",
+                    format!("The resource type {rt} in the reference {r} is not valid"),
+                );
+            } else {
+                let allowed: Vec<&str> = exts(
+                    qi,
+                    "http://hl7.org/fhir/StructureDefinition/questionnaire-referenceResource",
+                )
+                .iter()
+                .filter_map(|x| x.str_at("valueCode"))
+                .collect();
+                if !allowed.is_empty() && !allowed.contains(&rt.as_str()) {
+                    v.error(val, "invalid", "qr-ref-type", format!("The resource type '{rt}' in the reference {r} is not allowed (allowed = {})", allowed.join(",")));
+                }
+            }
+        }
+    }
 }
 
 fn check_attachment(v: &mut VCtx, qi: &QItem, answer: NodeId, val: NodeId) {
@@ -679,6 +875,14 @@ fn check_limits(v: &mut VCtx, qi: &QItem, val: NodeId) {
             ("http://hl7.org/fhir/StructureDefinition/minValue", true),
             ("http://hl7.org/fhir/StructureDefinition/maxValue", false),
             ("http://hl7.org/fhir/StructureDefinition/minQuantity", true),
+            (
+                "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-minQuantity",
+                true,
+            ),
+            (
+                "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-maxQuantity",
+                false,
+            ),
             ("http://hl7.org/fhir/StructureDefinition/maxQuantity", false),
         ] {
             let Some(x) = qi.ext(url) else { continue };

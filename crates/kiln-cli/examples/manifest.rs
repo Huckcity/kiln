@@ -81,6 +81,32 @@ struct Exp {
 fn load_expected(path: &Path) -> Option<Vec<Exp>> {
     let text = std::fs::read_to_string(path).ok()?;
     let j = kiln::json::parse(&text).ok()?;
+    // Firely SDK outcomes are a list of strings: "[ERROR] message (at path)"
+    if let Some(items) = j.as_array() {
+        return Some(
+            items
+                .iter()
+                .filter_map(|x| x.as_str())
+                .map(|line| {
+                    let (sev, rest) = match line.strip_prefix('[').and_then(|l| l.split_once(']')) {
+                        Some((s, r)) => (s.to_ascii_lowercase(), r.trim()),
+                        None => ("error".to_string(), line),
+                    };
+                    let (msg, path) = match rest.rfind(" (at ") {
+                        Some(i) if rest.ends_with(')') => {
+                            (&rest[..i], &rest[i + 5..rest.len() - 1])
+                        }
+                        _ => (rest, ""),
+                    };
+                    Exp {
+                        sev: Severity::parse(&sev),
+                        path: norm_path(path),
+                        msg: msg.to_string(),
+                    }
+                })
+                .collect(),
+        );
+    }
     Some(
         kiln::context::list(&j, "issue")
             .into_iter()
@@ -197,6 +223,8 @@ fn main() {
     let mut total = Score::default();
     let mut firely = Score::default();
     let mut kiln_on_firely = Score::default();
+    let mut brianpos = Score::default();
+    let mut kiln_on_brianpos = Score::default();
     let mut by_suite: BTreeMap<String, Score> = BTreeMap::new();
     let mut failures: Vec<String> = Vec::new();
     let mut skipped = 0;
@@ -325,6 +353,13 @@ fn main() {
                 let r = compare(&expected, &got);
                 total.add(&r);
                 by_suite.entry(sname.clone()).or_default().add(&r);
+                // .NET validator (Brian Postlethwaite) on the same expected outcomes
+                if let Some(brel) = t.str_at("brianpos") {
+                    if let Some(bo) = load_expected(&dir.join("outcomes").join(brel)) {
+                        brianpos.add(&compare(&expected, &bo));
+                        kiln_on_brianpos.add(&r);
+                    }
+                }
                 // firely comparison on the same expected outcomes
                 if let Some(frel) = t.str_at("firely-sdk-current") {
                     if let Some(fo) = load_expected(&dir.join("outcomes").join(frel)) {
@@ -432,6 +467,10 @@ fn main() {
     report.push_str(&kiln_on_firely.row("Kiln"));
     report.push('\n');
     report.push_str(&firely.row("Firely SDK (current)"));
+    report.push_str("\n\nHead to head on the steps that have an outcome from Brian Postlethwaite's .NET validator:\n\n| Validator | Steps | Same verdict | Same error count | Same error locations | Same warning count |\n|---|---|---|---|---|---|\n");
+    report.push_str(&kiln_on_brianpos.row("Kiln"));
+    report.push('\n');
+    report.push_str(&brianpos.row(".NET validator (brianpos)"));
     report.push_str(&format!("\n\nSkipped (non-FHIR formats / logical models / no expected outcome): {skipped}. Wall time {:.1}s, Kiln validation time {:.0} ms.\n", t0.elapsed().as_secs_f64(), kiln_ms));
     if let Some(tx) = &tx {
         let st = tx.stats.lock().unwrap();

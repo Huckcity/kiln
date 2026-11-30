@@ -1,0 +1,990 @@
+## api/sp-version-specific-base-missing (sp-version-specific-base-missing.json) verdict=false exact=false
+  JAVA  SearchParameter.expression | Error in search expression 'Resource.extension('http://example.org/fhir/StructureDefinition/test-ext').value': Unknown context evaluating FHIRPath expression: DeviceUseStatement (@char 1)
+
+## api/sp-version-specific-base-included (sp-version-specific-base-included.json) verdict=false exact=false
+  JAVA  SearchParameter.expression | Error in search expression 'DeviceUsage.notAnElement': Error evaluating FHIRPath expression: The name 'notAnElement' is not valid for any of the possible types: [http://hl7.org/fhir/StructureDefinition/DeviceUsage] (@char 13)
+
+## bundle/bundle-bad-empty (bundle-bad-empty.json) verdict=true exact=true
+  JAVA  Bundle.entry[0].fullUrl | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  JAVA  Bundle.entry[0].fullUrl | value cannot be empty
+  KILN  Bundle.entry[0] | The fullUrl must be an absolute URL (not '')
+  KILN  Bundle.entry[0].fullUrl | @value cannot be empty
+
+## extensions/reslicing-extensions (reslicing-extensions-instance.json) verdict=false exact=false
+  JAVA  AuditEvent.agent[0].extension[0] | Profile http://example.org/reslicedextension/StructureDefinition/MyAuditEventProfile|0.1.0, Element matches more than one slice - altid/npi, altid/ssn
+  JAVA  AuditEvent.agent[0].extension[1] | Profile http://example.org/reslicedextension/StructureDefinition/MyAuditEventProfile|0.1.0, Element matches more than one slice - altid/npi, altid/ssn
+  JAVA  AuditEvent.agent[0] | AuditEvent.agent.extension:altid/npi: max allowed = 1, but found 2 (from http://example.org/reslicedextension/StructureDefinition/MyAuditEventProfile|0.1.0)
+  JAVA  AuditEvent.agent[0].extension[1].value.ofType(Identifier).system | Value is 'http://hl7.org/fhir/sid/us-ssn' but is fixed to 'http://hl7.org/fhir/sid/us-npi' in the profile http://example.org/reslicedextension/StructureDefinition/MyAuditEventProfile|0.1.0#AuditEvent.agent.extension:altid/npi.value[x]:valueIdentifier.system
+
+## extensions/extension-version-restriction-range-r5 (patient-version-range.json) verdict=true exact=true
+  JAVA  Patient | The definition of the extension 'http://hl7.org/fhir/test/StructureDefinition/version-range' specifies that the latest version it can be used with is R4B (v4.3), but this context of use is version R5 (v5.0.0)
+  KILN  Patient.extension[0] | The extension http://hl7.org/fhir/test/StructureDefinition/version-range could not be found so is not allowed here
+
+## extensions/extension-version-restriction-range-ctxt-r5 (patient-version-range.json) verdict=true exact=true
+  JAVA  Patient | The extension http://hl7.org/fhir/test/StructureDefinition/version-range is not allowed to be used at this point (this element is [Patient]; allowed for this version = e:CodeSystem.property)
+  KILN  Patient.extension[0] | The extension http://hl7.org/fhir/test/StructureDefinition/version-range could not be found so is not allowed here
+
+## extensions/standards-status-r5 (cs-stds-status.json) verdict=false exact=false
+  KILN  CodeSystem | The extension http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status is not allowed to be used at this point (allowed = e:CanonicalResource, e:CodeSystem.concept, e:StructureDefinition.context, e:SearchParameter.base, e:ElementDefinition, e:ElementDefinition.type, e:ElementDefinition.type.targetProfile, e:OperationDefinition.parameter, e:OperationDefinition.parameter.type, e:OperationDefinition.parameter.allowedType, e:OperationDefinition.parameter.targetProfile, e:ImplementationGuide.definition.page; this element is [CodeSystem; CodeSystem])
+
+## extensions/standards-status-x-r5 (cs-stds-status-x.json) verdict=false exact=false
+  KILN  CodeSystem | The extension http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status-x is not allowed to be used at this point (allowed = e:CanonicalResource; this element is [CodeSystem; CodeSystem])
+
+## fmt/list-bad-syntax-json (list-bad-syntax.json) verdict=true exact=false
+  JAVA  List | A Comma is missing in the JSON
+  JAVA  List.id | A Comma is missing in the JSON
+  JAVA  List.id | Unrecognized property 'fhir_comments'
+  JAVA  List | Unrecognized property 'fhir_comments'
+  KILN  List | Unrecognized property 'fhir_comments'
+  KILN  List | A Comma is missing in the JSON
+  KILN  List.id | Unrecognized property 'fhir_comments'
+
+## fmt/observation-with-trailing-dot (observation-with-trailing-dot.json) verdict=true exact=true
+  JAVA  Observation.referenceRange[0].high.value | The value '925.' is not a valid decimal
+  KILN   | Error parsing JSON: Invalid number
+
+## fmt/group-choice-bad1 (group-choice-bad1.xml) verdict=true exact=true
+  JAVA  /f:Group/f:characteristic | Undefined element 'value' at /f:Group/f:characteristic
+  JAVA  Group.characteristic[0] | Group.characteristic.value[x]: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/Group|5.0.0)
+  KILN  Group.characteristic[0] | Group.characteristic.value[x]: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/Group|5.0.0)
+  KILN  Group.characteristic[0] | Undefined element 'value'
+
+## fmt/list-bad-syntax (list-bad-syntax.xml) verdict=true exact=true
+  JAVA  (xml) | The element type "id" must be terminated by the matching end-tag "</id>".
+  KILN   | Error parsing XML: expected 'id' tag, not 'List' at 7:1
+
+## fmt/list-text (list-text.xml) verdict=true exact=true
+  JAVA  /f:List/f:id | Text should not be present ('some text')
+  KILN  List.id | Text should not be present ('some text')
+
+## fmt/list-unknown-attr (list-unknown-attr.xml) verdict=true exact=true
+  JAVA  /f:List/f:id | Undefined attribute '@other' on id for type id
+  KILN  List.id | Undefined attribute '@other' on id for type id
+
+## fmt/list-unknown-element (list-unknown-element.xml) verdict=true exact=true
+  JAVA  /f:List | Undefined element 'mode1' at /f:List
+  KILN  List | Undefined element 'mode1'
+
+## fmt/list-wrong-ns (list-wrong-ns.xml) verdict=true exact=true
+  JAVA  List | This content cannot be parsed (unknown or unrecognized XML Root element namespace/name 'http://hl7.org/fhir1::List')
+  KILN   | This does not appear to be a FHIR resource (wrong namespace 'http://hl7.org/fhir1')
+
+## fmt/list-wrong-ns1 (list-wrong-ns1.xml) verdict=true exact=true
+  JAVA  /f:List/?:id | Wrong namespace - expected 'http://hl7.org/fhir'
+  KILN  List | Element 'id' is in the wrong namespace 'http://hl7.org/fhir1'
+
+## fmt/list-wrong-ns2 (list-wrong-ns2.xml) verdict=true exact=true
+  JAVA  /f:List/?:id | Wrong namespace - expected 'http://hl7.org/fhir'
+  KILN  List | Element 'id' is in the wrong namespace 'http://hl7.org/fhir1'
+
+## fmt/list-wrong-order (list-wrong-order.xml) verdict=true exact=true
+  JAVA  List.status | As specified by profile http://hl7.org/fhir/StructureDefinition/List|5.0.0, Element 'status' is out of order (found after mode)
+  KILN  List | As specified by profile http://hl7.org/fhir/StructureDefinition/List, Element 'status' is out of order
+
+## fmt/xml_v10 (xml_v10.xml) verdict=true exact=true
+  JAVA  (xml) | Character reference "&#x001D" is an invalid XML character.
+  KILN   | Error parsing XML: malformed entity reference at 23:73
+
+## fmt/xml_v11 (xml_v11.xml) verdict=false exact=false
+  KILN   | Error parsing XML: malformed entity reference at 23:73
+
+## fmt/xml_UTF8_headerbad_nobom (xml_UTF8_headerbad_nobom.xml) verdict=false exact=false
+  JAVA  XML | The XML encoding is invalid (must be UTF-8, not 'UTF-1')
+  JAVA  (xml) | Content is not allowed in prolog.
+
+## fmt/obs-decimal (obs-decimal.json) verdict=false exact=false
+  JAVA  Observation.component[4].value.ofType(Quantity).value | Element value '1000000000000000000' does not meet decimal regex '-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?([eE](0|[+\-]?[1-9][0-9]{0,9}))?'
+  JAVA  Observation.component[5].value.ofType(Quantity).value | Element value '1.000000000000000000E-24' does not meet decimal regex '-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?([eE](0|[+\-]?[1-9][0-9]{0,9}))?'
+  JAVA  Observation.component[6].value.ofType(Quantity).value | Element value '-1.000000000000000000E+245' does not meet decimal regex '-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?([eE](0|[+\-]?[1-9][0-9]{0,9}))?'
+
+## fmt/unicode-control-chars-xml (unicode-problem.xml) verdict=true exact=true
+  JAVA  (xml) | Character reference "&#x0013" is an invalid XML character.
+  KILN   | Error parsing XML: malformed entity reference at 4:34
+
+## fmt/unicode-control-chars-json (unicode-problem.json) verdict=false exact=false
+  KILN  Parameters.parameter[0].value.ofType(string) | The string value contains text that looks like embedded control characters, which are not allowed
+
+## general/group-choice-bad3-json (group-choice-bad3.json) verdict=true exact=false
+  JAVA  Group.characteristic[0].value[x] | Error parsing JSON: the primitive value must be a boolean
+  JAVA  Group.characteristic[0].value.ofType(boolean) | Boolean values must be 'true' or 'false'
+  KILN  Group.characteristic[0].value.ofType(boolean) | Error parsing JSON: the primitive value must be a boolean
+
+## general/primitive-good-ws-json (primitive-good-ws.json) verdict=false exact=false
+  KILN  Parameters.parameter[0].value.ofType(string) | Primitive values must not be only whitespace
+
+## general/primitive-good (primitive-good.xml) verdict=true exact=false
+  JAVA  Parameters.parameter[6].value.ofType(decimal) | Element value '-0.00000000000000000000000023' does not meet decimal regex '-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?([eE](0|[+\-]?[1-9][0-9]{0,9}))?'
+  JAVA  Parameters.parameter[7].value.ofType(decimal) | Element value '121233786234234234234234.12323' does not meet decimal regex '-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?([eE](0|[+\-]?[1-9][0-9]{0,9}))?'
+  JAVA  Parameters.parameter[11].value.ofType(decimal) | Element value '1e09' does not meet decimal regex '-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?([eE](0|[+\-]?[1-9][0-9]{0,9}))?'
+  KILN  Parameters.parameter[20].value.ofType(dateTime) | Not a valid date/time ('2013-01-01T12:59:60+10:00')
+
+## general/primitive-bad (primitive-bad.xml) verdict=true exact=false
+  JAVA  Parameters.parameter[0].value.ofType(boolean) | Boolean values must be 'true' or 'false'
+  JAVA  Parameters.parameter[1].value.ofType(boolean) | Boolean values must be 'true' or 'false'
+  JAVA  Parameters.parameter[2].value.ofType(boolean) | Boolean values must be 'true' or 'false'
+  JAVA  Parameters.parameter[3].value.ofType(integer) | The value '34534536346345345345' is not a valid integer
+  JAVA  Parameters.parameter[4].value.ofType(integer) | The value '$0' is not a valid integer
+  JAVA  Parameters.parameter[5].value.ofType(integer) | The value '1e4' is not a valid integer
+  JAVA  Parameters.parameter[6].value.ofType(decimal) | The value '00.1' is not a valid decimal
+  JAVA  Parameters.parameter[7].value.ofType(base64Binary) | The value 'YXNhcs2Rhc2Q=' is not a valid Base64 value
+  JAVA  Parameters.parameter[8].value.ofType(instant) | Element value '0000-01-01T12:32:45Z' does not meet instant regex '([0-9]([0-9]([0-9][1-9]|[1-9]0)|[1-9]00)|[1-9]000)-(0[1-9]|1[0-2])-(0[1-9]|[1-2][0-9]|3[0-1])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\.[0-9]{1,9})?(Z|(\+|-)((0[0-9]|1[0-3]):[0-5][0-9]|14:00))'
+  JAVA  Parameters.parameter[9].value.ofType(instant) | Not a valid instant format: '1983-00-01T12:32:45Z'
+  JAVA  Parameters.parameter[10].value.ofType(instant) | Not a valid instant format: '1983-01-00T12:32:45Z'
+  JAVA  Parameters.parameter[11].value.ofType(instant) | Not a valid instant format: '1983-01-01T12:32'
+  JAVA  Parameters.parameter[12].value.ofType(instant) | Not a valid instant format: '1983-01-01T12:32:45'
+  JAVA  Parameters.parameter[13].value.ofType(instant) | Not a valid instant format: '1983-01-01T12:32:45-15:00'
+  JAVA  Parameters.parameter[14].value.ofType(string) | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  JAVA  Parameters.parameter[14].value.ofType(string) | value cannot be empty
+  JAVA  Parameters.parameter[15].value.ofType(uri) | URI values cannot have whitespace('not a valid uri')
+  JAVA  Parameters.parameter[16].value.ofType(date) | Not a valid date format: '1900-02-29'
+  JAVA  Parameters.parameter[17].value.ofType(date) | Not a valid date format: '1900-13-01'
+  JAVA  Parameters.parameter[18].value.ofType(date) | Not a valid date format: '2013-04-31'
+  JAVA  Parameters.parameter[19].value.ofType(dateTime) | Not a valid date/time format: '2013-01-01T12:32:45+13:33.00'
+  JAVA  Parameters.parameter[20].value.ofType(dateTime) | Not a valid date/time format: '-0001-01-01'
+  JAVA  Parameters.parameter[21].value.ofType(time) | The time '11:60:59' is not a valid time
+  JAVA  Parameters.parameter[22].value.ofType(time) | The time '24:00:00' is not a valid time
+  JAVA  Parameters.parameter[23].value.ofType(code) | The code ' asdasd' is not valid (whitespace rules)
+  JAVA  Parameters.parameter[24].value.ofType(code) | The code 'asd  asd' is not valid (whitespace rules)
+  JAVA  Parameters.parameter[25].value.ofType(code) | The code 'asdasd ' is not valid (whitespace rules)
+  JAVA  Parameters.parameter[26].value.ofType(oid) | URI values cannot start with oid:
+  JAVA  Parameters.parameter[26].value.ofType(oid) | OIDs must start with urn:oid:
+  JAVA  Parameters.parameter[27].value.ofType(oid) | URI values cannot have whitespace('urn:oid: 0.1.2.3')
+  JAVA  Parameters.parameter[27].value.ofType(oid) | OIDs must be valid ( 0.1.2.3)
+  JAVA  Parameters.parameter[28].value.ofType(oid) | OIDs must be valid (a0.1.2.3)
+  JAVA  Parameters.parameter[29].value.ofType(oid) | OIDs must start with urn:oid:
+  JAVA  Parameters.parameter[30].value.ofType(id) | id value ':12123-23' is not valid
+  JAVA  Parameters.parameter[31].value.ofType(id) | id value '12123/23' is not valid
+  JAVA  Parameters.parameter[32].value.ofType(id) | id value 'asdasdasdasdasddgjhasdkjfgasdfasdfgsadfgsdfaskdfjhasdfjgsdfjhgsdfjhgsadfskadjfhg' is not valid
+  JAVA  Parameters.parameter[33].value.ofType(unsignedInt) | value is less than permitted minimum value of 0
+  JAVA  Parameters.parameter[34].value.ofType(positiveInt) | value is less than permitted minimum value of 1
+  JAVA  Parameters.parameter[35].value.ofType(markdown) | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  JAVA  Parameters.parameter[35].value.ofType(markdown) | value cannot be empty
+  KILN  Parameters.parameter[0].value.ofType(boolean) | The value 'TRUE' is not a legal boolean value
+  KILN  Parameters.parameter[1].value.ofType(boolean) | The value '1' is not a legal boolean value
+  KILN  Parameters.parameter[2].value.ofType(boolean) | The value 'yes' is not a legal boolean value
+  KILN  Parameters.parameter[3].value.ofType(integer) | The value '34534536346345345345' is outside the range of reasonable integers
+  KILN  Parameters.parameter[4].value.ofType(integer) | The value '$0' is not a valid integer
+  KILN  Parameters.parameter[5].value.ofType(integer) | The value '1e4' is not a valid integer
+  KILN  Parameters.parameter[6].value.ofType(decimal) | The value '00.1' is not a valid decimal
+  KILN  Parameters.parameter[7].value.ofType(base64Binary) | The value is not a valid Base64 value
+  KILN  Parameters.parameter[8].value.ofType(instant) | Not a valid instant ('0000-01-01T12:32:45Z')
+  KILN  Parameters.parameter[9].value.ofType(instant) | Not a valid instant ('1983-00-01T12:32:45Z')
+  KILN  Parameters.parameter[10].value.ofType(instant) | Not a valid instant ('1983-01-00T12:32:45Z')
+  KILN  Parameters.parameter[11].value.ofType(instant) | Not a valid instant ('1983-01-01T12:32')
+  KILN  Parameters.parameter[12].value.ofType(instant) | Not a valid instant ('1983-01-01T12:32:45')
+  KILN  Parameters.parameter[13].value.ofType(instant) | Not a valid instant ('1983-01-01T12:32:45-15:00')
+  KILN  Parameters.parameter[14].value.ofType(string) | @value cannot be empty
+  KILN  Parameters.parameter[15].value.ofType(uri) | URI values cannot have whitespace('not a valid uri')
+  KILN  Parameters.parameter[16].value.ofType(date) | Not a valid date ('1900-02-29')
+  KILN  Parameters.parameter[17].value.ofType(date) | Not a valid date ('1900-13-01')
+  KILN  Parameters.parameter[18].value.ofType(date) | Not a valid date ('2013-04-31')
+  KILN  Parameters.parameter[19].value.ofType(dateTime) | Not a valid date/time ('2013-01-01T12:32:45+13:33.00')
+  KILN  Parameters.parameter[20].value.ofType(dateTime) | Not a valid date/time ('-0001-01-01')
+  KILN  Parameters.parameter[21].value.ofType(time) | Not a valid time ('11:60:59')
+  KILN  Parameters.parameter[22].value.ofType(time) | Not a valid time ('24:00:00')
+  KILN  Parameters.parameter[23].value.ofType(code) | The code ' asdasd' is not valid (whitespace rules)
+  KILN  Parameters.parameter[24].value.ofType(code) | The code 'asd  asd' is not valid (whitespace rules)
+  KILN  Parameters.parameter[25].value.ofType(code) | The code 'asdasd ' is not valid (whitespace rules)
+  KILN  Parameters.parameter[26].value.ofType(oid) | The value 'oid:0.1.2.3' is not a valid oid
+  KILN  Parameters.parameter[27].value.ofType(oid) | The value 'urn:oid: 0.1.2.3' is not a valid oid
+  KILN  Parameters.parameter[28].value.ofType(oid) | The value 'urn:oid:a0.1.2.3' is not a valid oid
+  KILN  Parameters.parameter[29].value.ofType(oid) | The value '0.1.2.3' is not a valid oid
+  KILN  Parameters.parameter[30].value.ofType(id) | Invalid Resource id: Invalid Characters (':12123-23')
+  KILN  Parameters.parameter[31].value.ofType(id) | Invalid Resource id: Invalid Characters ('12123/23')
+  KILN  Parameters.parameter[32].value.ofType(id) | Invalid Resource id: Invalid Characters ('asdasdasdasdasddgjhasdkjfgasdfasdfgsadfgsdfaskdfjhasdfjgsdfjhgsdfjhgsadfskadjfhg')
+  KILN  Parameters.parameter[33].value.ofType(unsignedInt) | The value '-1' is not a valid unsignedInt
+  KILN  Parameters.parameter[34].value.ofType(positiveInt) | The value '0' is not a valid positiveInt
+  KILN  Parameters.parameter[35].value.ofType(markdown) | @value cannot be empty
+
+## general/primitive-bad-empty (primitive-bad-empty.xml) verdict=true exact=false
+  JAVA  Parameters.parameter[6].value.ofType(decimal) | Element value '-0.00000000000000000000000023' does not meet decimal regex '-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?([eE](0|[+\-]?[1-9][0-9]{0,9}))?'
+  JAVA  Parameters.parameter[7].value.ofType(decimal) | Element value '121233786234234234234234.12323' does not meet decimal regex '-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?([eE](0|[+\-]?[1-9][0-9]{0,9}))?'
+  JAVA  Parameters.parameter[10].value.ofType(string) | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  JAVA  Parameters.parameter[10].value.ofType(string) | value cannot be empty
+  KILN  Parameters.parameter[10].value.ofType(string) | @value cannot be empty
+  KILN  Parameters.parameter[15].value.ofType(dateTime) | Not a valid date/time ('2013-01-01T12:59:60+10:00')
+
+## general/group-choice-empty (group-choice-empty.xml) verdict=true exact=false
+  JAVA  /f:Group/f:characteristic/f:code | Element must have some content
+  JAVA  Group.characteristic[0].code | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  KILN  Group.characteristic[0].code | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+
+## general/list-empty1 (list-empty1.xml) verdict=true exact=false
+  JAVA  /f:List/f:entry | Element must have some content
+  JAVA  List.entry[0] | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  JAVA  List.entry[0] | List.entry.item: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/List|5.0.0)
+  KILN  List.entry[0] | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  KILN  List.entry[0] | List.entry.item: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/List|5.0.0)
+
+## general/list-empty2 (list-empty2.xml) verdict=true exact=false
+  JAVA  /f:List/f:entry | Element must have some content
+  JAVA  List.entry[0] | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  JAVA  List.entry[0] | List.entry.item: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/List|5.0.0)
+  KILN  List.entry[0] | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  KILN  List.entry[0] | List.entry.item: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/List|5.0.0)
+
+## general/primitive-good-ws (primitive-good-ws.xml) verdict=false exact=false
+  KILN  Parameters.parameter[0].value.ofType(string) | Primitive values must not be only whitespace
+
+## general/observation-bp-validationfails (observation-bp-validationfails.xml) verdict=false exact=false
+  KILN  Observation | Observation.component:SystolicBP: max allowed = 1, but found 2 (from http://hl7.org/fhir/StructureDefinition/bp|5.0.0)
+  KILN  Observation | Slice 'Observation.component:DiastolicBP': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bp|5.0.0). Note that other slices are allowed in addition to this required slice
+  KILN  Observation.component[1].code | Slice 'Observation.component.code.coding:SBPCode': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bp|5.0.0). Note that other slices are allowed in addition to this required slice
+
+## general/observation-cholesterol-good (observation-cholesterol-good.xml) verdict=false exact=false
+  JAVA  Observation.code.coding[0].display | Wrong Display Name 'Cholesterol [Moles/​volume] in Serum or Plasma' for http://loinc.org#35200-5. Valid display is one of 3 choices: 'Cholesterol [Mass or Moles/volume] in Serum or Plasma' (en-US), 'Cholesterol [Mass or Moles/volume] in Serum or Plasma' (en-US) or 'Cholest SerPl-msCnc' (en-US) (for the language(s) 'en-US')
+
+## general/observation-cholesterol-bad-wrongcode (observation-cholesterol-bad-wrongcode.xml) verdict=true exact=false
+  JAVA  Observation.code.text | The element text is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Observation.code.coding.code | Value is '13457-7' but is fixed to '35200-5' in the profile http://hl7.org/fhir/StructureDefinition/cholesterol|5.0.0#Observation
+  JAVA  Observation.code.coding.display | Value is 'Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation' but is fixed to 'Cholesterol [Moles/​volume] in Serum or Plasma' in the profile http://hl7.org/fhir/StructureDefinition/cholesterol|5.0.0#Observation
+  JAVA  Observation.referenceRange[0].high.unit | The element unit is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Observation.referenceRange[0].high.system | The element system is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Observation.referenceRange[0].high.code | The element code is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Observation.code.text | The element text is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Observation.referenceRange[0].high.unit | The element unit is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Observation.referenceRange[0].high.system | The element system is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Observation.referenceRange[0].high.code | The element code is present in the instance but not allowed in the applicable fixed value specified in profile
+
+## general/observation-triglyceride-good (observation-triglyceride-good.xml) verdict=false exact=false
+  JAVA  Observation.code.coding[0].display | Wrong Display Name 'Triglyceride [Moles/​volume] in Serum or Plasma' for http://loinc.org#35217-9. Valid display is one of 3 choices: 'Triglyceride [Mass or Moles/volume] in Serum or Plasma' (en-US), 'Triglyceride [Mass or Moles/volume] in Serum or Plasma' (en-US) or 'Trigl SerPl-msCnc' (en-US) (for the language(s) 'en-US')
+
+## general/observation-triglyceride-good2 (observation-triglyceride-good2.xml) verdict=false exact=false
+  JAVA  Observation.code.coding[1].display | Wrong Display Name 'Triglyceride [Moles/​volume] in Serum or Plasma' for http://loinc.org#35217-9. Valid display is one of 3 choices: 'Triglyceride [Mass or Moles/volume] in Serum or Plasma' (en-US), 'Triglyceride [Mass or Moles/volume] in Serum or Plasma' (en-US) or 'Trigl SerPl-msCnc' (en-US) (for the language(s) 'en-US')
+
+## general/demo-example-2 (demo-example-2.xml) verdict=false exact=false
+  JAVA  Composition.section[0].code.coding[0].display | Wrong Display Name 'Allergies and adverse reactions' for http://loinc.org#48765-2. Valid display is one of 3 choices: 'Allergies and adverse reactions Document' (en-US), 'Allergies and adverse reactions Document' (en-US) or 'Allergies &or adverse reactions Doc' (en-US) (for the language(s) 'en-US')
+
+## general/org-home-1 (org-home-1.xml) verdict=true exact=true
+  JAVA  /f:Organization | Undefined element 'address' at /f:Organization
+  KILN  Organization | Undefined element 'address'
+
+## general/org-home-2 (org-home-2.xml) verdict=true exact=true
+  JAVA  /f:Organization | Undefined element 'telecom' at /f:Organization
+  KILN  Organization | Undefined element 'telecom'
+
+## general/patient-url-bad (patient-url-bad.xml) verdict=false exact=false
+  JAVA  Patient.text.div | The URL is not valid because '(URL contains 2 Invalid Characters: '{','}')': http://example.com/{[-}]/link.html
+
+## general/patient-dupl-id-1 (patient-dupl-id-1.xml) verdict=false exact=false
+  JAVA  Patient.active | Duplicate id value 'pat-good'
+
+## general/base64-ws-wrong-size (base64-ws/r5-wrong-size.json) verdict=false exact=false
+  JAVA  Parameters.parameter[0].value.ofType(Attachment) | Stated Attachment Size 999 does not match actual attachment size 116
+
+## general/base64-ws-wrong-hash (base64-ws/r5-wrong-hash.json) verdict=false exact=false
+  JAVA  Parameters.parameter[0].value.ofType(Attachment) | The hash of the data did not match the data (stated: 'LEZwlbCg5nvlH2vQD4DLIRiEbdw=', actual: '0TUjD0LsI0HVJR71SRAloD71d+o=')
+
+## general/base64-ws-bad-char (base64-ws/r5-bad-char.json) verdict=true exact=true
+  JAVA  Parameters.parameter[0].value.ofType(Attachment) | The base64 content in the data element is not valid base64: Illegal base64 character 21
+  KILN  Parameters.parameter[0].value.ofType(Attachment).data | The value is not a valid Base64 value
+
+## general/base64-ws-bad-padding (base64-ws/r5-bad-padding.json) verdict=true exact=true
+  JAVA  Parameters.parameter[0].value.ofType(Attachment) | The base64 content in the data element is not valid base64: Input byte array has incorrect ending byte at 56
+  KILN  Parameters.parameter[0].value.ofType(Attachment).data | The value is not a valid Base64 value
+
+## general/patient-id-bad-3 / R5 (patient-id-bad-3.json) verdict=true exact=false
+  JAVA  Patient.id | Invalid Resource id: Too long (115 chars)
+  KILN  Patient.id | Invalid Resource id: Invalid Characters ('bad-id-too-long-very-long-very-long-very-long-very-long-very-long-very-long-very-long-very-long-very-long-very-long')
+  KILN  Patient.id | Invalid Resource id: Too long (115 chars)
+
+## general/specimendefinition-example-serum-plasma (specimendefinition-example-serum-plasma.xml) verdict=true exact=true
+  JAVA  /f:SpecimenDefinition/f:identifier | Undefined attribute '@value' on identifier for type Identifier
+  JAVA  SpecimenDefinition.identifier | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+  KILN  SpecimenDefinition.identifier | Undefined attribute '@value' on identifier for type Identifier
+  KILN  SpecimenDefinition.identifier | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
+
+## general/params-ws (params-ws.json) verdict=false exact=false
+  KILN  Parameters.parameter[0].value.ofType(string) | Primitive values must not be only whitespace
+
+## general/patient-ig-ig (patient-ig-ig.json) verdict=true exact=true
+  JAVA  ImplementationGuide.dependsOn[0] | The canonical URL cannot end in '|'
+  KILN  ImplementationGuide | The extension http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status is not allowed to be used at this point (allowed = e:CanonicalResource, e:CodeSystem.concept, e:StructureDefinition.context, e:SearchParameter.base, e:ElementDefinition, e:ElementDefinition.type, e:ElementDefinition.type.targetProfile, e:OperationDefinition.parameter, e:OperationDefinition.parameter.type, e:OperationDefinition.parameter.allowedType, e:OperationDefinition.parameter.targetProfile, e:ImplementationGuide.definition.page; this element is [ImplementationGuide; ImplementationGuide])
+
+## general/dr-bad-att-hash (dr-bad-att-hash.json) verdict=false exact=false
+  JAVA  DocumentReference.content[0].attachment | Stated Attachment Size 190 does not match actual attachment size 189
+  JAVA  DocumentReference.content[0].attachment | The hash of the data did not match the data (stated: 'OGEzOGYyNjMzMDA2ZmQ1MzUxNDljNDRhM2E3M2YzMTI0MzdiMzQ3OA==', actual: '25WudypM2fY1GUNkG1iaD+5FsQQ=')
+
+## invariants/fhirpath-good (fhirpath-good.json) verdict=false exact=false
+  KILN  CareTeam.participant[0].onBehalfOf | Invalid Resource target type. Found Practitioner, but expected one of (Organization)
+
+## invariants/fhirpath-bad (fhirpath-bad.json) verdict=false exact=false
+  JAVA  CareTeam.participant[0] | Constraint failed: ctm-1: 'CareTeam.participant.onBehalfOf can only be populated when CareTeam.participant.member is a Practitioner' (defined in http://hl7.org/fhir/StructureDefinition/CareTeam)
+
+## invariants/fhirpath-null (fhirpath-null.json) verdict=false exact=false
+  JAVA  CareTeam.participant[0] | Constraint failed: ctm-1: 'CareTeam.participant.onBehalfOf can only be populated when CareTeam.participant.member is a Practitioner' (defined in http://hl7.org/fhir/StructureDefinition/CareTeam)
+
+## invariants/patient_as_operator_issue-r5 (patient_example_as_operator_issue.xml) verdict=false exact=false
+  JAVA  Patient | Constraint failed: pat-de-kbv-1: 'Test, ob auf den Straßennamen in der erster Adresszeile zugegriffen werden kann.' (defined in https://fhir.kbv.de/StructureDefinition/Patient)
+
+## measure/measure-report-ihe-linked (measure-report-ihe-r5.json) verdict=false exact=false
+  JAVA  MeasureReport.group[0] | The linkId provided (null) does not match the code specified in the measure report (null)
+  JAVA  MeasureReport.group[0] | A measureScore is required when the Measure.scoring=cohort
+
+## measure/measure-groups-r5 (measure-groups-r5.json) verdict=false exact=false
+  JAVA  Measure.group[0].population[0].criteria | No CQL Libraries found on this Measure
+  JAVA  Measure.group[0].population[1].criteria | No CQL Libraries found on this Measure
+
+## measure/measure-shareable-r5 (measure-shareable-r5.json) verdict=false exact=false
+  JAVA  Measure.group[0].population[0].criteria | No CQL Libraries found on this Measure
+
+## profile/bp PROFILE http://hl7.org/fhir/StructureDefinition/bp verdict=false exact=false
+  KILN  Observation | Observation.component:SystolicBP: max allowed = 1, but found 2 (from http://hl7.org/fhir/StructureDefinition/bp|4.0.0)
+  KILN  Observation | Slice 'Observation.component:DiastolicBP': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bp|4.0.0). Note that other slices are allowed in addition to this required slice
+  KILN  Observation.component[1].code | Slice 'Observation.component.code.coding:SBPCode': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bp|4.0.0). Note that other slices are allowed in addition to this required slice
+
+## profile/string-extensions-and-constraints-example PROFILE http://hl7.org/fhir/StructureDefinition/string-extensions-and-constraints verdict=false exact=false
+  JAVA  Parameters.parameter[0].value.ofType(string) | Element value 'ccc' does not meet regex '(a)*'
+  JAVA  Parameters.parameter[0].value.ofType(string) | value is longer than permitted maximum length of 2
+  JAVA  Parameters.parameter[0].value.ofType(string).extension[0].extension[1].value.ofType(string) | Element value 'ddd' does not meet regex '(b)*'
+  JAVA  Parameters.parameter[0].value.ofType(string).extension[0].extension[1].value.ofType(string) | value is longer than permitted maximum length of 2
+
+## profile/patient-patternidentifier-bad PROFILE http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile verdict=true exact=false
+  JAVA  Patient.identifier[0].type | Missing element 'type' - required by fixed value assigned in profile http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile
+  JAVA  Patient.identifier[0].system | Value is 'urn:oid:2.16.756.5.30.999999.1.2' but is fixed to 'urn:oid:2.16.756.5.30.999999.1' in the profile http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile#Patient
+  KILN  Patient.identifier[0] | The element does not match the pattern {"type":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v2-0203","code":"MR"}]},"system":"urn:oid:2.16.756.5.30.999999.1"} required by the profile http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile#Patient.identifier
+
+## profile/patient-patternidentifier-badmultiple PROFILE http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile verdict=true exact=false
+  JAVA  Patient.identifier[1].type | Missing element 'type' - required by fixed value assigned in profile http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile
+  JAVA  Patient.identifier[1].system | Value is 'urn:oid:2.16.756.5.30.999999.1.2' but is fixed to 'urn:oid:2.16.756.5.30.999999.1' in the profile http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile#Patient
+  KILN  Patient.identifier[1] | The element does not match the pattern {"type":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v2-0203","code":"MR"}]},"system":"urn:oid:2.16.756.5.30.999999.1"} required by the profile http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile#Patient.identifier
+
+## profile/observation-bp PROFILE http://hl7.org/fhir/StructureDefinition/observation-bp-profile verdict=false exact=false
+  KILN  Observation.component[1] | The element does not match the pattern {"coding":[{"system":"http://loinc.org","code":"8462-4"}]} required by the profile http://hl7.org/fhir/StructureDefinition/observation-bp-profile|4.0.0#Observation.component:DiastolicBP
+
+## profile/observation-bp-bad-onlydiastolic (observation-bp-bad-onlydiastolic.xml) verdict=false exact=false
+  JAVA  Observation | Slice 'Observation.component:SystolicBP': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bp|5.0.0). Note that other slices are allowed in addition to this required slice
+
+## profile/observation-bp-bad-onlydiastolic PROFILE http://hl7.org/fhir/StructureDefinition/observation-bp-profile verdict=true exact=false
+  JAVA  Observation | Slice 'Observation.component:SystolicBP': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/observation-bp-profile|4.0.0). Note that other slices are allowed in addition to this required slice
+  JAVA  Observation | Slice 'Observation.component:SystolicBP': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bp|5.0.0). Note that other slices are allowed in addition to this required slice
+  KILN  Observation | Slice 'Observation.component:SystolicBP': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/observation-bp-profile|4.0.0). Note that other slices are allowed in addition to this required slice
+  KILN  Observation | Observation.component:DiastolicBP: max allowed = 1, but found 2 (from http://hl7.org/fhir/StructureDefinition/observation-bp-profile|4.0.0)
+  KILN  Observation.component[0] | The element does not match the pattern {"coding":[{"system":"http://loinc.org","code":"8462-4"}]} required by the profile http://hl7.org/fhir/StructureDefinition/observation-bp-profile|4.0.0#Observation.component:DiastolicBP
+  KILN  Observation.component[1] | The element does not match the pattern {"coding":[{"system":"http://loinc.org","code":"8462-4"}]} required by the profile http://hl7.org/fhir/StructureDefinition/observation-bp-profile|4.0.0#Observation.component:DiastolicBP
+
+## profile/observation-bp-localcode PROFILE http://hl7.org/fhir/StructureDefinition/observation-bp-profile verdict=false exact=false
+  KILN  Observation.component[1] | The element does not match the pattern {"coding":[{"system":"http://loinc.org","code":"8462-4"},{"system":"http://fhir.ch/ig/local"}]} required by the profile http://hl7.org/fhir/StructureDefinition/observation-bp-profile|4.0.0#Observation.component:DiastolicBP
+
+## profile/multi-profile-same-resource PROFILE http://hl7.org/fhir/StructureDefinition/multi-profile-same-resource-profile verdict=false exact=false
+  KILN  Patient.generalPractitioner[0] | Invalid Resource target type. Found Practitioner, but expected one of (#pract1, #pract2)
+
+## profile/azatadha/example-params-1 (azatadha/example-params-1.xml) verdict=false exact=false
+  JAVA  Parameters.parameter[0].resource.entry[0] | The fullUrl 'http://something/Bundle/1' looks like a RESTful server URL, so it must end with the correct type and id (/Binary/1)
+
+## profile/azatadha/example-params-1 PROFILE http://example.org/fhir/StructureDefinition/param-profile verdict=false exact=false
+  JAVA  Parameters.parameter[0].resource.entry[0] | The fullUrl 'http://something/Bundle/1' looks like a RESTful server URL, so it must end with the correct type and id (/Binary/1)
+
+## profile/observation-maxvs-text PROFILE http://hl7.org/fhir/StructureDefinition/multi-profile-same-resource-profile verdict=false exact=false
+  JAVA  Observation.code | No code provided, and a code must be provided from the value set http://snomed.info/sct?fhir_vs (max value set http://hl7.org/fhir/ValueSet/clinical-findings|5.0.0)
+
+## profile/observation-maxvs-wrong (observation-maxvs-wrong.xml) verdict=false exact=false
+  JAVA  Observation | Observation.category: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/bodyweight|5.0.0)
+  JAVA  Observation | Slice 'Observation.category:VSCat': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bodyweight|5.0.0). Note that other slices are allowed in addition to this required slice
+  JAVA  Observation | Observation.effective[x]: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/bodyweight|5.0.0)
+  JAVA  Observation | Constraint failed: vs-2: 'If there is no component or hasMember element then either a value[x] or a data absent reason must be present.' (defined in http://hl7.org/fhir/StructureDefinition/vitalsigns)
+
+## profile/observation-maxvs-wrong PROFILE http://hl7.org/fhir/StructureDefinition/multi-profile-same-resource-profile verdict=false exact=false
+  JAVA  Observation.code | None of the codes provided are in the maximum value set 'All Codes SCT ValueSet' (http://snomed.info/sct?fhir_vs) specified in the max binding, and a code from this value set is required) (codes = http://loinc.org#29463-7)
+  JAVA  Observation | Observation.category: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/bodyweight|5.0.0)
+  JAVA  Observation | Slice 'Observation.category:VSCat': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bodyweight|5.0.0). Note that other slices are allowed in addition to this required slice
+  JAVA  Observation | Observation.effective[x]: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/bodyweight|5.0.0)
+  JAVA  Observation | Constraint failed: vs-2: 'If there is no component or hasMember element then either a value[x] or a data absent reason must be present.' (defined in http://hl7.org/fhir/StructureDefinition/vitalsigns)
+
+## profile/demo-example-3 PROFILE http://example.org/fhir/StructureDefinition/demo-profile-1 verdict=true exact=false
+  JAVA  Composition.type.text | The element text is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Composition.type.coding.version | The element version is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Composition.type.coding.display | The element display is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Composition.section[0].code.text | The element text is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Composition.section[0].code.coding.version | The element version is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Composition.section[0].code.coding.display | The element display is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Composition.type.text | The element text is present in the instance but not allowed in the applicable fixed value specified in profile
+
+## profile/inactive-inactive-active PROFILE https://hl7.org/fhir/validation-test/StructureDefinition/inactive-sd-active verdict=false exact=false
+  JAVA  Parameters.parameter[0].value.ofType(Coding).code | The concept 'codeInactive' is valid but is not active
+  JAVA  Parameters.parameter[0].value.ofType(Coding) | The Coding provided (http://hl7.org/fhir/validation-test/CodeSystem/inactive#codeInactive) was not found in the value set 'Inactive ValueSet Active' (http://hl7.org/fhir/validation-test/ValueSet/inactive-all-active|5.0.0), and a code is required from this value set.  (error message = The concept 'codeInactive' has a status of inactive and its use should be reviewed; The concept 'codeInactive' is valid but is not active; The provided code 'http://hl7.org/fhir/validation-test/CodeSystem/inactive#codeInactive' was not found in the value set 'http://hl7.org/fhir/validation-test/ValueSet/inactive-all-active|5.0.0')
+
+## profile/inactive-retired-active PROFILE https://hl7.org/fhir/validation-test/StructureDefinition/inactive-sd-active verdict=false exact=false
+  JAVA  Parameters.parameter[0].value.ofType(Coding).code | The concept 'codeRetired' is valid but is not active
+  JAVA  Parameters.parameter[0].value.ofType(Coding) | The Coding provided (http://hl7.org/fhir/validation-test/CodeSystem/inactive#codeRetired) was not found in the value set 'Inactive ValueSet Active' (http://hl7.org/fhir/validation-test/ValueSet/inactive-all-active|5.0.0), and a code is required from this value set.  (error message = The concept 'codeRetired' has a status of retired and inactive and its use should be reviewed; The concept 'codeRetired' is valid but is not active; The provided code 'http://hl7.org/fhir/validation-test/CodeSystem/inactive#codeRetired' was not found in the value set 'http://hl7.org/fhir/validation-test/ValueSet/inactive-all-active|5.0.0')
+
+## profile/mi-use-distinct (mi-use-distinct.xml) verdict=false exact=false
+  JAVA  StructureDefinition | Error generating Snapshot: StructureDefinition http://hl7.org/fhir/test/StructureDefinition/mi-use-distinct at Observation.subject: invalid constrained type Reference(http://hl7.org/fhir/test/StructureDefinition/mi-defn-distinct) from Reference(http://hl7.org/fhir/test/StructureDefinition/mi-defn-base) in http://hl7.org/fhir/test/StructureDefinition/mi-use-base (this usually arises from a problem in the differential)
+
+## profile/slice-instance PROFILE http://hl7.org/fhir/test/StructureDefinition/slice-profile verdict=true exact=false
+  JAVA  Patient.telecom[2] | Constraint failed: spt-1: 'Phone numbers must have a use'
+  KILN  Patient.telecom[1] | Constraint failed: spt-1: 'Phone numbers must have a use' (defined in http://hl7.org/fhir/test/StructureDefinition/slice-profile)
+  KILN  Patient.telecom[2] | Constraint failed: spt-1: 'Phone numbers must have a use' (defined in http://hl7.org/fhir/test/StructureDefinition/slice-profile)
+
+## profile/version-specific-target/sd-target-version-specific (version-specific-target/sd-target-version-specific.json) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Extension.value[x]')
+
+## profile/version-specific-target/sd-target-version-specific-unknown (version-specific-target/sd-target-version-specific-unknown.json) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Extension.value[x]')
+
+## profile/version-specific-target/ext-target-version-specific-docref-r5 (version-specific-target/ext-target-version-specific-docref-r5.json) verdict=false exact=false
+  JAVA  Observation.extension[0].value.ofType(Reference) | The type 'DocumentReference' implied by the reference URL DocumentReference/example is not a valid Target for this element (must be one of [Binary])
+
+## profile/additional-bindings-observation-1 PROFILE http://hl7.org/fhir/test/StructureDefinition/additional-bindings-profile verdict=false exact=false
+  JAVA  Observation.code | None of the codings provided are in the value set 'Additional Bindings ValueSet1' (http://hl7.org/fhir/test/StructureDefinition/additional-bindings-vs1|1.0.0) specified in an additional binding, and a coding from this value set is required) (codes = http://loinc.org#100066-0)
+
+## profile/additional-bindings-observation-uc-y PROFILE http://hl7.org/fhir/test/StructureDefinition/additional-bindings-profile-uc verdict=false exact=false
+  JAVA  Observation.code | None of the codings provided are in the value set 'Additional Bindings ValueSet1' (http://hl7.org/fhir/test/StructureDefinition/additional-bindings-vs1|1.0.0) specified in an additional binding which applies because Observation.category = digital-access, and a coding from this value set is required) (codes = http://loinc.org#100066-0)
+
+## profile/tp-root-dup PROFILE http://hl7.org/fhir/test/StructureDefinition/tp-root-patient verdict=true exact=false
+  JAVA  Patient.name[0].family | value is longer than permitted maximum length of 5
+  JAVA  Patient.maritalStatus | Constraint failed: tpr-1: 'A text description is required' (defined in http://hl7.org/fhir/test/StructureDefinition/tp-root-cc)
+  JAVA  Patient.maritalStatus | None of the codings provided are in the value set 'TpRootVS' (http://hl7.org/fhir/test/ValueSet/tp-root-vs), and a coding from this value set is required) (codes = http://hl7.org/fhir/test/CodeSystem/tp-root-cs#c)
+  KILN  Patient.maritalStatus | None of the codings provided are in the value set 'TpRootVS' (http://hl7.org/fhir/test/ValueSet/tp-root-vs), and a coding from this value set is required) (codes = http://hl7.org/fhir/test/CodeSystem/tp-root-cs#c)
+  KILN  Patient.maritalStatus | Constraint failed: tpr-1: 'A text description is required' (defined in http://hl7.org/fhir/test/StructureDefinition/tp-root-cc)
+
+## profile/slicer-rules-derived-bad PROFILE http://hl7.org/fhir/test/StructureDefinition/slicer-rules-derived verdict=true exact=false
+  JAVA  Patient.identifier[0] | Constraint failed: srd-1: 'Identifiers must have a period' (defined in http://hl7.org/fhir/test/StructureDefinition/slicer-rules-derived)
+  JAVA  Patient.identifier[1] | Constraint failed: srb-1: 'Identifier values must start with 'X'' (defined in http://hl7.org/fhir/test/StructureDefinition/slicer-rules-base)
+  JAVA  Patient.identifier[1] | Patient.identifier.use: minimum required = 1, but only found 0 (from http://hl7.org/fhir/test/StructureDefinition/slicer-rules-derived|1.0.0)
+  JAVA  Patient.identifier[2] | Patient.identifier.value: minimum required = 1, but only found 0 (from http://hl7.org/fhir/test/StructureDefinition/slicer-rules-derived|1.0.0)
+  KILN  Patient.identifier[1] | Constraint failed: srb-1: 'Identifier values must start with 'X'' (defined in http://hl7.org/fhir/test/StructureDefinition/slicer-rules-base)
+  KILN  Patient.identifier[1] | Patient.identifier.use: minimum required = 1, but only found 0 (from http://hl7.org/fhir/test/StructureDefinition/slicer-rules-derived|1.0.0)
+  KILN  Patient.identifier[2] | Patient.identifier.value: minimum required = 1, but only found 0 (from http://hl7.org/fhir/test/StructureDefinition/slicer-rules-derived|1.0.0)
+
+## profile/aggregation-apart-bad5 PROFILE urn:oid:29a8b2a7-070f-4383-af2c-bdea61d358c9 verdict=false exact=false
+  JAVA  Encounter.subject | Reference is external which isn't supported by the specified aggregation mode(s) for the reference (bundled)
+
+## profile/aggregation-bundle-good5 PROFILE urn:oid:f7818719-8e7e-4355-abc5-f1c16d34a1e6 verdict=false exact=false
+  JAVA  Bundle.entry[1].resource | The type 'Patient' is not valid - must be Encounter (allowed = {2})
+
+## profile/cw-card-loosen-min (compliesWith/card-loosen-min.json) verdict=false exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-card-loosen-min-base' because: The min value of '0' on the path Patient.name does not comply with the value '1' from the claimed profile
+
+## profile/cw-card-widen-max (compliesWith/card-widen-max.json) verdict=false exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-card-widen-max-base' because: The max value of '5' on the path Patient.name does not comply with the value '2' from the claimed profile
+
+## profile/cw-card-prohibit-required (compliesWith/card-prohibit-required.json) verdict=false exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-card-prohibit-required-base' because: The min value of '0' on the path Patient.name does not comply with the value '1' from the claimed profile
+
+## profile/cw-constraint-missing (compliesWith/constraint-missing.json) verdict=false exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-constraint-missing-base' because: The constraint 'family.exists()' is defined in the claimed profile, but missing
+
+## profile/cw-binding-superset (compliesWith/binding-superset.json) verdict=false exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-binding-superset-base' because: The valueSet http://hl7.org/fhir/test/ValueSet/vs-gender-big includes codes not allowed in the claimed profile which has value set http://hl7.org/fhir/test/ValueSet/vs-gender-small (codes: other, unknown)
+
+## profile/cw-binding-strength-weaker (compliesWith/binding-strength-weaker.json) verdict=false exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-binding-strength-weaker-base' because: The binding.strength value of 'EXTENSIBLE' on the path Patient.maritalStatus does not comply with the value 'REQUIRED' from the claimed profile
+
+## profile/cw-fixed-conflicts-pattern (compliesWith/fixed-conflicts-pattern.json) verdict=false exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-fixed-conflicts-pattern-base' because: The pattern value of '[http://terminology.hl7.org/CodeSystem/v3-MaritalStatus#S]' on the path Patient.maritalStatus does not comply with the value '[http://terminology.hl7.org/CodeSystem/v3-MaritalStatus#M]' from the claimed profile
+
+## profile/cw-pattern-broader (compliesWith/pattern-broader.json) verdict=false exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-pattern-broader-base' because: The pattern value of '[http://terminology.hl7.org/CodeSystem/v3-MaritalStatus#M]' on the path Patient.maritalStatus does not comply with the value '[http://terminology.hl7.org/CodeSystem/v3-MaritalStatus|5.0.0#M]' from the claimed profile
+
+## profile/cw-slice-adds (compliesWith/slice-adds.json) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn')
+
+## profile/cw-slice-open-vs-closed (compliesWith/slice-open-vs-closed.json) verdict=true exact=true
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-slice-open-vs-closed-base' because: Mismatch in slicing rules at Patient.identifier: 'open' when the claimed profile has 'closed'
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn')
+
+## profile/cw-slice-missing-required (compliesWith/slice-missing-required.json) verdict=true exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-slice-missing-required-base' because: Mismatch in slicing at Patient.identifier:mrn: no slice found for the discriminator value:system with the values UriType[http://hospital.example.org/mrn]
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:ssn')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Patient.identifier:ssn.system')
+
+## profile/cw-slice-compatible (compliesWith/slice-compatible.json) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn.system')
+  KILN  StructureDefinition.differential.element[4].id | Invalid Resource id: Invalid Characters ('Patient.identifier:ssn')
+  KILN  StructureDefinition.differential.element[5].id | Invalid Resource id: Invalid Characters ('Patient.identifier:ssn.system')
+
+## profile/cw-slice-closed-valid (compliesWith/slice-closed-valid.json) verdict=true exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-slice-closed-valid-base' because: Mismatch in slicing at Patient.identifier:ssn: no slice found for the discriminator value:system with the values UriType[http://hl7.org/fhir/sid/us-ssn]
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn.system')
+
+## profile/cw-slice-extra-in-closed (compliesWith/slice-extra-in-closed.json) verdict=true exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-slice-extra-in-closed-base' because: Mismatch in slicing at Patient.identifier: extra slice 'drivers' not found in the claimed profile
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn.system')
+  KILN  StructureDefinition.differential.element[4].id | Invalid Resource id: Invalid Characters ('Patient.identifier:drivers')
+  KILN  StructureDefinition.differential.element[5].id | Invalid Resource id: Invalid Characters ('Patient.identifier:drivers.system')
+
+## profile/cw-slice-tighten-card (compliesWith/slice-tighten-card.json) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn.system')
+
+## profile/cw-slice-loosen-card (compliesWith/slice-loosen-card.json) verdict=true exact=false
+  JAVA  StructureDefinition | This profile does not comply with claimed profile 'http://hl7.org/fhir/test/StructureDefinition/complies-with-slice-loosen-card-base' because: The min value of '0' on the path Patient.identifier:mrn does not comply with the value '1' from the claimed profile and The max value of '3' on the path Patient.identifier:mrn does not comply with the value '1' from the claimed profile
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Patient.identifier:mrn.system')
+
+## profile/usage-context-jurisdiction-us (patient-gender-unknown.json) verdict=false exact=false
+  JAVA  Patient.gender | The value provided ('unknown') was not found in the value set 'MaleFemale' (http://hl7.org/fhir/test/ValueSet/male-female) specified in an additional binding which applies because jurisdiction = US, and a code is required from this value set  (error message = The provided code 'http://hl7.org/fhir/administrative-gender#unknown' was not found in the value set 'http://hl7.org/fhir/test/ValueSet/male-female')
+
+## profile/usage-context-jurisdiction-param-us-bad (patient-gender-unknown.json) verdict=false exact=false
+  JAVA  Patient.gender | The value provided ('unknown') was not found in the value set 'MaleFemale' (http://hl7.org/fhir/test/ValueSet/male-female) specified in an additional binding which applies because jurisdiction = US, and a code is required from this value set  (error message = The provided code 'http://hl7.org/fhir/administrative-gender#unknown' was not found in the value set 'http://hl7.org/fhir/test/ValueSet/male-female')
+
+## profile/usage-context-gender-female-mismatch (observation-semen-motility.json) verdict=false exact=false
+  JAVA  Observation.code | None of the codings provided are in the value set 'Menstrual Observables' (http://hl7.org/fhir/test/ValueSet/menstrual-observables|1.0.0) specified in an additional binding which applies because gender = female, and a coding from this value set is required) (codes = http://loinc.org#42531-4)
+
+## profile/usage-context-gender-male-mismatch (observation-menstrual-cycle-day.json) verdict=false exact=false
+  JAVA  Observation.code | None of the codings provided are in the value set 'Semen Observables' (http://hl7.org/fhir/test/ValueSet/semen-observables|1.0.0) specified in an additional binding which applies because gender = male, and a coding from this value set is required) (codes = http://loinc.org#107139-8)
+
+## profile/content-reference-profile/composition-missing-title PROFILE http://example.org/recursive-sections/StructureDefinition/guide verdict=false exact=false
+  JAVA  Composition.section[0].section[0] | Composition.section.title: minimum required = 1, but only found 0 (from http://example.org/recursive-sections/StructureDefinition/reusable-section|0.1.0)
+  JAVA  Composition.section[0].section[0].section[0] | Composition.section.title: minimum required = 1, but only found 0 (from http://example.org/recursive-sections/StructureDefinition/reusable-section|0.1.0)
+
+## profile/content-reference-profile/unresolvable-references (content-reference-profile/unresolvable-references.json) verdict=false exact=false
+  JAVA  Composition.section[0].section[0] | The contentReferenceProfile 'http://example.org/recursive-sections/StructureDefinition/missing#Composition.section' on Composition.section.section in profile http://example.org/recursive-sections/StructureDefinition/unresolvable-profile|0.1.0 refers to the profile http://example.org/recursive-sections/StructureDefinition/missing, which could not be found
+  JAVA  Composition.section[0].section[0] | The contentReferenceProfile 'http://example.org/recursive-sections/StructureDefinition/unresolvable-element#Composition.missing' on Composition.section.section in profile http://example.org/recursive-sections/StructureDefinition/unresolvable-element|0.1.0 refers to the element Composition.missing, which does not exist in http://example.org/recursive-sections/StructureDefinition/unresolvable-element|0.1.0
+  JAVA  Composition.section[0].section[0] | The contentReferenceProfile 'Composition.section' on Composition.section.section in profile http://example.org/recursive-sections/StructureDefinition/unresolvable-value|0.1.0 is not a valid element reference: the value must be a canonical URL for the profile, followed by '#' and the element id
+  JAVA  Composition.section[0].section[0] | The contentReferenceProfile '#Composition.section' on Composition.section.section in profile http://example.org/recursive-sections/StructureDefinition/unresolvable-fragment|0.1.0 is not a valid element reference: the value must be a canonical URL for the profile, followed by '#' and the element id
+
+## profile/content-reference-profile/composition-empty-reason-with-entry (content-reference-profile/composition-empty-reason-with-entry.json) verdict=false exact=false
+  JAVA  Composition.section[0].section[0] | Constraint failed: cmp-2: 'A section can only have an emptyReason if it is empty' (defined in http://hl7.org/fhir/StructureDefinition/Composition)
+
+## profile/content-reference-profile/bundle-alternative-guides PROFILE http://example.org/recursive-sections/StructureDefinition/bundle-alternative-guides verdict=false exact=false
+  JAVA  Bundle.entry[0].resource | The entry resource did not match any of the allowed profiles (Type Composition: http://example.org/recursive-sections/StructureDefinition/guide, http://example.org/recursive-sections/StructureDefinition/guide-other)
+  JAVA  Bundle.entry[0].resource | Unable to find a match for the specified profile among choices: http://example.org/recursive-sections/StructureDefinition/guide, http://example.org/recursive-sections/StructureDefinition/guide-other
+  JAVA  Bundle.entry[0].resource.section[0].section[0] | Composition.section.title: minimum required = 1, but only found 0 (from http://example.org/recursive-sections/StructureDefinition/reusable-section|0.1.0) (validating against http://example.org/recursive-sections/StructureDefinition/guide-other|0.1.0 [GuideOther])
+  JAVA  Bundle.entry[0].resource.section[0].section[0] | Composition.section.title: minimum required = 1, but only found 0 (from http://example.org/recursive-sections/StructureDefinition/reusable-section|0.1.0) (validating against http://example.org/recursive-sections/StructureDefinition/guide|0.1.0 [Guide])
+
+## profile/content-reference-profile/cyclic-missing-title PROFILE http://example.org/recursive-sections/StructureDefinition/guide-cyclic verdict=false exact=false
+  JAVA  Composition.section[0].section[0] | Composition.section.title: minimum required = 1, but only found 0 (from http://example.org/recursive-sections/StructureDefinition/reusable-section-cyclic|0.1.0)
+  JAVA  Composition.section[0].section[0].section[0] | Composition.section.title: minimum required = 1, but only found 0 (from http://example.org/recursive-sections/StructureDefinition/reusable-section-cyclic|0.1.0)
+
+## profile/content-reference-profile/cyclic-missing-title-with-entry PROFILE http://example.org/recursive-sections/StructureDefinition/guide-cyclic verdict=true exact=false
+  JAVA  Composition.section[0].section[0] | Composition.section.section.entry: max allowed = 0, but found 1 (from http://example.org/recursive-sections/StructureDefinition/guide-cyclic|0.1.0)
+  JAVA  Composition.section[0].section[0] | Composition.section.title: minimum required = 1, but only found 0 (from http://example.org/recursive-sections/StructureDefinition/reusable-section-cyclic|0.1.0)
+  KILN  Composition.section[0].section[0] | Composition.section.section.entry: max allowed = 0, but found 1 (from http://example.org/recursive-sections/StructureDefinition/guide-cyclic|0.1.0)
+
+## profile/content-reference-invariants/empty-subsection (content-reference-invariants/composition-empty-subsection.json) verdict=false exact=false
+  JAVA  Composition.section[0].section[0] | Constraint failed: cmp-1: 'A section must contain at least one of text, entries, or sub-sections' (defined in http://hl7.org/fhir/StructureDefinition/Composition)
+
+## profile/content-reference-invariants/empty-subsection PROFILE http://example.org/content-reference-invariants/StructureDefinition/subsection-title verdict=false exact=false
+  JAVA  Composition.section[0].section[0] | Constraint failed: cmp-1: 'A section must contain at least one of text, entries, or sub-sections' (defined in http://hl7.org/fhir/StructureDefinition/Composition)
+
+## profile/viewdefinition-profile-definition (viewdefinition-profile-definition.json) verdict=false exact=false
+  KILN  ViewDefinition | Unrecognized property 'resourceDefinition'
+
+## profile/viewdefinition-profile-definition PROFILE http://hl7.org/fhir/uv/sql-on-fhir/StructureDefinition/ShareableViewDefinition verdict=false exact=false
+  KILN  ViewDefinition | Unrecognized property 'resourceDefinition'
+
+## profile/viewdefinition-profile-definition-absent (viewdefinition-profile-definition-absent.json) verdict=false exact=false
+  JAVA  ViewDefinition | This resource is an additional resource, so must have a resourceDefinition of 'http://hl7.org/fhir/StructureDefinition/ViewDefinition|3.0.0-ballot'
+
+## profile/viewdefinition-profile-definition-absent PROFILE http://hl7.org/fhir/uv/sql-on-fhir/StructureDefinition/ShareableViewDefinition verdict=false exact=false
+  JAVA  ViewDefinition | This resource is an additional resource, so must have a resourceDefinition of 'http://hl7.org/fhir/StructureDefinition/ViewDefinition|3.0.0-ballot'
+
+## profile/viewdefinition-profile-definition-derived (viewdefinition-profile-definition-derived.json) verdict=false exact=false
+  KILN  ViewDefinition | Unrecognized property 'resourceDefinition'
+
+## profile/viewdefinition-profile-definition-derived PROFILE http://hl7.org/fhir/test/StructureDefinition/viewdefinition-derived-profile verdict=false exact=false
+  KILN  ViewDefinition | Unrecognized property 'resourceDefinition'
+
+## profile/patient-resourcedefinition (patient-resourcedefinition.json) verdict=true exact=false
+  JAVA  $ | The 'resourceDefinition' is 'http://hl7.org/fhir/test/StructureDefinition/patient-resourcedefinition', but no additional resource is known for that reference
+  JAVA  Patient | The value for resourceDefinition of 'http://hl7.org/fhir/test/StructureDefinition/patient-resourcedefinition' does not match the required value of 'http://hl7.org/fhir/StructureDefinition/Patient|5.0.0'. In addition, this is not an additional resource, and shouldn't have a resourceDefinition at all
+  KILN  Patient | Unrecognized property 'resourceDefinition'
+
+## questionnaire/q-derived-complies (q-derived-complies.json) verdict=false exact=false
+  JAVA  Questionnaire.item[0].type | The item with linkId 'a1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'string', and this cannot change to 'integer'
+  JAVA  Questionnaire.item[0].repeats | The item with linkId 'a1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' does not repeat, so it cannot repeat here
+  JAVA  Questionnaire.item[1].type | The item with linkId 'a2' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'display', and this cannot change to 'string'
+  JAVA  Questionnaire.item[2].item[0].repeats | The item with linkId 'b1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' does not repeat, so it cannot repeat here
+  JAVA  Questionnaire.item[2].item[0].required | The item with linkId 'b1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' is required, so it must be required here
+  JAVA  Questionnaire.item[2].item[0].answerOption[1] | The item with linkId 'b1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' does not have this answerOption, so it is not valid
+  JAVA  Questionnaire.item[2].item[1].type | The item with linkId 'b2' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'date', and this cannot change to 'dateTime'
+  JAVA  Questionnaire.item[2].item[2].type | The item with linkId 'b3' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'boolean', and this cannot change to 'text'
+  JAVA  Questionnaire.item[2].item[2].required | The item with linkId 'b3' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' is required, so it must be required here
+  JAVA  Questionnaire.item[3].type | The item with linkId 'a4' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'integer', and this cannot change to 'decimal'
+  JAVA  Questionnaire.item[4] | No item with linkId 'a5' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base'
+
+## questionnaire/q-derived-extends (q-derived-extends.json) verdict=false exact=false
+  JAVA  Questionnaire.item[0].type | The item with linkId 'a1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'string', and this cannot change to 'integer'
+  JAVA  Questionnaire.item[0].repeats | The item with linkId 'a1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' does not repeat, so it cannot repeat here
+  JAVA  Questionnaire.item[1].type | The item with linkId 'a2' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'display', and this cannot change to 'string'
+  JAVA  Questionnaire.item[2].item[0].repeats | The item with linkId 'b1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' does not repeat, so it cannot repeat here
+  JAVA  Questionnaire.item[2].item[0].required | The item with linkId 'b1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' is required, so it must be required here
+  JAVA  Questionnaire.item[2].item[0].answerOption[1] | The item with linkId 'b1' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' does not have this answerOption, so it is not valid
+  JAVA  Questionnaire.item[2].item[1].type | The item with linkId 'b2' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'date', and this cannot change to 'dateTime'
+  JAVA  Questionnaire.item[2].item[2].type | The item with linkId 'b3' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'boolean', and this cannot change to 'text'
+  JAVA  Questionnaire.item[2].item[2].required | The item with linkId 'b3' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' is required, so it must be required here
+  JAVA  Questionnaire.item[3].type | The item with linkId 'a4' found in questionnaire 'http://hl7.org/fhir/test/Questionnaire/q-base' has the type 'integer', and this cannot change to 'decimal'
+
+## questionnaire/questionnaire-lifelines (questionnaireresponse-example-f201-lifelines.xml) verdict=true exact=false
+  JAVA  QuestionnaireResponse.questionnaire | As specified by profile http://hl7.org/fhir/StructureDefinition/QuestionnaireResponse|5.0.0, Element 'questionnaire' is out of order (found after status)
+  JAVA  QuestionnaireResponse.item[0] | Items not of type group should not have items outside answers (use answer.item not .item)
+  JAVA  QuestionnaireResponse.item[1] | Only one response item with the linkId 2.5 allowed - found 2 items
+  JAVA  QuestionnaireResponse.item[1].item[5].answer[0].value.ofType(Quantity) | The quantity -10 kg (UCUM#kg) is less than the allowed minimum of 0 kg (UCUM#kg)
+  JAVA  QuestionnaireResponse.item[2].item[0].answer[0].value.ofType(string) | Answer value must be of the type boolean not string
+  JAVA  QuestionnaireResponse.item[2].item[1].answer[0].value.ofType(string) | Answer value must be of the type boolean not string
+  KILN  QuestionnaireResponse | As specified by profile http://hl7.org/fhir/StructureDefinition/QuestionnaireResponse, Element 'questionnaire' is out of order
+  KILN  QuestionnaireResponse.item[0] | LinkId '1.1' not found in questionnaire
+  KILN  QuestionnaireResponse.item[2].item[0].answer[0].value.ofType(string) | Answer value must be of the type boolean not string
+  KILN  QuestionnaireResponse.item[2].item[1].answer[0].value.ofType(string) | Answer value must be of the type boolean not string
+
+## references/reference-bad (reference-bad.xml) verdict=false exact=false
+  JAVA  Observation.subject | Unable to resolve resource with reference 'Patient/test-fail'
+
+## references/reference-bad-logical (reference-bad-logical.xml) verdict=true exact=true
+  JAVA  Observation.subject.type | As specified by profile http://hl7.org/fhir/StructureDefinition/Reference|5.0.0, Element 'type' is out of order (found after identifier)
+  KILN  Observation.subject | As specified by profile http://hl7.org/fhir/StructureDefinition/Reference, Element 'type' is out of order
+
+## references/reference-bad-typed (reference-bad-typed.xml) verdict=false exact=false
+  JAVA  Observation.subject | Invalid Resource target type. Found Group, but expected one of (Patient)
+
+## references/observation-cholesterol-bad-referencerangemissing (observation-cholesterol-bad-referencerangemissing.xml) verdict=true exact=false
+  JAVA  Observation.code.coding[0].display | Wrong Display Name 'Cholesterol [Moles/​volume] in Serum or Plasma' for http://loinc.org#35200-5. Valid display is one of 3 choices: 'Cholesterol [Mass or Moles/volume] in Serum or Plasma' (en-US), 'Cholesterol [Mass or Moles/volume] in Serum or Plasma' (en-US) or 'Cholest SerPl-msCnc' (en-US) (for the language(s) 'en-US')
+  JAVA  Observation | Observation.referenceRange: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/cholesterol|5.0.0)
+  JAVA  Observation.code.text | The element text is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Observation | Observation.referenceRange: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/cholesterol|5.0.0)
+  KILN  Observation.code.text | The element text is present in the instance but not allowed in the applicable fixed value specified in profile
+
+## references/observation-cholesterol-bad-referencerangehighfixedquantitywrong (observation-cholesterol-bad-referencerangehighfixedquantitywrong.xml) verdict=true exact=false
+  JAVA  Observation.code.coding[0].display | Wrong Display Name 'Cholesterol [Moles/​volume] in Serum or Plasma' for http://loinc.org#35200-5. Valid display is one of 3 choices: 'Cholesterol [Mass or Moles/volume] in Serum or Plasma' (en-US), 'Cholesterol [Mass or Moles/volume] in Serum or Plasma' (en-US) or 'Cholest SerPl-msCnc' (en-US) (for the language(s) 'en-US')
+  JAVA  Observation.referenceRange[0].high.value | Value is '0' but is fixed to '4.5' in the profile http://hl7.org/fhir/StructureDefinition/cholesterol|5.0.0#Observation.referenceRange
+  JAVA  Observation.referenceRange[0].high.unit | The element unit is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Observation.referenceRange[0].high.system | The element system is present in the instance but not allowed in the applicable fixed value specified in profile
+  JAVA  Observation.referenceRange[0].high.code | The element code is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Observation.referenceRange[0].high.unit | The element unit is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Observation.referenceRange[0].high.system | The element system is present in the instance but not allowed in the applicable fixed value specified in profile
+  KILN  Observation.referenceRange[0].high.code | The element code is present in the instance but not allowed in the applicable fixed value specified in profile
+
+## references/bundle-conditional-reference-bad (bundle-conditional-reference-bad.json) verdict=true exact=false
+  JAVA  Bundle.entry[0].resource.device | Relative URLs must be of the format [ResourceName]/[id], or a search URL is allowed ([type]?parameters. Encountered Device?identifier=1234&?==)
+  JAVA  Bundle.entry[0].resource.device | The query part of the conditional reference is not a valid query string (Device?identifier=1234&?==)
+  KILN  Bundle.entry[0].resource.device | Relative URLs must be of the format [ResourceName]/[id]. Encountered Device?identifier=1234&?==
+
+## references/bundle-conditional-reference-good (bundle-conditional-reference-good.json) verdict=false exact=false
+  KILN  Bundle.entry[0].resource.device | Relative URLs must be of the format [ResourceName]/[id]. Encountered Device?identifier=1234&what=
+
+## references/mixed-request-canonical-targets-profile (mixed-request-canonical-targets-profile.json) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[5].id | Invalid Resource id: Invalid Characters ('PlanDefinition.subject[x]')
+  KILN  StructureDefinition.differential.element[6].id | Invalid Resource id: Invalid Characters ('PlanDefinition.subject[x]:subjectReference')
+
+## references/patient-duplicate-contained (patient-duplicate-contained.json) verdict=false exact=false
+  JAVA  Patient.contained[1] | Duplicate ID for contained resource: pat1
+  JAVA  Patient.contained[3] | Resource requires an id, but none is present
+  JAVA  Patient.contained[3] | The contained resource 'null' is not referenced to from elsewhere in the containing resource nor does it refer to the containing resource (dom-3)
+
+## sd/patient-patternidentifierslice-profile (patient-patternidentifierslice-profile.xml) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:MR')
+
+## sd/patient-conform-profile (patient-conform-profile.xml) verdict=false exact=false
+  JAVA  StructureDefinition | When HL7 is publishing a resource, the owning committee must be stated using the http://hl7.org/fhir/StructureDefinition/structuredefinition-wg extension
+
+## sd/profile-illegal-elements (profile-illegal-elements.xml) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0] | The element definition for Patient.identifier has a property meaningWhenMissing which is not allowed in a profile
+
+## sd/ext-stds-status-normative (ext-stds-status-normative.json) verdict=true exact=true
+  JAVA  StructureDefinition.context[6] | The element ElementDefinition.targetProfile is not valid
+  JAVA  StructureDefinition | The fixed value for the extension URL is http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status which doesn't match the canonical URL http://hl7.org/fhir/test/StructureDefinition/structuredefinition-standards-status
+  KILN  StructureDefinition | The extension http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status is not allowed to be used at this point (allowed = e:CanonicalResource, e:CodeSystem.concept, e:StructureDefinition.context, e:SearchParameter.base, e:ElementDefinition, e:ElementDefinition.type, e:ElementDefinition.type.targetProfile, e:OperationDefinition.parameter, e:OperationDefinition.parameter.type, e:OperationDefinition.parameter.allowedType, e:OperationDefinition.parameter.targetProfile, e:ImplementationGuide.definition.page; this element is [StructureDefinition; StructureDefinition])
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Extension.value[x]')
+
+## sd/ext-stds-status-deprecated (ext-stds-status-deprecated.json) verdict=true exact=true
+  JAVA  StructureDefinition.context[6] | The element ElementDefinition.targetProfile is not valid
+  JAVA  StructureDefinition | The fixed value for the extension URL is http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status which doesn't match the canonical URL http://hl7.org/fhir/test/StructureDefinition/structuredefinition-standards-status
+  KILN  StructureDefinition | The extension http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status is not allowed to be used at this point (allowed = e:CanonicalResource, e:CodeSystem.concept, e:StructureDefinition.context, e:SearchParameter.base, e:ElementDefinition, e:ElementDefinition.type, e:ElementDefinition.type.targetProfile, e:OperationDefinition.parameter, e:OperationDefinition.parameter.type, e:OperationDefinition.parameter.allowedType, e:OperationDefinition.parameter.targetProfile, e:ImplementationGuide.definition.page; this element is [StructureDefinition; StructureDefinition])
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Extension.value[x]')
+
+## sd/profile-multiple-inv-same-key (profile-multiple-inv-same-key.xml) verdict=false exact=false
+  JAVA  StructureDefinition | The constraint 'dom-3' at Patient has a different expression to the constraint 'dom-3' it inherits ('contained.something()' vs 'contained.where((('#'+id in (%resource.descendants().reference | %resource.descendants().ofType(canonical) | %resource.descendants().ofType(uri) | %resource.descendants().ofType(url))) or descendants().where(reference = '#').exists() or descendants().where(ofType(canonical) = '#').exists() or descendants().where(ofType(canonical) = '#').exists()).not()).trace('unmatched', id).empty()'). A constraint with the same key must be the same constraint
+  JAVA  StructureDefinition.differential.element[0].constraint[1] | The constraint key 'dom-3' already exists at the location 'http://hl7.org/fhir/StructureDefinition/Patient|5.0.0' with a different expression ('contained.where((('#'+id in (%resource.descendants().reference | %resource.descendants().ofType(canonical) | %resource.descendants().ofType(uri) | %resource.descendants().ofType(url))) or descendants().where(reference = '#').exists() or descendants().where(ofType(canonical) = '#').exists() or descendants().where(ofType(canonical) = '#').exists()).not()).trace('unmatched', id).empty()')
+  JAVA  StructureDefinition.differential.element[1].constraint[1] | The constraint key 'ident-1' already exists at the location 'http://hl7.org/fhir/StructureDefinition/Identifier|5.0.0' with a different expression ('value.exists()')
+  JAVA  StructureDefinition.differential.element[3].constraint[0] | The constraint key 'e-1' already exists at the location 'Patient.name' with a different expression ('family.exists() and family.hasValue()')
+
+## sd/inv-impose-source (inv-impose-source.xml) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[1].constraint[0] | The invariant imp-2 defined in the differential must have no source, or the source must be this profile, or a profile that this profile imposes (http://hl7.org/fhir/test/StructureDefinition/inv-impose-other vs http://hl7.org/fhir/test/StructureDefinition/inv-impose-source)
+  JAVA  StructureDefinition.differential.element[3].constraint[0] | The invariant imp-3 has the source 'http://hl7.org/fhir/test/StructureDefinition/inv-impose-target', which this profile imposes, but the invariant imp-3 in that profile has a different expression ('country.exists()' vs 'city.exists()')
+
+## sd/sd-logical-no-derivation (sd-logical-no-derivation.json) verdict=true exact=false
+  JAVA  StructureDefinition | Constraint failed: sdf-4: 'If the structure is not abstract, then there SHALL be a baseDefinition' (defined in http://hl7.org/fhir/StructureDefinition/StructureDefinition)
+  JAVA  StructureDefinition | Constraint failed: sdf-6: 'A structure must have either a differential, or a snapshot (or both)' (defined in http://hl7.org/fhir/StructureDefinition/StructureDefinition)
+  JAVA  StructureDefinition | StructureDefinition http://example.org/StructureDefinition/L must have a baseDefinition and a derivation
+  KILN  StructureDefinition | Constraint failed: sdf-4: 'If the structure is not abstract, then there SHALL be a baseDefinition' (defined in http://hl7.org/fhir/StructureDefinition/StructureDefinition)
+  KILN  StructureDefinition | Constraint failed: sdf-6: 'A structure must have either a differential, or a snapshot (or both)' (defined in http://hl7.org/fhir/StructureDefinition/StructureDefinition)
+
+## sd/sd-root-profile (sd-root-profile.xml) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0] | The element definition for CodeableConcept has a property meaningWhenMissing which is not allowed in a profile
+  JAVA  StructureDefinition.differential.element[0] | The property contentReference is not allowed on the root element CodeableConcept
+  JAVA  StructureDefinition.differential.element[0] | The property condition is not allowed on the root element CodeableConcept
+  JAVA  StructureDefinition.differential.element[0] | The property orderMeaning is not allowed on the root element CodeableConcept
+  JAVA  StructureDefinition.differential.element[0] | The property isModifier on the root element CodeableConcept has the value 'true' but the base has 'false': this can only be changed when the derivation is 'specialization'
+  JAVA  StructureDefinition.differential.element[0] | The property isModifierReason on the root element CodeableConcept has the value 'because the root says so' but the base has '(none)': this can only be changed when the derivation is 'specialization'
+  JAVA  StructureDefinition.differential.element[0] | The property isSummary on the root element CodeableConcept has the value 'true' but the base has '(none)': this can only be changed when the derivation is 'specialization'
+
+## sd/sd-root-specialization (sd-root-specialization.xml) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0] | The property contentReference is not allowed on the root element Annotation
+  JAVA  StructureDefinition.differential.element[0] | The property condition is not allowed on the root element Annotation
+  JAVA  StructureDefinition.differential.element[0] | The property meaningWhenMissing is not allowed on the root element Annotation
+  JAVA  StructureDefinition.differential.element[0] | The property orderMeaning is not allowed on the root element Annotation
+
+## sd/sd-root-logical (sd-root-logical.xml) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0] | The property contentReference is not allowed on the root element RootTestLogical
+  JAVA  StructureDefinition.differential.element[0] | The property condition is not allowed on the root element RootTestLogical
+
+## sd/sd-child-type (sd-child-type.xml) verdict=true exact=true
+  JAVA  StructureDefinition.differential.element[5] | The element ChildType.code.priority is not defined by the type Coding of its parent element ChildType.code. New elements can only be defined inside an element with an abstract type (e.g. BackboneElement); inside an element with a concrete type, the children can only constrain elements that the type already defines
+  JAVA  StructureDefinition.differential.element[8] | The element ChildType.value[x].unit is not defined by the type string of its parent element ChildType.value[x]. New elements can only be defined inside an element with an abstract type (e.g. BackboneElement); inside an element with a concrete type, the children can only constrain elements that the type already defines
+  JAVA  StructureDefinition.differential.element[11] | The element ChildType.other.bogus is not defined by the type ChildTypeTarget of its parent element ChildType.other. New elements can only be defined inside an element with an abstract type (e.g. BackboneElement); inside an element with a concrete type, the children can only constrain elements that the type already defines
+  KILN  StructureDefinition.differential.element[6].id | Invalid Resource id: Invalid Characters ('ChildType.value[x]')
+  KILN  StructureDefinition.differential.element[7].id | Invalid Resource id: Invalid Characters ('ChildType.value[x].extension')
+  KILN  StructureDefinition.differential.element[8].id | Invalid Resource id: Invalid Characters ('ChildType.value[x].unit')
+
+## sd/sd-root-extension (sd-root-extension.xml) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Extension.value[x]')
+
+## sd/sd-slices-ms (sd-slices-ms.json) verdict=false exact=false
+  KILN  StructureDefinition.differential.element[1].id | Invalid Resource id: Invalid Characters ('Patient.identifier:MRN')
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Patient.identifier:MRN.system')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Patient.identifier:SSN')
+  KILN  StructureDefinition.differential.element[4].id | Invalid Resource id: Invalid Characters ('Patient.identifier:SSN.system')
+
+## sd/sd-range-element (sd-range-element.json) verdict=true exact=true
+  JAVA  StructureDefinition.differential | No value can meet the rules for Observation.value[x]: the minimum value 5 (from Observation.value[x]) is greater than the maximum value 3 (from Observation.value[x])
+  KILN  StructureDefinition.differential.element[0].id | Invalid Resource id: Invalid Characters ('Observation.value[x]')
+
+## sd/sd-range-slice (sd-range-slice.json) verdict=true exact=false
+  JAVA  StructureDefinition.differential | No value can meet the rules for Observation.component:a.value[x]: the minimum value 5 (from Observation.component:a.value[x]) is greater than the maximum value 3 (from Observation.component.value[x])
+  KILN  StructureDefinition.differential.element[1].id | Invalid Resource id: Invalid Characters ('Observation.component.value[x]')
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Observation.component:a')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Observation.component:a.code.text')
+  KILN  StructureDefinition.differential.element[4].id | Invalid Resource id: Invalid Characters ('Observation.component:a.value[x]')
+
+## sd/sd-card-slice (sd-card-slice.json) verdict=true exact=false
+  JAVA  StructureDefinition.differential | The slices of Observation.component need at least 2 repetitions between them (the total of their minimum cardinalities), but Observation.component allows at most 1
+  KILN  StructureDefinition.differential.element[1].id | Invalid Resource id: Invalid Characters ('Observation.component:a')
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Observation.component:a.code.text')
+
+## sd/sd-card-child (sd-card-child.json) verdict=true exact=false
+  JAVA  StructureDefinition.differential | No instance can meet the cardinality rules for Observation.component:a.value[x]: the minimum 1 (from Observation.component:a.value[x]) is greater than the maximum 0 (from Observation.component.value[x])
+  KILN  StructureDefinition.differential.element[1].id | Invalid Resource id: Invalid Characters ('Observation.component.value[x]')
+  KILN  StructureDefinition.differential.element[2].id | Invalid Resource id: Invalid Characters ('Observation.component:a')
+  KILN  StructureDefinition.differential.element[3].id | Invalid Resource id: Invalid Characters ('Observation.component:a.code.text')
+  KILN  StructureDefinition.differential.element[4].id | Invalid Resource id: Invalid Characters ('Observation.component:a.value[x]')
+
+## sd/content-reference-profile/sd-unresolvable-profile (content-reference-profile/StructureDefinition-unresolvable-profile.json) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0].extension[0] | The contentReferenceProfile 'http://example.org/recursive-sections/StructureDefinition/missing#Composition.section' on Composition.section.section in profile http://example.org/recursive-sections/StructureDefinition/unresolvable-profile|0.1.0 refers to the profile http://example.org/recursive-sections/StructureDefinition/missing, which could not be found
+
+## sd/content-reference-profile/sd-unresolvable-element (content-reference-profile/StructureDefinition-unresolvable-element.json) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0].extension[0] | The contentReferenceProfile 'http://example.org/recursive-sections/StructureDefinition/unresolvable-element#Composition.missing' on Composition.section.section in profile http://example.org/recursive-sections/StructureDefinition/unresolvable-element|0.1.0 refers to the element Composition.missing, which does not exist in http://example.org/recursive-sections/StructureDefinition/unresolvable-element|0.1.0
+
+## sd/content-reference-profile/sd-unresolvable-value (content-reference-profile/StructureDefinition-unresolvable-value.json) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0].extension[0] | The contentReferenceProfile 'Composition.section' on Composition.section.section in profile http://example.org/recursive-sections/StructureDefinition/unresolvable-value|0.1.0 is not a valid element reference: the value must be a canonical URL for the profile, followed by '#' and the element id
+
+## sd/content-reference-profile/sd-unresolvable-fragment (content-reference-profile/StructureDefinition-unresolvable-fragment.json) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0].extension[0] | The contentReferenceProfile '#Composition.section' on Composition.section.section in profile http://example.org/recursive-sections/StructureDefinition/unresolvable-fragment|0.1.0 is not a valid element reference: the value must be a canonical URL for the profile, followed by '#' and the element id
+
+## sd/content-reference-profile/sd-differing-references (content-reference-profile/StructureDefinition-differing-references.json) verdict=true exact=false
+  JAVA  StructureDefinition.snapshot.element[68].extension[0] | The contentReferenceProfile 'http://example.org/recursive-sections/StructureDefinition/differing-references#Questionnaire.missing' on Questionnaire.item.item in profile http://example.org/recursive-sections/StructureDefinition/differing-references|0.1.0 refers to the element Questionnaire.missing, which does not exist in http://example.org/recursive-sections/StructureDefinition/differing-references|0.1.0
+  KILN  StructureDefinition.snapshot.element[12].id | Invalid Resource id: Invalid Characters ('Questionnaire.versionAlgorithm[x]')
+  KILN  StructureDefinition.snapshot.element[48].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.enableWhen.answer[x]')
+  KILN  StructureDefinition.snapshot.element[61].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.answerOption.value[x]')
+  KILN  StructureDefinition.snapshot.element[67].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.initial.value[x]')
+
+## sd/content-reference-profile/sd-repeated-reference (content-reference-profile/StructureDefinition-repeated-reference.json) verdict=true exact=false
+  JAVA  StructureDefinition.differential.element[1].extension[0] | The contentReferenceProfile 'http://example.org/recursive-sections/StructureDefinition/repeated-reference#Questionnaire.missing' on Questionnaire.item.item in profile http://example.org/recursive-sections/StructureDefinition/repeated-reference|0.1.0 refers to the element Questionnaire.missing, which does not exist in http://example.org/recursive-sections/StructureDefinition/repeated-reference|0.1.0
+  KILN  StructureDefinition.snapshot.element[12].id | Invalid Resource id: Invalid Characters ('Questionnaire.versionAlgorithm[x]')
+  KILN  StructureDefinition.snapshot.element[48].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.enableWhen.answer[x]')
+  KILN  StructureDefinition.snapshot.element[61].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.answerOption.value[x]')
+  KILN  StructureDefinition.snapshot.element[67].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.initial.value[x]')
+
+## sd/content-reference-profile/sd-snapshot-only-reference (content-reference-profile/StructureDefinition-snapshot-only-reference.json) verdict=true exact=false
+  JAVA  StructureDefinition.snapshot.element[68].extension[0] | The contentReferenceProfile 'http://example.org/recursive-sections/StructureDefinition/snapshot-only-reference#Questionnaire.missing' on Questionnaire.item.item in profile http://example.org/recursive-sections/StructureDefinition/snapshot-only-reference|0.1.0 refers to the element Questionnaire.missing, which does not exist in http://example.org/recursive-sections/StructureDefinition/snapshot-only-reference|0.1.0
+  KILN  StructureDefinition.snapshot.element[12].id | Invalid Resource id: Invalid Characters ('Questionnaire.versionAlgorithm[x]')
+  KILN  StructureDefinition.snapshot.element[48].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.enableWhen.answer[x]')
+  KILN  StructureDefinition.snapshot.element[61].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.answerOption.value[x]')
+  KILN  StructureDefinition.snapshot.element[67].id | Invalid Resource id: Invalid Characters ('Questionnaire.item.initial.value[x]')
+
+## sd/sd-canonical-implements-wrong-target (sd-canonical-implements-wrong-target.json) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0].type[0].targetProfile[0] | Profile http://hl7.org/fhir/StructureDefinition/Patient is for type StructureDefinition[http://hl7.org/fhir/StructureDefinition/Patient|5.0.0], which is not a Canonical Resource (which is required because the Library.relatedArtifact.resource element has the type canonical)
+
+## sd/sd-canonical-implements-not-canonical (sd-canonical-implements-not-canonical.json) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0].type[0].targetProfile[0] | Profile http://hl7.org/fhir/test/StructureDefinition/SdNotCanonicalTarget is for type StructureDefinition[http://hl7.org/fhir/test/StructureDefinition/SdNotCanonicalTarget|1.0.0], which is not a Canonical Resource (which is required because the Library.relatedArtifact.resource element has the type canonical)
+
+## sd/sd-canonical-implements-cycle (sd-canonical-implements-cycle.json) verdict=false exact=false
+  JAVA  StructureDefinition.differential.element[0].type[0].targetProfile[0] | Profile http://hl7.org/fhir/test/StructureDefinition/SdCycleTarget is for type StructureDefinition[http://hl7.org/fhir/test/StructureDefinition/SdCycleTarget|1.0.0], which is not a Canonical Resource (which is required because the Library.relatedArtifact.resource element has the type canonical)
+
+## security/duplicate-security-tags (duplicate-security-tags.xml) verdict=false exact=false
+  JAVA  Patient.meta.profile[2] | Duplicate Security Label http://test.org#x
+
+## shc/loinc-lang-nl-1 (loinc-lang-nl-1.xml) verdict=false exact=false
+  JAVA  Observation.code.coding[0].display | Wrong Display Name 'Ingeademde zuurstof [volume/tijd] in geïnhaleerd gas' for http://loinc.org#3151-8. Valid display is one of 3 choices: 'Inhaled oxygen flow rate' (en-US), 'Inhaled oxygen flow rate' (en-US) or 'Inhaled O2 flow rate' (en-US) (for the language(s) 'en')
+
+## tx/medication-atc (medication-atc.json) verdict=false exact=false
+  JAVA  Medication.extension[1].value.ofType(CodeableConcept).coding[0].display | Wrong Display Name 'Barbiturates and derivatives' for http://www.whocc.no/atc#N02AA. Valid display is 'Natural opium alkaloids' (for the language(s) 'en-US')
+
+## tx/search-parameter-with-no-matching-base (search-parameter-with-no-matching-base.json) verdict=true exact=false
+  JAVA  SearchParameter | Constraint failed: spd-1: 'If an expression is present, there SHALL be a processingMode' at address-country (defined in http://hl7.org/fhir/StructureDefinition/SearchParameter)
+  JAVA  SearchParameter.expression | Error in search expression 'Organization.address.country': Error evaluating FHIRPath expression: The name 'address' is not valid for any of the possible types: [http://hl7.org/fhir/StructureDefinition/Organization] (@char 14)
+  JAVA  SearchParameter | The resource type Organization is not listed as a base in the SearchParameter this is derived from (http://hl7.org/fhir/SearchParameter/Location-address-country)
+  KILN  SearchParameter | Constraint failed: spd-1: 'If an expression is present, there SHALL be a processingMode' (defined in http://hl7.org/fhir/StructureDefinition/SearchParameter)
+
+## tx/contained-canonical-bad (contained-canonical-bad.json) verdict=true exact=false
+  JAVA  ValueSet.compose.include[0].system | The URL value '#cs1' is invalid because there is no matching target
+  JAVA  ValueSet.compose.include[0] | URI values in ValueSet.compose.include.system must be absolute. To reference a contained code system, use the full CodeSystem URL and reference it using the http://hl7.org/fhir/StructureDefinition/valueset-system extension
+  JAVA  ValueSet.compose.include[0] | No matching contained code system found for system '#cs1'
+  JAVA  ValueSet.contained[0] | The contained resource 'cs' is not referenced to from elsewhere in the containing resource nor does it refer to the containing resource (dom-3)
+  KILN  ValueSet.contained[0] | The contained resource 'cs' is not referenced to from elsewhere in the containing resource nor does it refer to the containing resource
+
+## tx/contained-canonical-bad-2 (contained-canonical-bad-2.json) verdict=false exact=false
+  JAVA  ValueSet.compose.include[0] | URI values in ValueSet.compose.include.system must be absolute. To reference a contained code system, use the full CodeSystem URL and reference it using the http://hl7.org/fhir/StructureDefinition/valueset-system extension
+
+## tx/vs-wrong-vs (vs-wrong-vs.xml) verdict=false exact=false
+  JAVA  ValueSet.compose.include[0] | The system 'http://hl7.org/fhir/ValueSet/FHIR-version' is actually a value set, which itself refers to the system 'http://hl7.org/fhir/FHIR-version|5.0.0' so that may be what is intended here
+
+## tx/cs-order-prop-r5 (cs-order-prop.json) verdict=true exact=false
+  JAVA  CodeSystem.concept[0].property[0].value[x] | Error parsing JSON: the primitive value must be a number
+  JAVA  CodeSystem.concept[1].property[0].value[x] | Error parsing JSON: the primitive value must be a number
+  JAVA  CodeSystem.property[0] | Unknown CodeSystem Property 'http://hl7.org/fhir/concept-properties#order'. If you are creating your own property, do not create it in the HL7 namespace
+  KILN  CodeSystem.concept[0].property[0].value.ofType(decimal) | Error parsing JSON: the primitive value must be a number
+  KILN  CodeSystem.concept[1].property[0].value.ofType(decimal) | Error parsing JSON: the primitive value must be a number
+
+## tx/supplement-loinc (supplement-loinc.json) verdict=false exact=false
+  JAVA  CodeSystem.concept[2] | The code '99999-9' is not declared in the base CodeSystem http://loinc.org so is not valid in the supplement
+  JAVA  CodeSystem.concept[0].property[3] | The code 'chemistry' is not a valid code in this code system
+  JAVA  CodeSystem.concept[3].property[1] | The code 'observation' is not a valid code in this code system
+
+## tx/supplement-same-url (supplement-same-url.json) verdict=false exact=false
+  JAVA  CodeSystem.url | The supplement 'http://example.org/fhir/CodeSystem/supplement-same-url|2.0.0' has the url of the code system it supplements, so it claims to be a version of that code system. A supplement needs a canonical url of its own
+
+## tx/supplement-same-url-unversioned (supplement-same-url-unversioned.json) verdict=false exact=false
+  JAVA  CodeSystem.url | The supplement 'http://example.org/fhir/CodeSystem/supplement-same-url|2.0.0' has the url of the code system it supplements, so it claims to be a version of that code system. A supplement needs a canonical url of its own
+
+## tx/vs-exclude-loinc-bad (vs-exclude-loinc-bad.json) verdict=true exact=false
+  JAVA  Observation.code | None of the codings provided are in the value set 'Exclude from LOINC' (http://hl7.org/fhir/test/ValueSet/vs-exclude-loinc|1.0.0), and a coding from this value set is required) (codes = http://loinc.org#44851-4)
+  JAVA  Observation.component[0].code | None of the codings provided are in the value set 'Exclude from LOINC' (http://hl7.org/fhir/test/ValueSet/vs-exclude-loinc|1.0.0), and a coding from this value set is required) (codes = http://loinc.org#33270-0)
+  KILN  Observation.code | None of the codings provided are in the value set 'Exclude from LOINC' (http://hl7.org/fhir/test/ValueSet/vs-exclude-loinc|1.0.0), and a coding from this value set is required) (codes = http://loinc.org#44851-4)
+
+## tx/vs-exclude-sct-multi-bad (vs-exclude-sct-multi-bad.json) verdict=true exact=false
+  JAVA  Observation.value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-multi|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#290002008)
+  JAVA  Observation.component[0].value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-multi|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#1285518004)
+  JAVA  Observation.component[1].value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-multi|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#314208002)
+  JAVA  Observation.component[2].value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-multi|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#1010405004)
+  KILN  Observation.value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-multi|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#290002008)
+  KILN  Observation.component[1].value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-multi|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#314208002)
+
+## tx/vs-exclude-sct-split-bad (vs-exclude-sct-split-bad.json) verdict=true exact=false
+  JAVA  Observation.value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across two servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-split|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#290002008)
+  JAVA  Observation.component[0].value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across two servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-split|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#1285518004)
+  JAVA  Observation.component[1].value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across two servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-split|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#314208002)
+  JAVA  Observation.component[2].value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across two servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-split|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#1010405004)
+  KILN  Observation.value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across two servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-split|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#290002008)
+  KILN  Observation.component[1].value.ofType(CodeableConcept) | None of the codings provided are in the value set 'Exclude from SNOMED CT across two servers' (http://hl7.org/fhir/test/ValueSet/vs-exclude-sct-split|1.0.0), and a coding from this value set is required) (codes = http://snomed.info/sct#314208002)
+
+## tx/vs-exclude-sct-split-cz-in-ee-out (vs-exclude-sct-split-cz-in-ee-out.json) verdict=false exact=false
+  JAVA  Observation.value.ofType(CodeableConcept).coding[1].version | The code system 'http://snomed.info/sct' version 'http://snomed.info/sct/11000279109/version/20260618' in the ValueSet include is different to the one in the value ('http://snomed.info/sct/11000181102')
+
+## tx/vs-exclude-sct-split-cz-out-ee-in (vs-exclude-sct-split-cz-out-ee-in.json) verdict=false exact=false
+  JAVA  Observation.value.ofType(CodeableConcept).coding[1].version | The code system 'http://snomed.info/sct' version 'http://snomed.info/sct/11000279109/version/20260618' in the ValueSet include is different to the one in the value ('http://snomed.info/sct/11000181102')
+
+## v2/v2-segment (v2/v2-segment-PID.json) verdict=false exact=false
+  KILN  StructureDefinition.differential | StructureDefinition.differential.element:FixedCode: max allowed = 1, but found 4 (from http://hl7.org/v2/StructureDefinition/Segment-Profile|0.0.1)
+  KILN  StructureDefinition.differential | Slice 'StructureDefinition.differential.element:Field': a matching slice is required, but not found (from http://hl7.org/v2/StructureDefinition/Segment-Profile|0.0.1). Note that other slices are allowed in addition to this required slice
+  KILN  StructureDefinition.differential.element[1].type[0].code | Value is 'http://hl7.org/v2/StructureDefinition/SI' but is fixed to 'code' in the profile http://hl7.org/v2/StructureDefinition/Segment-Profile|0.0.1#StructureDefinition.differential.element:FixedCode.type.code
+  KILN  StructureDefinition.differential.element[2].type[0].code | Value is 'http://hl7.org/v2/StructureDefinition/CX' but is fixed to 'code' in the profile http://hl7.org/v2/StructureDefinition/Segment-Profile|0.0.1#StructureDefinition.differential.element:FixedCode.type.code
+  KILN  StructureDefinition.differential.element[3].type[0].code | Value is 'http://hl7.org/v2/StructureDefinition/CX' but is fixed to 'code' in the profile http://hl7.org/v2/StructureDefinition/Segment-Profile|0.0.1#StructureDefinition.differential.element:FixedCode.type.code
+
+## xhtml/list-xhtml-element-json (list-xhtml-element.json) verdict=true exact=false
+  JAVA  List.id | Unrecognized property 'fhir_comments'
+  JAVA  List | Unrecognized property 'fhir_comments'
+  JAVA  List.text.div | Constraint failed: txt-1: 'The narrative SHALL contain only the basic html formatting elements and attributes described in chapters 7-11 (except section 4 of chapter 9) and 15 of the HTML 4.0 standard, <a> elements (either name or href), images and internally contained style attributes' (defined in http://hl7.org/fhir/StructureDefinition/Narrative)
+  JAVA  List.text.div | Invalid element name in the XHTML ('object')
+  JAVA  List.text.div | Invalid attribute name in the XHTML ('value' on 'object')
+  KILN  List | Unrecognized property 'fhir_comments'
+  KILN  List.id | Unrecognized property 'fhir_comments'
+  KILN  List.text.div | Invalid element name in the XHTML ('object')
+  KILN  List.text.div | Constraint failed: txt-1: 'The narrative SHALL contain only the basic html formatting elements and attributes described in chapters 7-11 (except section 4 of chapter 9) and 15 of the HTML 4.0 standard, <a> elements (either name or href), images and internally contained style attributes' (defined in http://hl7.org/fhir/StructureDefinition/Narrative)
+
+## xhtml/list-xhtml-syntax (list-xhtml-syntax.json) verdict=true exact=false
+  JAVA  List.text.div | Error parsing XHTML: Malformed XHTML: Found "</pa>" expecting "</p>" at line 2 column 37
+  JAVA  List.text.div | Constraint failed: txt-1: 'The narrative SHALL contain only the basic html formatting elements and attributes described in chapters 7-11 (except section 4 of chapter 9) and 15 of the HTML 4.0 standard, <a> elements (either name or href), images and internally contained style attributes' (defined in http://hl7.org/fhir/StructureDefinition/Narrative)
+  JAVA  List.text.div | Constraint failed: txt-2: 'The narrative SHALL have some non-whitespace content' (defined in http://hl7.org/fhir/StructureDefinition/Narrative)
+  KILN  List.text.div | The XHTML is not well formed: expected 'p' tag, not 'pa' at 2:32
+
+## xhtml/list-xhtml-xxe (list-xhtml-xxe.json) verdict=true exact=false
+  JAVA  List.text.div | Constraint failed: txt-1: 'The narrative SHALL contain only the basic html formatting elements and attributes described in chapters 7-11 (except section 4 of chapter 9) and 15 of the HTML 4.0 standard, <a> elements (either name or href), images and internally contained style attributes' (defined in http://hl7.org/fhir/StructureDefinition/Narrative)
+  JAVA  List.text.div | Malformed XHTML: Found a DocType declaration, and these are not allowed (XXE security vulnerability protection)
+  KILN  List.text.div | The XHTML is not well formed: unknown token at 2:7
+
+## xhtml/list-xhtml-element (list-xhtml-element.xml) verdict=true exact=false
+  JAVA  List.text.div | Constraint failed: txt-1: 'The narrative SHALL contain only the basic html formatting elements and attributes described in chapters 7-11 (except section 4 of chapter 9) and 15 of the HTML 4.0 standard, <a> elements (either name or href), images and internally contained style attributes' (defined in http://hl7.org/fhir/StructureDefinition/Narrative)
+  JAVA  List.text.div | Invalid element name in the XHTML ('object')
+  JAVA  List.text.div | Invalid attribute name in the XHTML ('value' on 'object')
+  KILN  List.text.div | Invalid element name in the XHTML ('object')
+  KILN  List.text.div | Constraint failed: txt-1: 'The narrative SHALL contain only the basic html formatting elements and attributes described in chapters 7-11 (except section 4 of chapter 9) and 15 of the HTML 4.0 standard, <a> elements (either name or href), images and internally contained style attributes' (defined in http://hl7.org/fhir/StructureDefinition/Narrative)
+
+## xhtml/list-xhtml-wrongns1 (list-xhtml-wrongns1.xml) verdict=true exact=false
+  JAVA  List.text.div | Wrong namespace on the XHTML ('http://www.w3.org/1999/xhtmlx', should be 'http://www.w3.org/1999/xhtml')
+  KILN  List.text | Narrative.div: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/Narrative|5.0.0)
+  KILN  List.text | Element 'div' is in the wrong namespace 'http://www.w3.org/1999/xhtmlx'
+
+## xhtml/list-xhtml-wrongns2 (list-xhtml-wrongns2.xml) verdict=false exact=false
+  JAVA  List.text.div | Wrong namespace on the XHTML ('http://www.w3.org/1999/xhtmlx', should be 'http://www.w3.org/1999/xhtml')
+
+## xhtml/list-xhtml-wrongns3 (list-xhtml-wrongns3.xml) verdict=false exact=false
+  JAVA  List.text.div | Wrong namespace on the XHTML ('http://hl7.org/fhir', should be 'http://www.w3.org/1999/xhtml')
+
+## xhtml/list-xhtml-xxe1 (list-xhtml-xxe1.xml) verdict=true exact=true
+  JAVA  (xml) | DOCTYPE is disallowed when the feature "http://apache.org/xml/features/disallow-doctype-decl" set to true.
+  KILN   | Error parsing XML: XML with DTD detected
+
+## xhtml/list-xhtml-xxe2 (list-xhtml-xxe2.xml) verdict=true exact=true
+  JAVA  (xml) | org.xml.sax.SAXException: Scanner State 24 not Recognized 
+  KILN   | Error parsing XML: unknown token at 6:8
+
+## xhtml/list-xhtml-nested (list-xhtml-nested.xml) verdict=false exact=false
+  JAVA  List.text.div | Invalid element name inside a paragraph in the XHTML ('p')
+
+## xhtml/narrative-binary (narrative-binary.xml) verdict=false exact=false
+  KILN  Patient.contained[0] | The contained resource 'pic1' is not referenced to from elsewhere in the containing resource nor does it refer to the containing resource
+  KILN  Patient.contained[0].data | The value is not a valid Base64 value
+
+## xhtml/narrative-binary-bad (narrative-binary-bad.xml) verdict=false exact=false
+  KILN  Patient.contained[0] | The contained resource 'pic1' is not referenced to from elsewhere in the containing resource nor does it refer to the containing resource
+  KILN  Patient.contained[0].data | The value is not a valid Base64 value
+
+## xhtml/ex-pat (ex-pat.xml) verdict=true exact=true
+  JAVA  (xml) | Attribute "class" was already specified for element "table".
+  KILN   | Error parsing XML: attribute 'class' at 16:31 is already defined
+
+## xhtml/xhtml-active-href-variants (xhtml-active-href-variants.json) verdict=true exact=false
+  JAVA  List.text.div | The URL is not valid because '(URL contains Invalid Character: ' ')':  javascript:alert(1)
+  JAVA  List.text.div | The URL is not valid because '(URL contains Invalid Character: '	')': 	javascript:alert(1)
+  JAVA  List.text.div | The URL is not valid because '(URL contains Invalid Character: '	')': java	script:alert(1)
+  JAVA  List.text.div | The URL is not valid because '(URL contains Invalid Character: '
+')': java
+script:alert(1)
+  JAVA  List.text.div | The URL is not valid because '(URL contains Invalid Character: '')': javascript:alert(1)
+  JAVA  List.text.div | The URL is not valid because '(URL contains 3 Invalid Characters: '	',' ')':   JaVa	ScRiPt:alert(1)
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in 'javascript:alert(1)' at 'div/ul/li/a' for 'plain' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in 'JavaScript:alert(1)' at 'div/ul/li/a' for 'mixed case' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in 'JAVASCRIPT:alert(1)' at 'div/ul/li/a' for 'upper case' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in ' javascript:alert(1)' at 'div/ul/li/a' for 'leading space' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in '	javascript:alert(1)' at 'div/ul/li/a' for 'leading tab' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in 'java	script:alert(1)' at 'div/ul/li/a' for 'tab inside' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in 'java
+script:alert(1)' at 'div/ul/li/a' for 'newline inside' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in 'javascript:alert(1)' at 'div/ul/li/a' for 'carriage return inside' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'javascript' in '  JaVa	ScRiPt:alert(1)' at 'div/ul/li/a' for 'all of them' has active content, which is a security risk and not allowed
+  JAVA  List.text.div | Hyperlink scheme 'vbscript' in 'VBScript:msgbox(1)' at 'div/ul/li/a' for 'vbscript' has active content, which is a security risk and not allowed
+  KILN  List.text.div | Javascript URLs are not allowed in the XHTML
+  KILN  List.text.div | Hyperlink scheme 'javascript' in 'javascript:alert(1)' at 'div/ul/li/a' for 'plain' is not a valid hyperlinkable scheme
+  KILN  List.text.div | Hyperlink scheme 'JavaScript' in 'JavaScript:alert(1)' at 'div/ul/li/a' for 'mixed case' is not a valid hyperlinkable scheme
+  KILN  List.text.div | Hyperlink scheme 'JAVASCRIPT' in 'JAVASCRIPT:alert(1)' at 'div/ul/li/a' for 'upper case' is not a valid hyperlinkable scheme
+  KILN  List.text.div | Hyperlink scheme 'javascript' in 'javascript:alert(1)' at 'div/ul/li/a' for 'leading space' is not a valid hyperlinkable scheme
+  KILN  List.text.div | Hyperlink scheme 'javascript' in 'javascript:alert(1)' at 'div/ul/li/a' for 'leading tab' is not a valid hyperlinkable scheme
+  KILN  List.text.div | Hyperlink scheme 'VBScript' in 'VBScript:msgbox(1)' at 'div/ul/li/a' for 'vbscript' is not a valid hyperlinkable scheme
+
+## xver/ig-spdx (ig-spdx.json) verdict=true exact=false
+  JAVA  ImplementationGuide.definition.resource[0] | Unrecognized property 'exampleBoolean'
+  JAVA  ImplementationGuide.definition.page | Unrecognized property 'nameUrl'
+  JAVA  ImplementationGuide.definition.page | ImplementationGuide.definition.page.name: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/ImplementationGuide|5.0.0)
+  JAVA  ImplementationGuide | HL7 Implementation Guides must state their status explicitly using the extension http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status
+  JAVA  ImplementationGuide | HL7 Implementation Guides must state their owning workgroup explicitly using the extension http://hl7.org/fhir/StructureDefinition/structuredefinition-wg
+  KILN  ImplementationGuide.license | The System URI could not be determined for the code 'CC-BY-SA-3.0-IGO' in the ValueSet 'http://hl7.org/fhir/ValueSet/spdx-license|5.0.0'
+  KILN  ImplementationGuide.license | The value provided ('CC-BY-SA-3.0-IGO') was not found in the value set 'S P D X License' (http://hl7.org/fhir/ValueSet/spdx-license|5.0.0), and a code is required from this value set  (error message = Unknown code 'CC-BY-SA-3.0-IGO')
+  KILN  ImplementationGuide.definition.resource[0].extension[0] | The extension http://hl7.org/fhir/tools/StructureDefinition/resource-information could not be found so is not allowed here
+  KILN  ImplementationGuide.definition.resource[0] | Unrecognized property 'exampleBoolean'
+  KILN  ImplementationGuide.definition.page | ImplementationGuide.definition.page.name: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/ImplementationGuide|5.0.0)
+  KILN  ImplementationGuide.definition.page | Unrecognized property 'nameUrl'

@@ -204,12 +204,37 @@ pub(crate) fn check_datatype(v: &mut VCtx, node: NodeId) {
             let has_url = t.child(node, "url").is_some();
             let has_ct = t.child(node, "contentType").is_some();
             let has_lang = t.child(node, "language").is_some();
+            if let (Some(d), Some(sz)) = (t.child_value(node, "data"), t.child_value(node, "size"))
+            {
+                use base64::Engine as _;
+                let compact: String = d.chars().filter(|c| !c.is_whitespace()).collect();
+                if let (Ok(bytes), Ok(stated)) = (
+                    base64::engine::general_purpose::STANDARD.decode(compact.as_bytes()),
+                    sz.parse::<u64>(),
+                ) {
+                    if bytes.len() as u64 != stated {
+                        v.error(node, "structure", "attachment-size", format!("Stated Attachment Size {} does not match actual attachment size {}", group3(stated), group3(bytes.len() as u64)));
+                    }
+                }
+            }
             if !has_data && !has_url && !has_ct && !has_lang {
                 v.warning(node, "invalid", "attachment-empty", "Attachments have data and/or url, or else SHOULD have either contentType and/or language".into());
             }
         }
         _ => {}
     }
+}
+
+fn group3(n: u64) -> String {
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
 }
 
 fn check_coding(v: &mut VCtx, node: NodeId) {
