@@ -1,0 +1,40 @@
+{
+  "resourceType": "Bundle",
+  "id": "discharge-summary",
+  "identifier": { "system": "urn:ietf:rfc:3986", "value": "urn:uuid:0c3151bd-1cbf-4d64-b04d-cd9187a4c6e0" },
+  "type": "document",
+  "timestamp": "2026-11-28T14:02:00Z",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:7a5b4c8e-2f0e-4d6a-9c11-3b8f2e6d1a01",
+      "resource": {
+        "resourceType": "Composition",
+        "text": { "status": "generated", "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Discharge summary</div>" },
+        "status": "final",
+        "type": { "coding": [{ "system": "http://loinc.org", "code": "18842-5", "display": "Discharge summary" }] },
+        "subject": { "reference": "urn:uuid:7a5b4c8e-2f0e-4d6a-9c11-3b8f2e6d1a02" },
+        "date": "2026-11-28",
+        "author": [{ "reference": "urn:uuid:7a5b4c8e-2f0e-4d6a-9c11-3b8f2e6d1a03" }],
+        "title": "Discharge summary"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7a5b4c8e-2f0e-4d6a-9c11-3b8f2e6d1a02",
+      "resource": {
+        "resourceType": "Patient",
+        "text": { "status": "generated", "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Tomasz Wiśniewski</div>" },
+        "name": [{ "family": "Wiśniewski", "given": ["Tomasz"] }],
+        "gender": "male"
+      }
+    },
+    {
+      "fullUrl": "Practitioner/dr-reyes",
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "dr-reyes",
+        "text": { "status": "generated", "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Dr Lucía Reyes</div>" },
+        "name": [{ "family": "Reyes", "given": ["Lucía"], "prefix": ["Dr"] }]
+      }
+    }
+  ]
+}

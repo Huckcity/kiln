@@ -8,3 +8,5 @@
 *.swp
 /bench/package-cache
 /bench/tx-cache
+/web/data
+.playwright-mcp

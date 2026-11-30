@@ -1,0 +1,17 @@
+{
+  "resourceType": "Patient",
+  "id": "example",
+  "text": {
+    "status": "generated",
+    "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Amara Okafor, born 1984-03-17</div>"
+  },
+  "identifier": [
+    { "system": "urn:oid:2.16.840.1.113883.2.1.4.1", "value": "9434765919" }
+  ],
+  "active": true,
+  "name": [{ "use": "official", "family": "Okafor", "given": ["Amara"] }],
+  "telecom": [{ "system": "phone", "value": "+44 20 7946 0958", "use": "mobile" }],
+  "gender": "female",
+  "birthDate": "1984-03-17",
+  "address": [{ "line": ["14 Ashgrove Road"], "city": "Leeds", "postalCode": "LS6 2HQ", "country": "GB" }]
+}

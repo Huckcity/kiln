@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln — FHIR validator in your browser</title>
+<meta name="description" content="Validate FHIR R4 resources against the specification, profiles and terminology. Kiln runs entirely in your browser as WebAssembly, and as a fast command-line tool and server.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 L27 29 H5 Z' fill='%231D4E9E'/%3E%3Cpath d='M16 3 L27 29 H16 Z' fill='%237FAF95'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="./" aria-label="Kiln home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L27 29 H5 Z" fill="var(--cobalt)"/><path d="M16 3 L27 29 H16 Z" fill="var(--celadon)"/></svg>
+    <span>Kiln</span>
+  </a>
+  <nav class="modes" role="tablist" aria-label="Tool">
+    <button role="tab" aria-selected="true" data-mode="validate">Validate</button>
+    <button role="tab" aria-selected="false" data-mode="fhirpath">FHIRPath</button>
+    <button role="tab" aria-selected="false" data-mode="convert">Convert</button>
+  </nav>
+  <a class="gh" href="https://github.com/Huckcity/kiln">Source on GitHub</a>
+</header>
+
+<main>
+  <section class="workbench" aria-label="Validator">
+    <div class="pane source">
+      <div class="bar">
+        <label class="field">Example
+          <select id="example">
+            <option value="">Your own resource</option>
+            <option value="observation-broken.json" selected>Observation with problems</option>
+            <option value="patient-valid.json">Patient, valid</option>
+            <option value="bundle-document.json">Document bundle</option>
+            <option value="questionnaire-response.xml">QuestionnaireResponse (XML)</option>
+          </select>
+        </label>
+        <label class="field" id="profile-field">Profile
+          <select id="profile"><option value="">Base specification only</option></select>
+        </label>
+        <label class="file">Load definitions or a package
+          <input type="file" id="defs" multiple accept=".json,.xml,.tgz">
+        </label>
+      </div>
+      <div class="editor" id="editor">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="FHIR resource, JSON or XML"></textarea>
+      </div>
+      <div class="fp" id="fp-row" hidden>
+        <label for="fp-expr">Expression</label>
+        <input id="fp-expr" value="Patient.name.where(use = 'official').given.first()" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="pane result" aria-live="polite">
+      <div class="tile" id="tile" data-state="loading">
+        <div class="glaze" aria-hidden="true"></div>
+        <div class="tile-text">
+          <p class="verdict" id="verdict">Warming the kiln…</p>
+          <p class="counts" id="counts">Loading the FHIR R4 definitions</p>
+        </div>
+      </div>
+      <ol class="issues" id="issues"></ol>
+      <pre class="output" id="output" hidden></pre>
+    </div>
+  </section>
+
+  <section class="about">
+    <div class="col">
+      <h2>What it checks</h2>
+      <p>Structure and cardinality against the StructureDefinition snapshot, data types and their formats, choice types, fixed and pattern values, slicing, extensions and where they may be used, FHIRPath invariants, required and extensible bindings, references and Bundle rules, narrative XHTML and QuestionnaireResponses against their Questionnaire.</p>
+      <p>Profiles without snapshots get one generated. Terminology that isn't in the loaded packages, like SNOMED CT and LOINC, is checked through a terminology server when you use the command line; this page validates offline against the packages it has loaded.</p>
+    </div>
+    <div class="col">
+      <h2>How it is measured</h2>
+      <p>Kiln is scored against HL7's own validator test suite. On 898 R4 test steps it reaches the same valid/invalid verdict as the reference Java validator in <strong>80.0%</strong> of steps and passes <strong>95.6%</strong> of the official FHIRPath tests. The full tables are in the <a href="https://github.com/Huckcity/kiln#how-kiln-is-judged">README</a>.</p>
+    </div>
+    <div class="col">
+      <h2>On the command line</h2>
+<pre class="cmd">kiln validate patient.json
+kiln validate bundle.json --ig hl7.fhir.us.core#7.0.0
+kiln serve --port 8080</pre>
+      <p>One static binary for Linux, macOS and Windows. It starts in about 30 milliseconds and validates a typical resource in a few. <a href="https://github.com/Huckcity/kiln/releases">Download a release</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Kiln is open source under the MIT licence. FHIR® is the registered trademark of Health Level Seven International. Kiln is not affiliated with or endorsed by HL7.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

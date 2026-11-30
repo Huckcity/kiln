@@ -1,0 +1,35 @@
+<QuestionnaireResponse xmlns="http://hl7.org/fhir">
+  <id value="intake"/>
+  <contained>
+    <Questionnaire>
+      <id value="q"/>
+      <status value="active"/>
+      <item>
+        <linkId value="smoker"/>
+        <text value="Do you smoke?"/>
+        <type value="boolean"/>
+        <required value="true"/>
+      </item>
+      <item>
+        <linkId value="per-day"/>
+        <text value="Cigarettes per day"/>
+        <type value="integer"/>
+        <enableWhen>
+          <question value="smoker"/>
+          <operator value="="/>
+          <answerBoolean value="true"/>
+        </enableWhen>
+      </item>
+    </Questionnaire>
+  </contained>
+  <questionnaire value="#q"/>
+  <status value="completed"/>
+  <item>
+    <linkId value="smoker"/>
+    <answer><valueBoolean value="false"/></answer>
+  </item>
+  <item>
+    <linkId value="per-day"/>
+    <answer><valueString value="ten"/></answer>
+  </item>
+</QuestionnaireResponse>

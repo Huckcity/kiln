@@ -83,8 +83,12 @@ impl Kiln {
         };
         let mut out: Vec<Json> = Vec::new();
         for e in ctx.all_of_type("StructureDefinition") {
-            if let Some(u) = &e.url {
-                if !u.starts_with("http://hl7.org/fhir/StructureDefinition/") || e.package.starts_with("local") {
+            if e.package.starts_with("kiln.web") {
+                continue;
+            }
+            let Some(u) = &e.url else { continue };
+            if let Some(j) = e.json() {
+                if j.str_at("derivation") == Some("constraint") && j.str_at("type") != Some("Extension") {
                     out.push(s(u));
                 }
             }
