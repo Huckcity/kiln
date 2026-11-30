@@ -659,9 +659,6 @@
   KILN  Observation.value.ofType(integer) | Constraint failed: ele-1: 'All FHIR elements must have a @value or children' (defined in http://hl7.org/fhir/StructureDefinition/Element)
   KILN  Observation.value | Undefined element 'value'
 
-## general/attachment-with-wrong-size (attachment-with-wrong-size.json) verdict=false exact=false
-  JAVA  Media.content | Stated Attachment Size 100 does not match actual attachment size 14
-
 ## general/structuremap-dependent-input-no-mode (structuremap-dependent-input-no-mode.json) verdict=true exact=false
   JAVA  StructureMap.group[0].input[0] | StructureMap.group.input.mode: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/StructureMap|4.0.1)
   JAVA  StructureMap.group[0].input[0] | The group parameter src mode null isn't valid
@@ -673,9 +670,6 @@
 
 ## general/contained-resource-duplicate (contained-resource-duplicate.json) verdict=false exact=false
   JAVA  Condition.contained[1] | Duplicate ID for contained resource: 23
-
-## general/base64-ws-wrong-size (base64-ws/r4-wrong-size.json) verdict=false exact=false
-  JAVA  Parameters.parameter[0].value.ofType(Attachment) | Stated Attachment Size 999 does not match actual attachment size 116
 
 ## general/base64-ws-wrong-hash (base64-ws/r4-wrong-hash.json) verdict=false exact=false
   JAVA  Parameters.parameter[0].value.ofType(Attachment) | The hash of the data did not match the data (stated: 'LEZwlbCg5nvlH2vQD4DLIRiEbdw=', actual: '0TUjD0LsI0HVJR71SRAloD71d+o=')
@@ -1004,9 +998,6 @@
 ## package-versioning/package-versioning-wrapped2-0.2.0-bad (nested-package-version-dependencies/obs-sct-other.json) verdict=false exact=false
   JAVA  Observation.code | None of the codings provided are in the value set 'package-version-test-valueset' (http://hl7.org/fhir/test/ValueSet/package-version-test-valueset|0.2.0), and a coding from this value set is required) (codes = http://snomed.info/sct#252829002)
 
-## profile/slice-by-polymorphic-type PROFILE http://hl7.org/fhir/StructureDefinition/slice-by-polymorphic-type verdict=false exact=false
-  KILN  Communication | Communication.payload:string: max allowed = 1, but found 2 (from http://hl7.org/fhir/StructureDefinition/slice-by-polymorphic-type)
-
 ## profile/patient-translated-codes PROFILE http://hl7.org/fhir/StructureDefinition/patient-translated-codes verdict=false exact=false
   KILN  Patient.contact[0].relationship[0].coding[0].display | Wrong Display Name 'alt-display' for http://terminology.hl7.org/CodeSystem/v2-0131#C. Valid display is one of 2 choices: 'Emergency Contact' or 'Ansprechpartner in Notfällen' (for the language(s) 'en-US')
   KILN  Patient.contact[0].relationship[1].coding[0].display | Wrong Display Name 'alt-designation' for http://terminology.hl7.org/CodeSystem/v2-0131#N. Valid display is one of 2 choices: 'Next-of-Kin' or 'Kontaktperson' (for the language(s) 'en-US')
@@ -1018,15 +1009,17 @@
   KILN  Person.address[0] | Unable to find a match for the specified profile among choices: http://example.org/fhir/StructureDefinition/AddressWithExtension, http://example.org/fhir/StructureDefinition/AddressWithTwoExtensions
   KILN  Person.address[0] | Address.extension:simpleExtension: max allowed = 1, but found 2 (from http://example.org/fhir/StructureDefinition/AddressWithTwoExtensions)
 
-## profile/ch/mixed-valueset-dr (ch/mixed-valueset-dr.xml) verdict=false exact=false
+## profile/ch/mixed-valueset-dr (ch/mixed-valueset-dr.xml) verdict=true exact=false
   JAVA  DocumentReference.type.coding[0].display | Wrong Display Name 'Progress note' for http://snomed.info/sct#371532007. Valid display is one of 4 choices: 'Progress report' (en), 'Progress report (qualifier value)' (en), 'Report of subsequent visit' (en) or 'Progress report (record artifact)' (en) (for the language(s) 'en-US')
   JAVA  DocumentReference.content[0].attachment | Stated Attachment Size 19 does not match actual attachment size 17
+  KILN  DocumentReference.content[0].attachment | Stated Attachment Size 19 does not match actual attachment size 17
 
-## profile/ch/mixed-valueset-dr PROFILE http://fhir.ch/ig/ch-epr-term/StructureDefinition/ch-epr-term-documentreference verdict=false exact=false
+## profile/ch/mixed-valueset-dr PROFILE http://fhir.ch/ig/ch-epr-term/StructureDefinition/ch-epr-term-documentreference verdict=true exact=false
   JAVA  DocumentReference.type.coding[0].display | Wrong Display Name 'Progress note' for http://snomed.info/sct#371532007. Valid display is 'Progress report' (en), 'Progress report (qualifier value)' (en), 'Report of subsequent visit' (en), 'Progress report (record artifact)' (en) or 'Progress report (record artifact)' (for the language(s) 'en-US')
   JAVA  DocumentReference.type | None of the codings provided are in the value set 'DocumentEntry.typeCode' (http://fhir.ch/ig/ch-epr-term/ValueSet/DocumentEntry.typeCode|2.0.10), and a coding from this value set is required) (codes = http://snomed.info/sct#371532007)
   JAVA  DocumentReference.content[0].attachment | Attachment size is 17 bytes which exceeds the stated limit of 15 bytes
   JAVA  DocumentReference.content[0].attachment | Stated Attachment Size 19 does not match actual attachment size 17
+  KILN  DocumentReference.content[0].attachment | Stated Attachment Size 19 does not match actual attachment size 17
 
 ## profile/bundle-ihe-bad PROFILE http://ihe.net/fhir/ihe.mhd.fhir/StructureDefinition/IHE.MHD.ProvideDocumentBundle.Degenerate verdict=false exact=false
   JAVA  Bundle.entry[0].resource | The type 'Patient' is not valid - must be DocumentManifest (allowed = {2})
@@ -1061,20 +1054,6 @@
   KILN  PlanDefinition | Slice 'PlanDefinition.action:actionAlternate': a matching slice is required, but not found (from http://hl7.org/fhir/pq-cmc/StructureDefinition/pharmqualityspecification|0.0.5). Note that other slices are allowed in addition to this required slice
   KILN  PlanDefinition.action[1] | PlanDefinition.action.title: minimum required = 1, but only found 0 (from http://hl7.org/fhir/pq-cmc/StructureDefinition/pharmqualityspecification|0.0.5)
 
-## profile/profile-slicing-type-example-good PROFILE http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve verdict=false exact=false
-  KILN  List | Slice 'List.entry:slice1': a matching slice is required, but not found (from http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0). Note that other slices are allowed in addition to this required slice
-  KILN  List | Slice 'List.entry:slice2': a matching slice is required, but not found (from http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0). Note that other slices are allowed in addition to this required slice
-  KILN  List.entry[0] | This element does not match any known slice defined in the profile http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0 and slicing is CLOSED
-  KILN  List.entry[1] | This element does not match any known slice defined in the profile http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0 and slicing is CLOSED
-
-## profile/profile-slicing-type-example-bad PROFILE http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve verdict=true exact=false
-  JAVA  List | List.entry:slice1: max allowed = 1, but found 2 (from http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0)
-  JAVA  List | Slice 'List.entry:slice2': a matching slice is required, but not found (from http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0). Note that other slices are allowed in addition to this required slice
-  KILN  List | Slice 'List.entry:slice1': a matching slice is required, but not found (from http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0). Note that other slices are allowed in addition to this required slice
-  KILN  List | Slice 'List.entry:slice2': a matching slice is required, but not found (from http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0). Note that other slices are allowed in addition to this required slice
-  KILN  List.entry[0] | This element does not match any known slice defined in the profile http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0 and slicing is CLOSED
-  KILN  List.entry[1] | This element does not match any known slice defined in the profile http://hl7.org/fhir/test/StructureDefinition/profile-slicing-type-resolve|0.1.0 and slicing is CLOSED
-
 ## profile/bb-obs-value-is-not-quantity PROFILE https://bb/StructureDefinition/BBDemographicAge verdict=true exact=true
   JAVA  Observation.value.ofType(string) | The Profile 'https://bb/StructureDefinition/BBDemographicAge|1.0' definition allows for the type Quantity but found type string
   KILN  Observation | The type of element valueString is not known - it could not be determined from the information available. Valid types at this point are Quantity
@@ -1093,15 +1072,6 @@
 
 ## profile/sdoh-type-slice PROFILE http://hl7.org/fhir/test/StructureDefinition/sdoh-type-slice verdict=false exact=false
   JAVA  Observation.code.coding[0].display | Wrong Display Name 'Within the past 12 months the food we bought just didn't last and we didn't have money to get more [U.S. FSS]' for http://loinc.org#88123-5. Valid display is one of 2 choices: 'Within the past 12 months the food we bought just didn't last and we didn't have money to get more' (en-US) or 'Within the past 12 months the food we bought just didn't last and we didn't have money to get more' (en-US) (for the language(s) 'en-US')
-
-## profile/obs-value-min PROFILE http://hl7.org.au/fhir/tests/StructureDefinition/obs-value-min-profile verdict=false exact=false
-  JAVA  Observation.value.ofType(Quantity) | The value in the instance ({2}) is less than the specified minimum value ({3})
-
-## profile/obs-value-min-g PROFILE http://hl7.org.au/fhir/tests/StructureDefinition/obs-value-min-profile verdict=false exact=false
-  JAVA  Observation.value.ofType(Quantity) | The value in the instance (-1 g) is less than the specified minValue (0 kg) after UCUM conversion
-
-## profile/obs-value-max-g PROFILE http://hl7.org.au/fhir/tests/StructureDefinition/obs-value-min-profile verdict=false exact=false
-  JAVA  Observation.value.ofType(Quantity) | The value in the instance (11000 g) is greater than the specified maxValue (0 kg) after UCUM conversion
 
 ## profile/valueset-import-legacy-test PROFILE http://hl7.org/fhir/test/StructureDefinition/dental-findings verdict=false exact=false
   KILN  Observation.code | None of the codings provided are in the value set 'Dental Anatomy' (http://hl7.org/fhir/us/dental-data-exchange/ValueSet/dental-anatomy|1.0.0), and a coding from this value set is required) (codes = http://www.ada.org/snodent#210965D-X)
@@ -1186,9 +1156,8 @@
 ## profile/additional-bindings-observation-2 PROFILE http://hl7.org/fhir/test/StructureDefinition/additional-bindings-profile verdict=false exact=false
   JAVA  Observation.code | None of the codings provided are in the value set 'Additional Bindings ValueSet1' (http://hl7.org/fhir/test/StructureDefinition/additional-bindings-vs1|1.0.0) specified in an additional binding, and a coding from this value set is required) (codes = http://loinc.org#100066-0)
 
-## profile/ab-list-slicing (ab/List-ListExample.json) verdict=true exact=true
+## profile/ab-list-slicing (ab/List-ListExample.json) verdict=false exact=false
   JAVA  List.text.div | Hyperlink '#hcListExample/MyAppointmentExample' at 'div/table/tr/td/a' for 'Appointment: status = proposed' does not resolve
-  KILN  List.contained[0].supportingInformation[0] | This element does not match any known slice defined in the profile http://fhir.geniesolutions.io/StructureDefinition/my-appointment-profile|1.2.6 and slicing is CLOSED
 
 ## profile/patient-min-length PROFILE http://hl7.org/fhir/test/StructureDefinition/patient-min-length-profile verdict=false exact=false
   JAVA  Patient.id | Value '8' is shorter than permitted minimum length of 20
@@ -1262,8 +1231,10 @@
   JAVA  QuestionnaireResponse.item[5].answer[0] | The answer to the item medication-choice-no-constraint is a string, but answerConstraint is 'optionsOnly', so the answer has to be one of the options the questionnaire specifies
   KILN  QuestionnaireResponse.item[0].answer[1] | The code '387207008' in the system 'http://snomed.info/sct' is not in the options value set (#test-medication-vs) specified by the questionnaire
   KILN  QuestionnaireResponse.item[1].answer[0] | The code '387207008' in the system 'http://snomed.info/sct' is not in the options value set (#test-medication-vs) specified by the questionnaire
-  KILN  QuestionnaireResponse.item[4].answer[0] | The answer to the item medication-choice-optionsOrString is a string, but answerConstraint is 'optionsOnly', so the answer has to be one of the options the questionnaire specifies
-  KILN  QuestionnaireResponse.item[5].answer[0] | The answer to the item medication-choice-no-constraint is a string, but answerConstraint is 'optionsOnly', so the answer has to be one of the options the questionnaire specifies
+  KILN  QuestionnaireResponse.item[2].answer[0].value.ofType(string) | The value 'Ibuprofen 200mg as needed' is not in the list of allowed values (value set '#test-medication-vs')
+  KILN  QuestionnaireResponse.item[3].answer[0].value.ofType(string) | The value 'Ibuprofen 200mg as needed' is not in the list of allowed values (value set '#test-medication-vs')
+  KILN  QuestionnaireResponse.item[4].answer[0].value.ofType(string) | The value 'Ibuprofen 200mg as needed' is not in the list of allowed values (value set '#test-medication-vs')
+  KILN  QuestionnaireResponse.item[5].answer[0].value.ofType(string) | The value 'Ibuprofen 200mg as needed' is not in the list of allowed values (value set '#test-medication-vs')
 
 ## questionnaire/enablewhen-launchcontext-male (questionnaire/enablewhen-launchcontext-qr.json) verdict=false exact=false
   JAVA  QuestionnaireResponse.item[0] | Item has answer, even though it is not enabled (item id = 'pregnancy')
@@ -1297,9 +1268,6 @@
 ## questionnaire/q_val_fail (q_val_fail.json) verdict=false exact=false
   KILN  QuestionnaireResponse.item[0].answer[0] | Option list has no option values of type string
 
-## questionnaire/attachment-inconsistent-size-qr (questionnaire/brianpos/attachment-inconsistent-size-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Attachment) | Stated Attachment Size 50,200,200 does not match actual attachment size 500
-
 ## questionnaire/choice-async-qr (questionnaire/brianpos/choice-async-qr.json) verdict=false exact=false
   JAVA  QuestionnaireResponse.item[0].answer[1].value.ofType(Coding).display | Wrong Display Name 'Australia' for urn:iso:std:iso:3166#BD. Valid display is 'Bangladesh' (en) (for the language(s) 'en-US')
   JAVA  QuestionnaireResponse.item[0].answer[1] | The code 'BD' in the system 'urn:iso:std:iso:3166' is not in the options value set (Jurisdiction) specified by the questionnaire. Terminology Error: Wrong Display Name 'Australia' for urn:iso:std:iso:3166#BD. Valid display is 'Bangladesh' (en) (for the language(s) 'en-US')
@@ -1309,68 +1277,26 @@
   JAVA  QuestionnaireResponse.item[0].answer[1] | The code 'string' in the system 'http://hl7.org/fhir/item-type' is not in the options value set (QuestionnaireItemType) specified by the questionnaire. Terminology Error: Wrong Display Name 'Australia' for http://hl7.org/fhir/item-type#string. Valid display is 'String' (for the language(s) '--')
   KILN  QuestionnaireResponse.item[0].answer[1].value.ofType(Coding).display | Wrong Display Name 'Australia' for http://hl7.org/fhir/item-type#string. Valid display is 'String' (for the language(s) 'en-US')
 
-## questionnaire/choice-invalid-type-qr (questionnaire/brianpos/choice-invalid-type-qr.json) verdict=false exact=false
-  KILN  QuestionnaireResponse.item[0].answer[0] | The answer to the item q1 is a string, but answerConstraint is 'optionsOnly', so the answer has to be one of the options the questionnaire specifies
-
 ## questionnaire/open-choice-gender-coding-async-qr (questionnaire/brianpos/open-choice-gender-coding-async-qr.json) verdict=true exact=false
   JAVA  QuestionnaireResponse.item[0].answer[1].value.ofType(Coding).display | Wrong Display Name 'Australia' for http://hl7.org/fhir/item-type#string. Valid display is 'String' (for the language(s) 'en-US')
   JAVA  QuestionnaireResponse.item[0].answer[1] | The code 'string' in the system 'http://hl7.org/fhir/item-type' is not in the options value set (QuestionnaireItemType) specified by the questionnaire. Terminology Error: Wrong Display Name 'Australia' for http://hl7.org/fhir/item-type#string. Valid display is 'String' (for the language(s) '--')
   KILN  QuestionnaireResponse.item[0].answer[1].value.ofType(Coding).display | Wrong Display Name 'Australia' for http://hl7.org/fhir/item-type#string. Valid display is 'String' (for the language(s) 'en-US')
 
-## questionnaire/quantity-min-max-compat-units-qr (questionnaire/brianpos/quantity-min-max-compat-units-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The quantity 10000 m (UCUM#m) is less than the allowed minimum of 50 km (UCUM#km)
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The quantity 10000 m (UCUM#m) is greater than the allowed maximum of 5 km (UCUM#km)
-
-## questionnaire/quantity-min-max-incompat-units-qr (questionnaire/brianpos/quantity-min-max-incompat-units-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The quantity 50 Kg (UCUM#kg) cannot be compared to the allowed minimum of 10 Miles (UCUM#[mi_i])
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The quantity 5 Kg (UCUM#kg) cannot be compared to the allowed maximum of 10 Miles (UCUM#[mi_i])
-
-## questionnaire/quantity-min-max-qr (questionnaire/brianpos/quantity-min-max-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The quantity 50 Kg cannot be compared to the allowed minimum of 10 Kg because no formal units are specified
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The quantity 5 Kg cannot be compared to the allowed maximum of 10 Kg because no formal units are specified
-
-## questionnaire/quantity-qr (questionnaire/brianpos/quantity-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The quantity 5 Kg cannot be compared to the allowed minimum of 10 Kg because no formal units are specified
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The quantity 50 Kg cannot be compared to the allowed maximum of 10 Kg because no formal units are specified
-
-## questionnaire/quantity-units-invalid-qr (questionnaire/brianpos/quantity-units-invalid-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The value 10 Kg (UCUM#kg) has a unit that is not valid (allowed = kilometer (UCUM#km),meter (UCUM#m),miles (UCUM#[mi_i]))
-
-## questionnaire/quantity-units-not-in-value-set-qr (questionnaire/brianpos/quantity-units-not-in-value-set-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Quantity) | The value 10 kilometer (UCUM#null) has a unit that is not in the unit value set 'http://hl7.org/fhir/ValueSet/jurisdiction'
-  JAVA  QuestionnaireResponse.item[0].answer[1].value.ofType(Quantity) | The value 10 kilometer (UCUM#km) has a unit that is not in the unit value set 'http://hl7.org/fhir/ValueSet/jurisdiction'
-
-## questionnaire/reference-invalid-resource-type-qr (questionnaire/brianpos/reference-invalid-resource-type-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Reference) | The resource type Chicken in the reference https://example.org/Chicken/example is not valid
-
-## questionnaire/reference-invalid-url-qr (questionnaire/brianpos/reference-invalid-url-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Reference) | The reference 'ht sdtps://example.org/Chicken/example' is not a valid reference
-  JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(Reference) | The resource type Chicken in the reference ht sdtps://example.org/Chicken/example is not valid
-
-## questionnaire/reference-unconstrained-resource-type-qr (questionnaire/brianpos/reference-unconstrained-resource-type-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[1].value.ofType(Reference) | The resource type 'Organization' in the reference Organization/example is not allowed (allowed = Patient,Practitioner)
+## questionnaire/open-choice-string-async-qr (questionnaire/brianpos/open-choice-string-async-qr.json) verdict=false exact=false
+  KILN  QuestionnaireResponse.item[0].answer[0].value.ofType(string) | The value 'Example free text' is not in the list of allowed values (value set 'http://hl7.org/fhir/ValueSet/item-type')
 
 ## questionnaire/string-draft-downgrade-qr (questionnaire/brianpos/string-draft-downgrade-qr.json) verdict=true exact=true
   JAVA  QuestionnaireResponse.item[0] | Only one response answer item with this linkId allowed
   KILN  QuestionnaireResponse.item[0].answer[1] | Only one response answer item with this linkId allowed
-
-## questionnaire/string-max-occurs-qr (questionnaire/brianpos/string-max-occurs-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0] | The maximum number of answers is 2 but this has 3 answers
 
 ## questionnaire/string-min-max-length-qr (questionnaire/brianpos/string-min-max-length-qr.json) verdict=true exact=false
   JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(string) | The answer 'fasdfa' is shorter then the required minimum length of 20
   JAVA  QuestionnaireResponse.item[0].answer[0].value.ofType(string) | The answer 'fasdfa' is longer then the allowed maximum length of 2
   KILN  QuestionnaireResponse.item[0].answer[0].value.ofType(string) | The answer is longer than the maximum length of 2
 
-## questionnaire/string-min-occurs-qr (questionnaire/brianpos/string-min-occurs-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0] | The minimum number of answers is 2 but this has 0 answers
-
 ## questionnaire/string-qr (questionnaire/brianpos/string-qr.json) verdict=true exact=true
   JAVA  QuestionnaireResponse.item[0] | Only one response answer item with this linkId allowed
   KILN  QuestionnaireResponse.item[0].answer[1] | Only one response answer item with this linkId allowed
-
-## questionnaire/string-regex-qr (questionnaire/brianpos/string-regex-qr.json) verdict=false exact=false
-  JAVA  QuestionnaireResponse.item[0].answer[1].value.ofType(string) | The answer 'fasdfa@@test.com.au' does not conform to the expected format 'blah@example.com' (regex '^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
 ## questionnaire/string-with-coding-async-qr (questionnaire/brianpos/string-with-coding-async-qr.json) verdict=false exact=false
   JAVA  QuestionnaireResponse.item[0].answer[1].value.ofType(string) | The value 'Australia' is not in the list of allowed values (value set 'http://hl7.org/fhir/ValueSet/jurisdiction')

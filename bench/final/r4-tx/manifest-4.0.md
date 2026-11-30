@@ -9,7 +9,7 @@ Agreement with the Java reference validator's expected outcomes (errors only unl
 | dsig | 13 | 76.9% | 61.5% | 61.5% | 38.5% |
 | extensions | 31 | 83.9% | 77.4% | 74.2% | 90.3% |
 | fmt | 16 | 93.8% | 81.2% | 68.8% | 100.0% |
-| general | 83 | 88.0% | 83.1% | 78.3% | 85.5% |
+| general | 83 | 90.4% | 85.5% | 80.7% | 85.5% |
 | general (profile) | 10 | 70.0% | 70.0% | 70.0% | 100.0% |
 | invariants | 6 | 50.0% | 33.3% | 33.3% | 50.0% |
 | invariants (profile) | 3 | 33.3% | 0.0% | 0.0% | 0.0% |
@@ -18,9 +18,9 @@ Agreement with the Java reference validator's expected outcomes (errors only unl
 | matchetype | 40 | 97.5% | 97.5% | 95.0% | 95.0% |
 | measure | 31 | 77.4% | 61.3% | 61.3% | 58.1% |
 | package-versioning | 12 | 66.7% | 66.7% | 66.7% | 50.0% |
-| profile | 134 | 91.8% | 85.1% | 84.3% | 84.3% |
-| profile (profile) | 99 | 75.8% | 66.7% | 65.7% | 88.9% |
-| questionnaire | 109 | 78.0% | 72.5% | 69.7% | 70.6% |
+| profile | 134 | 91.8% | 84.3% | 84.3% | 84.3% |
+| profile (profile) | 99 | 81.8% | 72.7% | 71.7% | 88.9% |
+| questionnaire | 109 | 89.9% | 84.4% | 81.7% | 70.6% |
 | references | 27 | 66.7% | 63.0% | 63.0% | 77.8% |
 | scoring | 1 | 0.0% | 0.0% | 0.0% | 100.0% |
 | sd | 19 | 73.7% | 47.4% | 47.4% | 36.8% |
@@ -35,21 +35,21 @@ Agreement with the Java reference validator's expected outcomes (errors only unl
 | xhtml (profile) | 9 | 44.4% | 44.4% | 44.4% | 66.7% |
 | xver | 10 | 50.0% | 20.0% | 0.0% | 40.0% |
 | xver (profile) | 1 | 0.0% | 0.0% | 0.0% | 100.0% |
-| **All** | 898 | 82.2% | 72.6% | 70.5% | 70.9% |
+| **All** | 898 | 84.5% | 74.8% | 72.8% | 70.9% |
 
 Head to head on the steps that have a Firely SDK outcome:
 
 | Validator | Steps | Same verdict | Same error count | Same error locations | Same warning count |
 |---|---|---|---|---|---|
-| Kiln | 167 | 85.6% | 76.6% | 74.9% | 82.0% |
+| Kiln | 167 | 86.8% | 77.2% | 75.4% | 82.0% |
 | Firely SDK (current) | 167 | 69.5% | 56.3% | 50.3% | 63.5% |
 
 Head to head on the steps that have an outcome from Brian Postlethwaite's .NET validator:
 
 | Validator | Steps | Same verdict | Same error count | Same error locations | Same warning count |
 |---|---|---|---|---|---|
-| Kiln | 71 | 78.9% | 73.2% | 70.4% | 76.1% |
+| Kiln | 71 | 97.2% | 91.5% | 88.7% | 76.1% |
 | .NET validator (brianpos) | 71 | 91.5% | 81.7% | 33.8% | 91.5% |
 
-Skipped (non-FHIR formats / logical models / no expected outcome): 29. Wall time 10.0s, Kiln validation time 2854 ms.
+Skipped (non-FHIR formats / logical models / no expected outcome): 29. Wall time 9.5s, Kiln validation time 2766 ms.
 Terminology server https://tx.fhir.org/r4: 901 cached, 0 fetched.

@@ -269,9 +269,6 @@
 ## general/patient-dupl-id-1 (patient-dupl-id-1.xml) verdict=false exact=false
   JAVA  Patient.active | Duplicate id value 'pat-good'
 
-## general/base64-ws-wrong-size (base64-ws/r5-wrong-size.json) verdict=false exact=false
-  JAVA  Parameters.parameter[0].value.ofType(Attachment) | Stated Attachment Size 999 does not match actual attachment size 116
-
 ## general/base64-ws-wrong-hash (base64-ws/r5-wrong-hash.json) verdict=false exact=false
   JAVA  Parameters.parameter[0].value.ofType(Attachment) | The hash of the data did not match the data (stated: 'LEZwlbCg5nvlH2vQD4DLIRiEbdw=', actual: '0TUjD0LsI0HVJR71SRAloD71d+o=')
 
@@ -301,9 +298,10 @@
   JAVA  ImplementationGuide.dependsOn[0] | The canonical URL cannot end in '|'
   KILN  ImplementationGuide | The extension http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status is not allowed to be used at this point (allowed = e:CanonicalResource, e:CodeSystem.concept, e:StructureDefinition.context, e:SearchParameter.base, e:ElementDefinition, e:ElementDefinition.type, e:ElementDefinition.type.targetProfile, e:OperationDefinition.parameter, e:OperationDefinition.parameter.type, e:OperationDefinition.parameter.allowedType, e:OperationDefinition.parameter.targetProfile, e:ImplementationGuide.definition.page; this element is [ImplementationGuide; ImplementationGuide])
 
-## general/dr-bad-att-hash (dr-bad-att-hash.json) verdict=false exact=false
+## general/dr-bad-att-hash (dr-bad-att-hash.json) verdict=true exact=false
   JAVA  DocumentReference.content[0].attachment | Stated Attachment Size 190 does not match actual attachment size 189
   JAVA  DocumentReference.content[0].attachment | The hash of the data did not match the data (stated: 'OGEzOGYyNjMzMDA2ZmQ1MzUxNDljNDRhM2E3M2YzMTI0MzdiMzQ3OA==', actual: '25WudypM2fY1GUNkG1iaD+5FsQQ=')
+  KILN  DocumentReference.content[0].attachment | Stated Attachment Size 190 does not match actual attachment size 189
 
 ## invariants/fhirpath-good (fhirpath-good.json) verdict=false exact=false
   KILN  CareTeam.participant[0].onBehalfOf | Invalid Resource target type. Found Practitioner, but expected one of (Organization)
@@ -333,11 +331,12 @@
   KILN  Observation | Slice 'Observation.component:DiastolicBP': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bp|4.0.0). Note that other slices are allowed in addition to this required slice
   KILN  Observation.component[1].code | Slice 'Observation.component.code.coding:SBPCode': a matching slice is required, but not found (from http://hl7.org/fhir/StructureDefinition/bp|4.0.0). Note that other slices are allowed in addition to this required slice
 
-## profile/string-extensions-and-constraints-example PROFILE http://hl7.org/fhir/StructureDefinition/string-extensions-and-constraints verdict=false exact=false
+## profile/string-extensions-and-constraints-example PROFILE http://hl7.org/fhir/StructureDefinition/string-extensions-and-constraints verdict=true exact=false
   JAVA  Parameters.parameter[0].value.ofType(string) | Element value 'ccc' does not meet regex '(a)*'
   JAVA  Parameters.parameter[0].value.ofType(string) | value is longer than permitted maximum length of 2
   JAVA  Parameters.parameter[0].value.ofType(string).extension[0].extension[1].value.ofType(string) | Element value 'ddd' does not meet regex '(b)*'
   JAVA  Parameters.parameter[0].value.ofType(string).extension[0].extension[1].value.ofType(string) | value is longer than permitted maximum length of 2
+  KILN  Parameters.parameter[0].value.ofType(string) | value is longer than permitted maximum length of 2
 
 ## profile/patient-patternidentifier-bad PROFILE http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile verdict=true exact=false
   JAVA  Patient.identifier[0].type | Missing element 'type' - required by fixed value assigned in profile http://hl7.org/fhir/StructureDefinition/patient-patternidentifier-profile
@@ -619,6 +618,7 @@
   JAVA  QuestionnaireResponse.item[2].item[1].answer[0].value.ofType(string) | Answer value must be of the type boolean not string
   KILN  QuestionnaireResponse | As specified by profile http://hl7.org/fhir/StructureDefinition/QuestionnaireResponse, Element 'questionnaire' is out of order
   KILN  QuestionnaireResponse.item[0] | LinkId '1.1' not found in questionnaire
+  KILN  QuestionnaireResponse.item[1].item[5].answer[0].value.ofType(Quantity) | The quantity -10 kg is less than the allowed minimum of 0 kg
   KILN  QuestionnaireResponse.item[2].item[0].answer[0].value.ofType(string) | Answer value must be of the type boolean not string
   KILN  QuestionnaireResponse.item[2].item[1].answer[0].value.ofType(string) | Answer value must be of the type boolean not string
 
