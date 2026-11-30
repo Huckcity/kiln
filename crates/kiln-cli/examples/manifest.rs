@@ -278,7 +278,7 @@ fn main() {
                 }
                 opts.allowed_extension_domains
                     .extend(strs(t, "allowed-extension-domains"));
-                opts.examples_mode = t.get("examples").and_then(|b| b.as_bool()).unwrap_or(false);
+                opts.examples_mode = t.get("examples").and_then(|b| b.as_bool()).unwrap_or(true);
                 if t.str_at("wrong-displays") == Some("warning") {
                     opts.wrong_display = Severity::Warning;
                 }

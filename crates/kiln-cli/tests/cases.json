@@ -11,7 +11,7 @@
   {"file": "observation-invariant.json", "rules": ["invariant"]},
   {"file": "patient-unknown-extension.json", "errors": 1, "rules": ["extension-unknown"]},
   {"file": "patient-extension-context.json", "errors": 1, "rules": ["extension-context"]},
-  {"file": "patient-contained-unreferenced.json", "errors": 1, "rules": ["invariant"]},
+  {"file": "patient-contained-unreferenced.json", "errors": 1, "rules": ["contained-unreferenced"]},
   {"file": "patient-reference-type.json", "errors": 1, "rules": ["ref-target-type"]},
   {"file": "patient-narrative-script.json", "rules": ["xhtml-element"]},
   {"file": "bundle-relative-fullurl.json", "rules": ["bundle-fullurl-absolute"]},

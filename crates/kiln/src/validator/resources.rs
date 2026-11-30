@@ -31,6 +31,7 @@ pub(crate) fn check_resource(v: &mut VCtx, node: NodeId) {
             }
         }
     }
+    check_contained_referenced(v, node);
     match rt.as_str() {
         "Bundle" => super::bundle::check_bundle(v, node),
         "CodeSystem" => check_codesystem(v, node),
@@ -38,6 +39,77 @@ pub(crate) fn check_resource(v: &mut VCtx, node: NodeId) {
         "Questionnaire" => super::questionnaire::check_questionnaire(v, node),
         "QuestionnaireResponse" => super::questionnaire::check_response(v, node),
         _ => {}
+    }
+}
+
+/// Contained resources must be referenced from the container, or refer to it (dom-3).
+fn check_contained_referenced(v: &mut VCtx, node: NodeId) {
+    let t = v.tree.clone();
+    let contained: Vec<NodeId> = t.children_named(node, "contained").collect();
+    if contained.is_empty() {
+        return;
+    }
+    fn refs(t: &crate::model::Tree, n: NodeId, out: &mut Vec<String>) {
+        for &c in &t.node(n).children {
+            let cn = t.node(c);
+            if cn.kind == crate::model::Kind::Resource && cn.name != "contained" {
+                continue;
+            }
+            if cn.type_code == "Reference" {
+                if let Some(r) = t.child_value(c, "reference") {
+                    out.push(r.to_string());
+                }
+            } else if matches!(cn.type_code.as_str(), "canonical" | "uri" | "url") {
+                if let Some(val) = &cn.value {
+                    out.push(val.clone());
+                }
+            } else if cn.type_code == "xhtml" {
+                if let Some(x) = &cn.value {
+                    for part in x.split("href=\"").skip(1) {
+                        if let Some(end) = part.find('"') {
+                            out.push(part[..end].to_string());
+                        }
+                    }
+                }
+            }
+            refs(t, c, out);
+        }
+    }
+    let mut all = Vec::new();
+    refs(&t, node, &mut all);
+    for c in contained {
+        let Some(id) = t.child_value(c, "id").map(String::from) else {
+            continue;
+        };
+        let target = format!("#{id}");
+        let mut own = Vec::new();
+        refs(&t, c, &mut own);
+        let referenced_elsewhere = {
+            let mut others = Vec::new();
+            for &k in &t.node(node).children {
+                if k != c {
+                    let mut tmp = Vec::new();
+                    refs(&t, k, &mut tmp);
+                    if t.node(k).type_code == "Reference" {
+                        if let Some(r) = t.child_value(k, "reference") {
+                            tmp.push(r.to_string());
+                        }
+                    }
+                    others.extend(tmp);
+                }
+            }
+            others.iter().any(|r| *r == target)
+        };
+        let refers_to_container = own.iter().any(|r| r == "#");
+        let _ = &all;
+        if !referenced_elsewhere && !refers_to_container {
+            v.error(
+                c,
+                "business-rule",
+                "contained-unreferenced",
+                format!("The contained resource '{id}' is not referenced to from elsewhere in the containing resource nor does it refer to the containing resource"),
+            );
+        }
     }
 }
 

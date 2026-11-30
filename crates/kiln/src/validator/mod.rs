@@ -420,13 +420,73 @@ impl<'v> VCtx<'v> {
         ei: usize,
     ) -> Option<(Arc<StructDef>, usize)> {
         let base = self.ctx.type_def("Extension")?;
-        let Some(url) = self.tree.child_value(node, "url").map(String::from) else {
-            return Some((base, 0));
-        };
-        // nested extension inside a complex extension definition: url is a local name
-        if !url.contains(':') && sd.type_ == "Extension" {
+        let url = self
+            .tree
+            .child_value(node, "url")
+            .map(String::from)
+            .unwrap_or_default();
+        if url.is_empty() {
+            if self.once(node, "ext-no-url".into()) {
+                self.error(node, "structure", "extension-no-url", "Extension.url is required in order to identify, use and validate the extension".into());
+            }
             return Some((base, 0));
         }
+        // nested extension inside a complex extension definition: url is a local name
+        if !url.contains(':') && sd.type_ == "Extension" {
+            let defined = sd.find_by_path("Extension.extension").map(|ix| {
+                sd.elements[ix].slices.iter().any(|&sl| {
+                    sd.children_of(sl)
+                        .map(|kids| {
+                            kids.iter().any(|&k| {
+                                sd.elements[k].name == "url"
+                                    && sd.elements[k]
+                                        .fixed
+                                        .as_ref()
+                                        .and_then(|(_, j)| json_prim_text(j))
+                                        .as_deref()
+                                        == Some(url.as_str())
+                            })
+                        })
+                        .unwrap_or(false)
+                        || sd.elements[sl].slice_name.as_deref() == Some(url.as_str())
+                })
+            });
+            if defined == Some(false)
+                && sd.derivation == "constraint"
+                && self.once(node, "subext".into())
+            {
+                let p = format!("{}[url='{}']", jpath(&self.tree, node), url);
+                let n = self.tree.node(node);
+                self.issues.push(Issue {
+                    severity: Severity::Error,
+                    code: "structure",
+                    message: format!(
+                        "Sub-extension url '{url}' is not defined by the Extension {}",
+                        sd_label(sd)
+                    ),
+                    path: p,
+                    line: n.pos.line,
+                    col: n.pos.col,
+                    rule: "extension-sub-unknown",
+                    source: None,
+                });
+            }
+            return Some((base, 0));
+        }
+        let url = match url.split_once('|') {
+            Some((u, ver)) => {
+                if self.once(node, "ext-versioned".into()) {
+                    self.error(
+                        node,
+                        "structure",
+                        "extension-versioned",
+                        format!("The extension URL must not contain a version (found '|{ver}')"),
+                    );
+                }
+                u.to_string()
+            }
+            None => url,
+        };
         if self.v.opts.any_extensions
             || self
                 .v
@@ -475,17 +535,21 @@ impl<'v> VCtx<'v> {
             }
             None => {
                 if self.once(node, "ext-unknown".into()) {
-                    if url.starts_with("http://example.org")
+                    let example = url.starts_with("http://example.org")
                         || url.starts_with("https://example.org")
-                    {
-                        self.warning(
-                            node,
-                            "structure",
-                            "extension-unknown",
-                            format!(
-                                "The extension {url} could not be found so is not allowed here"
-                            ),
-                        );
+                        || url.starts_with("http://acme.com");
+                    if example && !self.v.opts.examples_mode {
+                        if let Some(u) = self.tree.child(node, "url") {
+                            self.error(
+                                u,
+                                "invalid",
+                                "example-url",
+                                format!("Example URLs are not allowed in this context ({url})"),
+                            );
+                        }
+                    }
+                    if example && self.v.opts.examples_mode {
+                        // example URLs are accepted in examples mode
                     } else {
                         self.error(
                             node,
@@ -566,11 +630,41 @@ impl<'v> VCtx<'v> {
                         ok = true;
                     }
                 }
-                "fhirpath" => ok = true,
+                "fhirpath" => {
+                    ok = true;
+                    if let Ok(e) = self.v.exprs.get(expr) {
+                        let hooks = VHooks {
+                            v: self.v,
+                            tree: self.tree.clone(),
+                        };
+                        let env = Env::new(Some(self.ctx), &hooks);
+                        let input = vec![Value::Node(NodeRef {
+                            tree: self.tree.clone(),
+                            id: self.tree.resource_of(parent),
+                        })];
+                        if let Ok(r) = fhirpath::evaluate(&e, &input, &env) {
+                            ok = r
+                                .iter()
+                                .any(|x| matches!(x, Value::Node(n) if n.id == parent));
+                        }
+                    }
+                }
                 _ => ok = true,
             }
             if ok {
                 break;
+            }
+        }
+        if ok {
+            for inv in esd.context_invariants.clone() {
+                if let Ok(Some(false)) = self.eval_bool(parent, &inv) {
+                    self.error(
+                        parent,
+                        "structure",
+                        "extension-context-invariant",
+                        format!("The extension {} is not allowed to be used at this point (based on context invariant '{inv}')", esd.url),
+                    );
+                }
             }
         }
         if !ok {
@@ -580,7 +674,7 @@ impl<'v> VCtx<'v> {
                 .map(|(t, e)| format!("{}:{}", &t[..1], e))
                 .collect();
             self.error(
-                node,
+                parent,
                 "structure",
                 "extension-context",
                 format!("The extension {} is not allowed to be used at this point (allowed = {}; this element is [{}; {}])", esd.url, allowed.join(", "), parent_path, parent_type),
@@ -1387,12 +1481,22 @@ impl<'v> VCtx<'v> {
         self.check_invariants(node, sd, ei);
         let tc = self.tree.node(node).type_code.clone();
         if tc == "canonical" {
-            let targets: Vec<String> = ed.types.iter().filter(|t| t.code == "canonical").flat_map(|t| t.target_profiles.clone()).collect();
+            let targets: Vec<String> = ed
+                .types
+                .iter()
+                .filter(|t| t.code == "canonical")
+                .flat_map(|t| t.target_profiles.clone())
+                .collect();
             if !targets.is_empty() {
                 if let Some(url) = self.tree.node(node).value.clone() {
                     if let Some(e) = self.ctx.fetch(&url) {
-                        let names: Vec<String> = targets.iter().map(|t| t.rsplit('/').next().unwrap_or("").to_string()).collect();
-                        if !names.iter().any(|n| *n == e.rtype || n == "Resource") && self.once(node, "canonical-type".into()) {
+                        let names: Vec<String> = targets
+                            .iter()
+                            .map(|t| t.rsplit('/').next().unwrap_or("").to_string())
+                            .collect();
+                        if !names.iter().any(|n| *n == e.rtype || n == "Resource")
+                            && self.once(node, "canonical-type".into())
+                        {
                             self.error(
                                 node,
                                 "structure",
@@ -1620,14 +1724,16 @@ impl<'v> VCtx<'v> {
 /// Corrected expressions for invariants that are known to be wrong in published definitions.
 fn invariant_erratum(key: &str, expr: &str) -> Option<String> {
     match (key, expr) {
-        ("que-12", "enableWhen.count() > 2 implies enableBehavior.exists()") => Some("enableWhen.count() > 1 implies enableBehavior.exists()".into()),
+        ("que-12", "enableWhen.count() > 2 implies enableBehavior.exists()") => {
+            Some("enableWhen.count() > 1 implies enableBehavior.exists()".into())
+        }
         _ => None,
     }
 }
 
 fn skip_invariant(key: &str, _expr: &str) -> bool {
     // narrative checks are done natively (xhtml module)
-    matches!(key, "txt-1" | "txt-2")
+    matches!(key, "txt-1" | "txt-2" | "dom-3")
 }
 
 pub(crate) fn json_prim_text(j: &Json) -> Option<String> {
