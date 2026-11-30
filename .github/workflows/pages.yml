@@ -36,7 +36,7 @@ jobs:
           wasm-bindgen --target web --out-dir web/pkg target/wasm32-unknown-unknown/release-wasm/kiln_wasm.wasm
       - name: Build definition bundles
         run: |
-          cargo build --release -p kiln-cli --bin kiln
+          cargo build --release -p kiln-fhir-cli --bin kiln
           mkdir -p web/data
           ./target/release/kiln pack --out web/data/r4-core.tgz --name kiln.web.r4.core --version 4.0.1 hl7.fhir.r4.core#4.0.1
           ./target/release/kiln pack --out web/data/r4-terminology.tgz --name kiln.web.r4.terminology --version 7.4.0 hl7.terminology.r4#7.4.0 hl7.fhir.uv.extensions.r4#5.3.0-ballot

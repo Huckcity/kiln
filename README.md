@@ -91,11 +91,20 @@ Package loading is lazy: definitions are indexed from each package's `.index.jso
 
 ## Install
 
-Download a release archive, unpack it and put `kiln` on your `PATH`. Or build from source with Rust 1.87 or later:
+Download a [release archive](https://github.com/Huckcity/kiln/releases) (Linux x86-64 and arm64, macOS Apple silicon and Intel, Windows), unpack it and put `kiln` on your `PATH`. Or build from source with Rust 1.87 or later:
 
 ```sh
-cargo install --git https://github.com/Huckcity/kiln kiln-cli
+cargo install --git https://github.com/Huckcity/kiln kiln-fhir-cli
 ```
+
+As a container (Linux amd64 and arm64), serving `$validate` on port 8080 with a volume for the package cache:
+
+```sh
+docker run -p 8080:8080 -v fhir-packages:/packages ghcr.io/huckcity/kiln:latest
+docker run --rm -v "$PWD:/work" ghcr.io/huckcity/kiln validate /work/patient.json
+```
+
+For JavaScript there is a WebAssembly build with R4 core and terminology bundled, for Node.js 18+ and the browser: see [`npm/`](npm/README.md) (`createValidator()`, `validate()`, `fhirpath()`, `convert()`).
 
 Kiln uses the standard FHIR package cache (`~/.fhir/packages`) shared with other FHIR tools. Missing packages are downloaded from packages.fhir.org on first use.
 
@@ -182,9 +191,9 @@ Kiln aims for parity with HL7's reference validator. Where it disagrees today:
 
 ```sh
 git clone --depth 1 https://github.com/FHIR/fhir-test-cases bench/corpus/fhir-test-cases
-cargo run --release -p kiln-cli --example manifest -- bench/corpus/fhir-test-cases/validator --out bench/out
-cargo run --release -p kiln-cli --example manifest -- bench/corpus/fhir-test-cases/validator --tx https://tx.fhir.org/r4 --out bench/out-tx
-cargo run --release -p kiln-cli --example manifest -- bench/corpus/fhir-test-cases/validator --version 5.0 --out bench/out-r5
+cargo run --release -p kiln-fhir-cli --example manifest -- bench/corpus/fhir-test-cases/validator --out bench/out
+cargo run --release -p kiln-fhir-cli --example manifest -- bench/corpus/fhir-test-cases/validator --tx https://tx.fhir.org/r4 --out bench/out-tx
+cargo run --release -p kiln-fhir-cli --example manifest -- bench/corpus/fhir-test-cases/validator --version 5.0 --out bench/out-r5
 cargo run --release -p kiln-fhir --example fhirpath_tests -- ~/.fhir/packages/hl7.fhir.r4.core#4.0.1 bench/corpus/fhir-test-cases/r4/fhirpath/tests-fhir-r4.xml
 ```
 

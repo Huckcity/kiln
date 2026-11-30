@@ -13,3 +13,7 @@
 /bench/out*
 /bench/final
 /bench/kiln-tx-cache
+docker/dist/
+npm/pkg/
+npm/data/
+npm/LICENSE

@@ -1,0 +1,19 @@
+{
+  "name": "kiln-fhir",
+  "version": "0.1.3",
+  "description": "Fast FHIR R4 validator and FHIRPath engine for Node.js and the browser (WebAssembly build of Kiln)",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" }
+  },
+  "bin": { "kiln-fhir": "./bin/kiln-fhir.js" },
+  "files": ["index.js", "index.d.ts", "bin/", "pkg/kiln_wasm.js", "pkg/kiln_wasm_bg.wasm", "data/", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "keywords": ["fhir", "hl7", "validator", "fhirpath", "healthcare", "wasm", "r4"],
+  "homepage": "https://kilnfhir.com/",
+  "repository": { "type": "git", "url": "git+https://github.com/Huckcity/kiln.git", "directory": "npm" },
+  "bugs": "https://github.com/Huckcity/kiln/issues",
+  "license": "AGPL-3.0-or-later"
+}

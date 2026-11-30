@@ -42,6 +42,8 @@ pub fn serve(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    // Exit promptly on SIGINT/SIGTERM (as PID 1 in a container there is no default handler).
+    let _ = ctrlc::set_handler(|| std::process::exit(0));
     eprintln!("kiln serving FHIR $validate on http://{addr}/$validate");
     for stream in listener.incoming().flatten() {
         let v = v.clone();

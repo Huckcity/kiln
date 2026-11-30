@@ -470,6 +470,10 @@ fn cmd_pack(args: &[String]) -> ExitCode {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.len() > 1 && args[1..].iter().any(|a| a == "--help" || a == "-h") {
+        println!("{HELP}");
+        return ExitCode::SUCCESS;
+    }
     match args.first().map(|s| s.as_str()) {
         Some("validate") => cmd_validate(&args[1..]),
         Some("fhirpath") => cmd_fhirpath(&args[1..]),
