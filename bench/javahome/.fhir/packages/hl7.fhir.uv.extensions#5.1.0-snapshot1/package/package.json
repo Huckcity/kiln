@@ -1,0 +1,21 @@
+{
+  "name" : "hl7.fhir.uv.extensions",
+  "version" : "5.1.0-snapshot1",
+  "tools-version" : 3,
+  "type" : "IG",
+  "date" : "20240312132930",
+  "license" : "CC0-1.0",
+  "canonical" : "http://hl7.org/fhir/extensions",
+  "url" : "http://hl7.org/fhir/extensions/5.1.0-snapshot1",
+  "title" : "FHIR Extensions Pack",
+  "description" : "This IG defines the global extensions - the ones defined for everyone. These extensions are always in scope wherever FHIR is being used (built Tue, Mar 12, 2024 13:29+1100+11:00)",
+  "fhirVersions" : ["5.0.0"],
+  "dependencies" : {
+    "hl7.terminology.r5" : "5.3.0"
+  },
+  "author" : "HL7 International / FHIR Infrastructure",
+  "directories" : {
+    "lib" : "package",
+    "example" : "example"
+  }
+}

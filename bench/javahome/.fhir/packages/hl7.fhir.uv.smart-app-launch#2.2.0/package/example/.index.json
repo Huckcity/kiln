@@ -1,0 +1,42 @@
+{
+  "index-version" : 2,
+  "files" : [{
+    "filename" : "Basic-app-state.json",
+    "resourceType" : "Basic",
+    "id" : "app-state"
+  },
+  {
+    "filename" : "Bundle-example1.json",
+    "resourceType" : "Bundle",
+    "id" : "example1",
+    "type" : "collection"
+  },
+  {
+    "filename" : "Bundle-example2.json",
+    "resourceType" : "Bundle",
+    "id" : "example2",
+    "type" : "collection"
+  },
+  {
+    "filename" : "Bundle-example3.json",
+    "resourceType" : "Bundle",
+    "id" : "example3",
+    "type" : "collection"
+  },
+  {
+    "filename" : "Bundle-example4.json",
+    "resourceType" : "Bundle",
+    "id" : "example4",
+    "type" : "collection"
+  },
+  {
+    "filename" : "Task-task-for-ehr-launch.json",
+    "resourceType" : "Task",
+    "id" : "task-for-ehr-launch"
+  },
+  {
+    "filename" : "Task-task-for-standalone-launch.json",
+    "resourceType" : "Task",
+    "id" : "task-for-standalone-launch"
+  }]
+}

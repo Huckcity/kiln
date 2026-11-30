@@ -1,0 +1,7 @@
+{
+  "index-version" : 2,
+  "files" : [{
+    "filename" : "OperationOutcome-vsac-errors.json",
+    "resourceType" : "OperationOutcome"
+  }]
+}

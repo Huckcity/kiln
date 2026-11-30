@@ -231,7 +231,17 @@ fn unpack(bytes: &[u8], dest: &Path) -> Result<(), String> {
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
     kiln::context::extract_tgz(bytes, &tmp)?;
-    let _ = std::fs::remove_dir_all(dest);
-    std::fs::rename(&tmp, dest).map_err(|e| e.to_string())?;
+    // another process may have installed the same package meanwhile: that copy is fine
+    if dest.join("package").join("package.json").exists() {
+        let _ = std::fs::remove_dir_all(&tmp);
+        return Ok(());
+    }
+    if let Err(e) = std::fs::rename(&tmp, dest) {
+        let _ = std::fs::remove_dir_all(&tmp);
+        if dest.join("package").join("package.json").exists() {
+            return Ok(());
+        }
+        return Err(e.to_string());
+    }
     Ok(())
 }
