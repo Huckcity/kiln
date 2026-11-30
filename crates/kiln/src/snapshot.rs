@@ -61,6 +61,13 @@ fn compute_ids(elems: &mut [Json]) {
 }
 
 /// Normalise renamed choice paths (Observation.valueQuantity → Observation.value[x] with type Quantity).
+fn strip_slices(id: &str) -> String {
+    id.split('.')
+        .map(|seg| seg.split(':').next().unwrap_or(seg))
+        .collect::<Vec<_>>()
+        .join(".")
+}
+
 fn normalize_choice(e: &mut Json, base_ids: &[String]) {
     let Some(id) = get_str(e, "id").map(String::from) else {
         return;
@@ -79,21 +86,22 @@ fn normalize_choice(e: &mut Json, base_ids: &[String]) {
             Some((n, s)) => (n, Some(s)),
             None => (*seg, None),
         };
+        let cpath = strip_slices(&candidate);
         let exists = base_ids.iter().any(|b| {
-            b == &candidate
-                || b.starts_with(&format!("{candidate}."))
-                || b.starts_with(&format!("{candidate}:"))
+            let bp = strip_slices(b);
+            bp == cpath || bp.starts_with(&format!("{cpath}."))
         });
         if i > 0 && !exists && !name.ends_with("[x]") {
             // try to find a choice prefix
             let prefix = if out.is_empty() {
                 String::new()
             } else {
-                format!("{}.", out.join("."))
+                format!("{}.", strip_slices(&out.join(".")))
             };
             let mut found = None;
             for b in base_ids {
-                if let Some(rest) = b.strip_prefix(&prefix) {
+                let bp = strip_slices(b);
+                if let Some(rest) = bp.strip_prefix(&prefix) {
                     let first = rest.split('.').next().unwrap_or("");
                     if let Some(base) = first.strip_suffix("[x]") {
                         if let Some(t) = name.strip_prefix(base) {

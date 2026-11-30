@@ -201,6 +201,16 @@ impl<'v> VCtx<'v> {
         self.issue(node, Severity::Information, code, rule, msg);
     }
 
+    pub(crate) fn depth_ok(&self) -> bool {
+        self.depth < 40
+    }
+    pub(crate) fn current_depth(&self) -> usize {
+        self.depth
+    }
+    pub(crate) fn set_depth(&mut self, d: usize) {
+        self.depth = d;
+    }
+
     /// Returns true the first time a key is seen for a node.
     pub fn once(&mut self, node: NodeId, key: String) -> bool {
         self.done.insert((node, key))
@@ -1018,6 +1028,31 @@ impl<'v> VCtx<'v> {
                         true
                     }
                 }
+                "type" if path.ends_with("resolve()") => {
+                    let ref_path = path.trim_end_matches("resolve()").trim_end_matches('.');
+                    let ref_targets = if ref_path.is_empty() || ref_path == "$this" {
+                        vec![(sd.clone(), s)]
+                    } else {
+                        self.def_at_path(sd, s, ref_path)
+                    };
+                    let want: Vec<String> = ref_targets
+                        .iter()
+                        .flat_map(|(tsd, ti)| {
+                            tsd.elements[*ti]
+                                .types
+                                .iter()
+                                .flat_map(|t| t.target_profiles.clone())
+                                .collect::<Vec<_>>()
+                        })
+                        .map(|p| {
+                            self.ctx
+                                .structure(&p)
+                                .map(|psd| psd.type_.clone())
+                                .unwrap_or_else(|| p.rsplit('/').next().unwrap_or("").to_string())
+                        })
+                        .collect();
+                    want.is_empty() || (!values.is_empty() && values.iter().all(|v| matches!(v, Value::Node(n) if want.iter().any(|w| type_matches(self.ctx, &n.node().type_code, w)))))
+                }
                 "type" => {
                     let want: Vec<String> = targets
                         .first()
@@ -1440,6 +1475,13 @@ impl<'v> VCtx<'v> {
                 primitive::check(self, node);
             }
             primitive::check_def_limits(self, node, ed);
+        } else if (ed.min_value.is_some() || ed.max_value.is_some())
+            && matches!(
+                n.type_code.as_str(),
+                "Quantity" | "Age" | "Duration" | "SimpleQuantity" | "Distance" | "Count"
+            )
+        {
+            primitive::check_quantity_limits(self, node, ed);
         }
         // fixed / pattern
         if let Some((ty, fx)) = &ed.fixed {

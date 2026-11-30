@@ -301,6 +301,24 @@ fn check_uri(v: &mut VCtx, node: NodeId, tc: &str, val: &str) {
 
 /// maxLength / minValue / maxValue declared on the element definition.
 pub(crate) fn check_def_limits(v: &mut VCtx, node: NodeId, ed: &ElemDef) {
+    let must_have = crate::structure::ext_values(
+        &ed.raw,
+        "http://hl7.org/fhir/StructureDefinition/elementdefinition-mustHaveValue",
+    )
+    .iter()
+    .any(|x| x.get("valueBoolean").and_then(|b| b.as_bool()) == Some(true));
+    if must_have && v.tree.node(node).value.is_none() && v.once(node, format!("musthave|{}", ed.id))
+    {
+        v.error(
+            node,
+            "required",
+            "must-have-value",
+            format!(
+                "The element definition ``{}`` requires that a value be present in this element",
+                ed.path
+            ),
+        );
+    }
     let Some(val) = v.tree.node(node).value.clone() else {
         return;
     };
@@ -360,6 +378,59 @@ pub(crate) fn check_def_limits(v: &mut VCtx, node: NodeId, ed: &ElemDef) {
                     format!("value is greater than permitted maximum value of {b}"),
                 );
             }
+        }
+    }
+}
+
+/// minValueQuantity / maxValueQuantity on a Quantity element, compared after UCUM conversion.
+pub(crate) fn check_quantity_limits(v: &mut VCtx, node: NodeId, ed: &ElemDef) {
+    let t = v.tree.clone();
+    let Some(value) = t.child_value(node, "value").and_then(parse_decimal) else {
+        return;
+    };
+    let code = t.child_value(node, "code").map(String::from);
+    for (bound, is_min) in [(&ed.min_value, true), (&ed.max_value, false)] {
+        let Some((ty, bj)) = bound else { continue };
+        if ty != "Quantity" {
+            continue;
+        }
+        let Some(bv) = bj
+            .get("value")
+            .and_then(super::json_prim_text)
+            .and_then(|s| parse_decimal(&s))
+        else {
+            continue;
+        };
+        let bcode = bj.str_at("code").map(String::from);
+        let (a, b, converted) = match (&code, &bcode) {
+            (Some(c1), Some(c2)) if c1 != c2 => {
+                match (crate::ucum::canonical(c1), crate::ucum::canonical(c2)) {
+                    (Some((k1, f1)), Some((k2, f2))) if k1 == k2 => (value * f1, bv * f2, true),
+                    _ => continue,
+                }
+            }
+            _ => (value, bv, false),
+        };
+        let shown = format!(
+            "{} {}",
+            t.child_value(node, "value").unwrap_or(""),
+            code.clone().unwrap_or_default()
+        );
+        let bshown = format!(
+            "{} {}",
+            super::json_prim_text(bj.get("value").unwrap()).unwrap_or_default(),
+            bcode.clone().unwrap_or_default()
+        );
+        let suffix = if converted {
+            " after UCUM conversion"
+        } else {
+            ""
+        };
+        if is_min && a < b && v.once(node, format!("qmin|{}", ed.id)) {
+            v.error(node, "invalid", "min-value", format!("The value in the instance ({shown}) is less than the specified minValue ({bshown}){suffix}"));
+        }
+        if !is_min && a > b && v.once(node, format!("qmax|{}", ed.id)) {
+            v.error(node, "invalid", "max-value", format!("The value in the instance ({shown}) is greater than the specified maxValue ({bshown}){suffix}"));
         }
     }
 }

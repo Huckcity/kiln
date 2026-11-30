@@ -236,7 +236,58 @@ pub(crate) fn check_reference(v: &mut VCtx, node: NodeId, ed: &ElemDef) {
         );
         return;
     }
-    // target profiles (only checked when resolvable)
+    // target profiles (only checked when resolvable, in the document or among loaded resources)
+    if resolved.is_none() && !r.starts_with('#') {
+        if let Some((rty, rid)) = ref_type_id(&r) {
+            let profs: Vec<String> = ed
+                .types
+                .iter()
+                .flat_map(|t| t.target_profiles.clone())
+                .filter(|p| !p.starts_with("http://hl7.org/fhir/StructureDefinition/"))
+                .collect();
+            if !profs.is_empty() {
+                if let Some(j) = v.ctx.fetch_by_id(&rty, &rid).and_then(|e| e.json()) {
+                    let (tree, _) = crate::parse::parse_json_value(v.ctx, &j);
+                    if let Some(tree) = tree {
+                        let tree = std::sync::Arc::new(tree);
+                        let mut any_known = false;
+                        let mut any_ok = false;
+                        for p in &profs {
+                            if let Some(psd) = v.ctx.structure(p) {
+                                if psd.type_ != rty {
+                                    continue;
+                                }
+                                any_known = true;
+                                if v.depth_ok() {
+                                    let mut sub = super::VCtx::new(v.v, tree.clone());
+                                    sub.silent_depth = 1;
+                                    sub.set_depth(v.current_depth() + 6);
+                                    sub.validate_element(0, &psd, 0);
+                                    if !sub.issues.iter().any(|i| i.severity.is_error()) {
+                                        any_ok = true;
+                                        break;
+                                    }
+                                } else {
+                                    any_ok = true;
+                                }
+                            }
+                        }
+                        if any_known && !any_ok {
+                            v.error(
+                                node,
+                                "structure",
+                                "ref-target-profile",
+                                format!(
+                                    "Unable to find a profile match for {r} among choices: {}",
+                                    profs.join(", ")
+                                ),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
     if let Some(res) = resolved {
         let profs: Vec<String> = ed
             .types
