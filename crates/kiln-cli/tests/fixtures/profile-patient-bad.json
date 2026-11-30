@@ -1,1 +1,1 @@
-{"resourceType":"Patient","id":"pp2","meta":{"profile":["http://example.org/StructureDefinition/named-patient"]},"identifier":[{"system":"urn:other","value":"1"}],"gender":"male"}
+{"resourceType":"Patient","id":"pp2","meta":{"profile":["https://profiles.kiln.test/StructureDefinition/named-patient"]},"identifier":[{"system":"urn:other","value":"1"}],"gender":"male"}

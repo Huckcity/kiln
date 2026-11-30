@@ -258,7 +258,40 @@ fn tc_desc(tc: &str) -> &'static str {
     }
 }
 
+fn is_example_url(u: &str) -> bool {
+    let rest = u
+        .strip_prefix("http://")
+        .or_else(|| u.strip_prefix("https://"))
+        .unwrap_or("");
+    let host = rest.split(['/', ':', '?', '#']).next().unwrap_or("");
+    matches!(
+        host,
+        "example.org" | "www.example.org" | "acme.com" | "www.acme.com"
+    )
+}
+
 fn check_uri(v: &mut VCtx, node: NodeId, tc: &str, val: &str) {
+    if !v.v.opts.examples_mode
+        && is_example_url(val)
+        && !matches!(v.tree.node(node).name.as_str(), "url" | "fullUrl")
+    {
+        v.error(
+            node,
+            "invalid",
+            "example-url",
+            format!("Example URLs are not allowed in this context ({val})"),
+        );
+    }
+    if tc == "canonical" && !val.starts_with('#') && !val.contains(':') && !val.is_empty() {
+        v.error(
+            node,
+            "invalid",
+            "canonical-relative",
+            format!(
+                "Canonical URLs must be absolute URLs if they are not fragment references ({val})"
+            ),
+        );
+    }
     if val.chars().any(|c| c.is_whitespace()) {
         v.error(
             node,

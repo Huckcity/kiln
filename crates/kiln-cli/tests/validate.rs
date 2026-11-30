@@ -148,7 +148,7 @@ fn snapshot_generated_from_differential() {
     )
     .unwrap();
     let sd = ctx
-        .structure("http://example.org/StructureDefinition/named-patient")
+        .structure("https://profiles.kiln.test/StructureDefinition/named-patient")
         .expect("snapshot");
     assert!(sd.snapshot_generated);
     let name = sd.find_by_path("Patient.name").unwrap();

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln Pro — CI reports and a commercial licence for the Kiln FHIR validator</title>
+<meta name="description" content="Kiln Pro adds JUnit, SARIF and HTML reports, baselines and a commercial licence to the Kiln FHIR validator. £149 per developer, one-off.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="pro.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 L27 29 H5 Z' fill='%231D4E9E'/%3E%3Cpath d='M16 3 L27 29 H16 Z' fill='%237FAF95'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="../" aria-label="Kiln home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L27 29 H5 Z" fill="var(--cobalt)"/><path d="M16 3 L27 29 H16 Z" fill="var(--celadon)"/></svg>
+    <span>Kiln</span>
+  </a>
+  <nav class="links"><a href="../">Validator</a><a href="./" aria-current="page">Kiln Pro</a><a href="https://github.com/Huckcity/kiln">Source</a></nav>
+</header>
+
+<main class="pro">
+  <section class="offer">
+    <div class="pitch">
+      <h1>Kiln Pro</h1>
+      <p class="lede">For teams that run FHIR validation in their pipelines and ship it inside their products. Reports your CI understands, baselines so a build fails only on new problems, and a commercial licence so Kiln can go anywhere your code goes.</p>
+      <div class="price-row">
+        <p class="price"><span class="amount">£149</span> per developer, paid once</p>
+        <a class="buy" id="buy" aria-disabled="true">Licences go on sale soon</a>
+      </div>
+      <p class="fine">A lifetime licence key that covers every update. It's checked on your own machine; nothing phones home.</p>
+    </div>
+    <figure class="sample-fig">
+    <pre class="sample" aria-label="Kiln Pro output"><span class="dim">$</span> kiln validate observations/ --level error \
+    --baseline kiln-baseline.json \
+    --report sarif:kiln.sarif --report junit:kiln.xml
+<span class="dim">baseline: 319 known issue(s) ignored</span>
+observations/observation-example.json:8:13 ERROR  Observation.status — The value provided ('done') was not found in the value set 'ObservationStatus' (http://hl7.org/fhir/ValueSet/observation-status|4.0.1), and a code is required from this value set
+<span class="dim">72 file(s): 2 error(s), 0 warning(s), 70 information — 1 with errors (34 ms loading, 105 ms total)</span></pre>
+    <figcaption>A real run over HL7's 72 R4 Observation examples, after a baseline and with one status changed to an invalid code. One of the two errors is shown.</figcaption>
+  </figure>
+  </section>
+
+  <section class="grid">
+    <div>
+      <h2>Reports your CI already reads</h2>
+      <p><code>--report sarif:file</code> puts every issue into GitHub code scanning, on the line it belongs to. <code>--report junit:file</code> feeds GitLab, Jenkins and Azure DevOps test views. <code>--report html:file</code> is a single page you can attach to a build or a release.</p>
+    </div>
+    <div>
+      <h2>Fail on new problems only</h2>
+      <p>Existing data rarely starts clean. <code>--write-baseline</code> records what's there today; <code>--baseline</code> ignores those and fails the build on anything new. <code>--fail-on warning</code> tightens the gate when you're ready.</p>
+    </div>
+    <div>
+      <h2>A commercial licence</h2>
+      <p>Kiln is free and open source under the AGPL. If you build it into a product or service and don't want the AGPL's obligations, Kiln Pro licenses it to you on commercial terms instead, for every developer who holds a key.</p>
+    </div>
+  </section>
+
+  <section class="compare">
+    <h2>Free and Pro</h2>
+    <table>
+      <thead><tr><th></th><th>Kiln (AGPL)</th><th>Kiln Pro</th></tr></thead>
+      <tbody>
+        <tr><td>Validation, profiles, terminology, FHIRPath</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>Command line, <code>$validate</code> server, browser, GitHub Action</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>SARIF, JUnit and HTML reports</td><td>—</td><td>Yes</td></tr>
+        <tr><td>Baselines and <code>--fail-on warning</code></td><td>—</td><td>Yes</td></tr>
+        <tr><td>Use in proprietary products without AGPL obligations</td><td>—</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="faq">
+    <h2>Questions</h2>
+    <h3>How do I install the key?</h3>
+    <p>Run <code>kiln licence install &lt;key&gt;</code>, or set the <code>KILN_LICENSE</code> secret in your CI. <code>kiln licence</code> shows what's installed.</p>
+    <h3>Does a team need one licence or several?</h3>
+    <p>One per developer who runs Kiln Pro or works on a product that includes Kiln under the commercial licence. CI machines don't need their own.</p>
+    <h3>Can I get a refund?</h3>
+    <p>Yes. Write to <a href="mailto:support@algd.store">support@algd.store</a> within 14 days of buying and we'll refund you in full; the key stops working.</p>
+    <h3>Who sells it?</h3>
+    <p>ALGD LTD, a software company in Northern Ireland. See the <a href="terms.html">terms</a> and the <a href="privacy.html">privacy notice</a>.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Kiln Pro is sold by ALGD LTD, company number NI744090, 121 Glencam Road, Omagh, Tyrone, BT79 7HB, United Kingdom. <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:support@algd.store">support@algd.store</a>. FHIR® is the registered trademark of Health Level Seven International; Kiln is not affiliated with or endorsed by HL7.</p>
+</footer>
+</body>
+</html>

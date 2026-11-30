@@ -618,6 +618,14 @@ impl<'v> VCtx<'v> {
                         || e == parent_def_path
                         || (!parent_ref_path.is_empty() && e == parent_ref_path)
                         || ((e == "Resource" || e == "DomainResource") && pn.kind == Kind::Resource)
+                        || (matches!(e, "CanonicalResource" | "MetadataResource")
+                            && pn.kind == Kind::Resource
+                            && self
+                                .ctx
+                                .type_def(&parent_type)
+                                .and_then(|sd| sd.find_by_path(&format!("{parent_type}.url")))
+                                .is_some())
+                        || self.inside_datatype(parent, e)
                         || is_subtype(self.ctx, &parent_type, e)
                     {
                         ok = true;
@@ -690,6 +698,30 @@ impl<'v> VCtx<'v> {
                 format!("The extension {} is not allowed to be used at this point (allowed = {}; this element is [{}; {}])", esd.url, allowed.join(", "), parent_path, parent_type),
             );
         }
+    }
+
+    /// Is the node nested inside an element of datatype `t` (not a resource type)?
+    fn inside_datatype(&self, node: NodeId, t: &str) -> bool {
+        if self.ctx.is_resource_type(t)
+            || matches!(
+                t,
+                "Element" | "BackboneElement" | "Resource" | "DomainResource"
+            )
+        {
+            return false;
+        }
+        let mut cur = self.tree.node(node).parent;
+        while let Some(c) = cur {
+            let n = self.tree.node(c);
+            if n.kind == Kind::Resource {
+                return false;
+            }
+            if n.type_code == t {
+                return true;
+            }
+            cur = n.parent;
+        }
+        false
     }
 
     /// Does a context like "HumanName.family" or "Patient.contact.name" match the node?

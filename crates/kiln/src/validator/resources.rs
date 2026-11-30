@@ -37,6 +37,7 @@ pub(crate) fn check_resource(v: &mut VCtx, node: NodeId) {
         "CodeSystem" => check_codesystem(v, node),
         "ValueSet" => check_valueset(v, node),
         "Questionnaire" => super::questionnaire::check_questionnaire(v, node),
+        "CapabilityStatement" => check_capability(v, node),
         "QuestionnaireResponse" => super::questionnaire::check_response(v, node),
         _ => {}
     }
@@ -114,6 +115,38 @@ fn check_contained_referenced(v: &mut VCtx, node: NodeId) {
                 "contained-unreferenced",
                 format!("The contained resource '{id}' is not referenced to from elsewhere in the containing resource nor does it refer to the containing resource"),
             );
+        }
+    }
+}
+
+fn check_capability(v: &mut VCtx, node: NodeId) {
+    let t = v.tree.clone();
+    for rest in t.children_named(node, "rest").collect::<Vec<_>>() {
+        for res in t.children_named(rest, "resource").collect::<Vec<_>>() {
+            for sp in t.children_named(res, "searchParam").collect::<Vec<_>>() {
+                let (Some(def), Some(ty)) =
+                    (t.child_value(sp, "definition"), t.child_value(sp, "type"))
+                else {
+                    continue;
+                };
+                let Some(j) = v
+                    .ctx
+                    .fetch(def)
+                    .filter(|e| e.rtype == "SearchParameter")
+                    .and_then(|e| e.json())
+                else {
+                    continue;
+                };
+                if let Some(dty) = j.str_at("type") {
+                    if dty != ty {
+                        let label = match j.str_at("version") {
+                            Some(ver) => format!("{def}|{ver}"),
+                            None => def.to_string(),
+                        };
+                        v.error(sp, "invalid", "capability-sp-type", format!("Type mismatch - SearchParameter '{label}' type is {dty}, but type here is {ty}"));
+                    }
+                }
+            }
         }
     }
 }

@@ -6,9 +6,9 @@ Agreement with the Java reference validator's expected outcomes (errors only unl
 |---|---|---|---|---|---|
 | api | 6 | 66.7% | 66.7% | 66.7% | 50.0% |
 | bundle | 6 | 100.0% | 100.0% | 83.3% | 83.3% |
-| extensions | 13 | 76.9% | 76.9% | 61.5% | 69.2% |
+| extensions | 13 | 92.3% | 92.3% | 76.9% | 69.2% |
 | fmt | 22 | 81.8% | 77.3% | 22.7% | 81.8% |
-| general | 94 | 88.3% | 77.7% | 71.3% | 61.7% |
+| general | 94 | 87.2% | 76.6% | 71.3% | 61.7% |
 | invariants | 4 | 0.0% | 0.0% | 0.0% | 100.0% |
 | matchetype | 1 | 100.0% | 100.0% | 100.0% | 100.0% |
 | measure | 3 | 0.0% | 0.0% | 0.0% | 33.3% |
@@ -16,7 +16,7 @@ Agreement with the Java reference validator's expected outcomes (errors only unl
 | profile (profile) | 66 | 69.7% | 56.1% | 56.1% | 84.8% |
 | questionnaire | 5 | 60.0% | 40.0% | 40.0% | 40.0% |
 | references | 20 | 75.0% | 60.0% | 55.0% | 80.0% |
-| sd | 35 | 51.4% | 31.4% | 20.0% | 80.0% |
+| sd | 35 | 51.4% | 25.7% | 20.0% | 80.0% |
 | security | 1 | 0.0% | 0.0% | 0.0% | 100.0% |
 | shc | 3 | 66.7% | 66.7% | 66.7% | 100.0% |
 | tx | 51 | 84.3% | 72.5% | 72.5% | 58.8% |
@@ -25,7 +25,7 @@ Agreement with the Java reference validator's expected outcomes (errors only unl
 | versions | 1 | 100.0% | 100.0% | 100.0% | 0.0% |
 | xhtml | 24 | 79.2% | 54.2% | 41.7% | 100.0% |
 | xver | 6 | 100.0% | 83.3% | 83.3% | 83.3% |
-| **All** | 478 | 75.9% | 65.7% | 59.4% | 77.0% |
+| **All** | 478 | 76.2% | 65.5% | 59.8% | 77.0% |
 
 Head to head on the steps that have a Firely SDK outcome:
 
@@ -41,4 +41,4 @@ Head to head on the steps that have an outcome from Brian Postlethwaite's .NET v
 | Kiln | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
 | .NET validator (brianpos) | 0 | 0.0% | 0.0% | 0.0% | 0.0% |
 
-Skipped (non-FHIR formats / logical models / no expected outcome): 6. Wall time 2.6s, Kiln validation time 1406 ms.
+Skipped (non-FHIR formats / logical models / no expected outcome): 6. Wall time 1.4s, Kiln validation time 771 ms.

@@ -14,6 +14,7 @@ USAGE:
   kiln convert <IN> <OUT>                 Convert between FHIR JSON and XML
   kiln serve [--port N] [OPTIONS]         Run an HTTP server with $validate
   kiln packages [--ig ID#VER]...          Download packages into the cache
+  kiln licence [install <key>|remove]   Show or install a Kiln Pro licence
   kiln version
 
 VALIDATE / SERVE OPTIONS:
@@ -31,7 +32,13 @@ VALIDATE / SERVE OPTIONS:
   --tx <url>                         Terminology server for SNOMED, LOINC etc. (default https://tx.fhir.org/r4)
   --no-tx                            Don't use a terminology server
   --offline                          Never download packages or call the terminology server
-  --quiet, -q                        Only print the summary
+    --quiet, -q                        Only print the summary
+
+KILN PRO (needs a licence key: kiln licence install <key>, or KILN_LICENSE):
+  --report <junit|sarif|html>:<file> Write a CI report (repeatable)
+  --baseline <file>                  Ignore issues recorded in a baseline; fail only on new ones
+  --write-baseline <file>            Record the current warnings and errors as a baseline
+  --fail-on <error|warning>          Exit 1 on errors (default) or on warnings too
 
 Exit status: 0 = no errors, 1 = validation errors, 2 = usage or setup problem.";
 
@@ -49,6 +56,10 @@ pub struct Opts {
     pub port: u16,
     pub tx: Option<String>,
     pub auto_ig: bool,
+    pub reports: Vec<(String, String)>,
+    pub baseline: Option<String>,
+    pub write_baseline: Option<String>,
+    pub fail_on_warning: bool,
 }
 
 pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
@@ -66,6 +77,10 @@ pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
         port: 8080,
         tx: Some("default".into()),
         auto_ig: false,
+        reports: vec![],
+        baseline: None,
+        write_baseline: None,
+        fail_on_warning: false,
     };
     let mut i = 0;
     while i < args.len() {
@@ -106,6 +121,25 @@ pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
             "--tx" | "-tx" => o.tx = Some(val()?),
             "--no-tx" => o.tx = None,
             "--auto-ig" => o.auto_ig = true,
+            "--report" => {
+                let v = val()?;
+                let (k, f) = v
+                    .split_once(':')
+                    .ok_or("--report takes kind:file, e.g. junit:results.xml")?;
+                if !matches!(k, "junit" | "sarif" | "html") {
+                    return Err(format!("unknown report kind {k} (junit, sarif or html)"));
+                }
+                o.reports.push((k.to_string(), f.to_string()));
+            }
+            "--baseline" => o.baseline = Some(val()?),
+            "--write-baseline" => o.write_baseline = Some(val()?),
+            "--fail-on" => {
+                o.fail_on_warning = match val()?.as_str() {
+                    "warning" | "warnings" => true,
+                    "error" | "errors" => false,
+                    other => return Err(format!("--fail-on takes error or warning, not {other}")),
+                }
+            }
             "--allow-comments" => o.vopts.allow_comments = true,
             s if s.starts_with('-') => return Err(format!("unknown option {s}")),
             _ => o.files.push(a.to_string()),

@@ -1,0 +1,40 @@
+.links { display: flex; gap: 1.4rem; margin-left: auto; }
+.links a { color: var(--ink); text-decoration: none; font-weight: 500; }
+.links a[aria-current="page"] { color: var(--cobalt); text-decoration: underline; text-underline-offset: 6px; }
+.pro { max-width: 76rem; }
+.offer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2.5rem; align-items: center; padding: 2rem 0 3rem; }
+.pitch h1 { font-size: clamp(2.6rem, 6vw, 4.2rem); line-height: 1; margin: 0 0 1rem; letter-spacing: -0.03em; }
+.lede { font-size: 1.15rem; max-width: 36rem; color: #2f3e44; margin: 0 0 1.6rem; }
+.price-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; }
+.price { margin: 0; color: var(--muted); }
+.amount { font-size: 2.4rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin-right: .3rem; }
+.buy { display: inline-block; padding: .8rem 1.4rem; border-radius: 10px; background: var(--cobalt); color: #fff; font-weight: 600; text-decoration: none; }
+.buy[aria-disabled="true"] { background: var(--porcelain-deep); color: var(--muted); cursor: default; }
+.fine { color: var(--muted); font-size: .92rem; margin: 1rem 0 0; }
+.sample {
+  margin: 0; background: var(--slate); color: var(--code); border-radius: var(--radius-lg); padding: 1.3rem 1.4rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+  box-shadow: 0 1px 0 #ffffff inset;
+}
+.sample .dim { color: #8fa3aa; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 3rem; padding: 2rem 0; border-top: 1px solid #ccd6d0; }
+.grid h2, .compare h2, .faq h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
+.grid p { margin: 0; color: #33434a; }
+.compare { padding: 2rem 0; border-top: 1px solid #ccd6d0; }
+.compare table { border-collapse: collapse; width: 100%; max-width: 48rem; background: #fff; border-radius: var(--radius-sm); overflow: hidden; }
+.compare th, .compare td { text-align: left; padding: .65rem 1rem; border-bottom: 1px solid #e3e9e5; }
+.compare th { background: var(--porcelain-deep); font-weight: 600; }
+.compare td:nth-child(n+2) { width: 9rem; }
+.faq { padding: 2rem 0; border-top: 1px solid #ccd6d0; max-width: 46rem; }
+.faq h3 { font-size: 1.02rem; margin: 1.3rem 0 .3rem; }
+.faq p { margin: 0; color: #33434a; }
+code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .88em; background: #fff; padding: .05rem .3rem; border-radius: 4px; }
+.legal { max-width: 46rem; padding: 1rem 0 3rem; }
+.legal h1 { font-size: 2rem; margin: 1rem 0; }
+.legal p { color: #2f3e44; }
+@media (max-width: 900px) {
+  .offer, .grid { grid-template-columns: minmax(0, 1fr); }
+  .links { margin-left: 0; }
+}
+.sample-fig { margin: 0; }
+.sample-fig figcaption { color: var(--muted); font-size: .88rem; margin-top: .6rem; }

@@ -73,3 +73,22 @@ fn fhirpath_command() {
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Bloggs");
 }
+
+#[test]
+fn pro_features_need_a_licence() {
+    let out = kiln()
+        .env("KILN_CONFIG", std::env::temp_dir().join("kiln-no-licence"))
+        .env_remove("KILN_LICENSE")
+        .args([
+            "validate",
+            "--no-terminology-packages",
+            "--no-tx",
+            "--report",
+            "junit:out.xml",
+            &fixture("patient-ok.json"),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("Kiln Pro"));
+}

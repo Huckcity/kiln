@@ -8,15 +8,17 @@ WebAssembly build and browser app, GitHub Action.
 
 | Judge | Result |
 |---|---|
-| fhir-test-cases validator manifest, R4, offline (898 steps) | 82.7% same verdict, 74.5% same error count, 72.5% same error locations |
-| same, with tx.fhir.org | 84.5% / 74.8% / 72.8% |
-| same, R5 (478 steps) | 75.9% / 65.7% / 59.4% |
-| Firely SDK on its 167 steps | Kiln 85.0% verdict vs Firely 69.5% |
+| fhir-test-cases validator manifest, R4, offline (898 steps) | 83.1% same verdict, 74.7% same error count, 72.7% same error locations |
+| same, with tx.fhir.org | 84.9% / 75.1% / 73.1% |
+| same, R5 (478 steps) | 76.2% / 65.5% / 59.8% |
+| Firely SDK on its 167 steps | Kiln 85.6% verdict vs Firely 69.5% |
 | .NET validator (brianpos) on its 71 steps | Kiln 95.8% verdict vs 91.5% |
 | FHIRPath tests-fhir-r4.xml | 1,060 / 1,110 (95.5%) |
 | FHIRPath tests-fhir-r5.xml | 1,199 / 1,269 (94.5%) |
 | R4 XML examples → JSON vs HL7's JSON | 1,135 / 1,135 identical |
-| All 2,912 R4 examples | 7–8 s on 16 threads; single resource 40–70 ms end to end |
+| HL7 Java validator 7.0.8 on all 2,912 R4 examples, per-file verdict | 93.7% same verdict, 86.5% same error count |
+| Speed, all 2,912 R4 examples | Kiln 4.2 s / 1.3 GB vs Java 435 s / 6.2 GB |
+| Speed, one resource | Kiln 0.02–0.07 s / 37 MB vs Java 8.9 s / 1.4 GB |
 
 Per-suite tables: `docs/results/`.
 
@@ -34,6 +36,16 @@ Per-suite tables: `docs/results/`.
 | extension rules, native contained check, examples mode | 80.4% | 72.3% | 70.2% |
 | SDC questionnaire checks, attachment size | 82.3% | 73.9% | 71.8% |
 | quantity limits, context-resolved target profiles, slicing fixes | 82.7% | 74.5% | 72.5% |
+| extension contexts (CanonicalResource, datatypes), example URLs, CapabilityStatement checks | 83.1% | 74.7% | 72.7% |
+
+## Licensing and revenue
+
+Kiln is AGPL-3.0-or-later (MIT before 30 Nov 2026). Kiln Pro (£149 per developer, one-off) adds
+SARIF/JUnit/HTML reports, baselines, `--fail-on` and a commercial licence. Keys: `KLN1.<payload>.<sig>`,
+Ed25519, public key in `crates/kiln-cli/src/licence.rs`, signing key `KILN_LICENCE_SIGNING_KEY` in the
+secrets store. Licence service: private repo Huckcity/kiln-licence (Cloudflare Worker), proven end to end
+in the ALGD Tests sandbox (payment link plink_1UhStERCupACf0ZE82yxAR2d, £149): pay → claim → install →
+Pro features → refund → revoked. Product page: web/pro/ (buy button closed until live Stripe objects exist).
 
 ## Where the remaining disagreements are
 
@@ -45,7 +57,7 @@ Per-suite tables: `docs/results/`.
 
 ## Next steps
 
-1. Head-to-head run time against the HL7 Java validator on the same machine (needs the jar run locally).
+1. Kiln Pro go-live: live Stripe product/price/payment link, deploy the kiln-licence Worker with Secrets Store bindings, a domain for licence emails.
 2. FHIRPath static type checker (also enables SearchParameter/invariant expression checks in the `sd` suite).
 3. StructureDefinition authoring checks; Measure/MeasureReport rules.
 4. R5-specific rules and an R4B run.

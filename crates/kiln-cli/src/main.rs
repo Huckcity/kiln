@@ -38,6 +38,22 @@ fn cmd_validate(args: &[String]) -> ExitCode {
         eprintln!("error: no files to validate\n\n{HELP}");
         return ExitCode::from(2);
     }
+    // Kiln Pro options need a licence
+    let pro: Vec<&str> = [
+        (!o.reports.is_empty()).then_some("--report"),
+        o.baseline.as_ref().map(|_| "--baseline"),
+        o.write_baseline.as_ref().map(|_| "--write-baseline"),
+        o.fail_on_warning.then_some("--fail-on warning"),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if let Some(first) = pro.first() {
+        if let Err(e) = kiln_cli::licence::require_pro(first) {
+            eprintln!("error: {e}");
+            return ExitCode::from(2);
+        }
+    }
     let t0 = std::time::Instant::now();
     let ctx = match build_context(&o) {
         Ok(c) => c,
@@ -97,11 +113,51 @@ fn cmd_validate(args: &[String]) -> ExitCode {
         });
         slots.into_iter().map(|m| m.into_inner().unwrap()).collect()
     };
-    for r in results {
-        let Some((name, out)) = r else {
-            bad_files += 1;
-            continue;
+    let mut results: Vec<kiln_cli::report::FileResult> = results
+        .into_iter()
+        .filter_map(|r| match r {
+            Some((file, outcome)) => Some(kiln_cli::report::FileResult { file, outcome }),
+            None => {
+                bad_files += 1;
+                None
+            }
+        })
+        .collect();
+    if let Some(b) = &o.write_baseline {
+        if let Err(e) = std::fs::write(b, kiln_cli::report::write_baseline(&results)) {
+            eprintln!("error: {b}: {e}");
+            return ExitCode::from(2);
+        }
+    }
+    if let Some(b) = &o.baseline {
+        match std::fs::read_to_string(b)
+            .map_err(|e| format!("{b}: {e}"))
+            .and_then(|t| kiln_cli::report::read_baseline(&t))
+        {
+            Ok(base) => {
+                let n = kiln_cli::report::apply_baseline(&mut results, &base);
+                eprintln!("baseline: {n} known issue(s) ignored");
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let total_ms = t0.elapsed().as_millis();
+    for (kind, file) in &o.reports {
+        let text = match kind.as_str() {
+            "junit" => kiln_cli::report::junit(&results, total_ms),
+            "sarif" => kiln_cli::report::sarif(&results),
+            _ => kiln_cli::report::html(&results, total_ms),
         };
+        if let Err(e) = std::fs::write(file, text) {
+            eprintln!("error: {file}: {e}");
+            return ExitCode::from(2);
+        }
+    }
+    for r in results {
+        let (name, out) = (r.file, r.outcome);
         errs += out.errors();
         warns += out.warnings();
         infos += out.infos();
@@ -137,7 +193,7 @@ fn cmd_validate(args: &[String]) -> ExitCode {
             );
         }
     }
-    if errs > 0 || bad_files > 0 {
+    if errs > 0 || bad_files > 0 || (o.fail_on_warning && warns > 0) {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS
@@ -296,6 +352,61 @@ fn cmd_packages(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn cmd_licence(args: &[String]) -> ExitCode {
+    use kiln_cli::licence;
+    match args.first().map(|s| s.as_str()) {
+        Some("install") => {
+            let Some(key) = args.get(1) else {
+                eprintln!("usage: kiln licence install <key>");
+                return ExitCode::from(2);
+            };
+            match licence::install(key) {
+                Ok(l) => {
+                    println!(
+                        "Kiln Pro licence {} installed (licensed to {}, issued {}).",
+                        l.id, l.licensed_to, l.issued
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        Some("remove") => {
+            licence::remove();
+            println!("Licence removed.");
+            ExitCode::SUCCESS
+        }
+        _ => {
+            licence::refresh_revoked();
+            status_of(licence::current())
+        }
+    }
+}
+
+fn status_of(current: Option<Result<kiln_cli::licence::Licence, String>>) -> ExitCode {
+    use kiln_cli::licence;
+    match current {
+        Some(Ok(l)) => {
+            println!(
+                "Kiln Pro ({}) licence {}, licensed to {}, issued {}.",
+                l.kind, l.id, l.licensed_to, l.issued
+            );
+            ExitCode::SUCCESS
+        }
+        Some(Err(e)) => {
+            eprintln!("The installed licence isn't valid: {e}");
+            ExitCode::from(1)
+        }
+        None => {
+            println!("No Kiln Pro licence. Kiln's free features need none; Pro adds CI reports, baselines and a commercial licence: {}", licence::BUY_URL);
+            ExitCode::from(1)
+        }
+    }
+}
+
 fn cmd_pack(args: &[String]) -> ExitCode {
     // kiln pack --out file.tgz --name id --version v <id#ver>...
     let mut out = None;
@@ -366,6 +477,7 @@ fn main() -> ExitCode {
         Some("serve") => kiln_cli::server::serve(&args[1..]),
         Some("packages") => cmd_packages(&args[1..]),
         Some("pack") => cmd_pack(&args[1..]),
+        Some("licence") | Some("license") => cmd_licence(&args[1..]),
         Some("version") | Some("--version") | Some("-V") => {
             println!("kiln {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS

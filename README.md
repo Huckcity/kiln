@@ -35,20 +35,33 @@ Every number below comes from a full run of the released binary against corpora 
 
 | Run | Steps | Same verdict | Same error count | Same error locations |
 |---|---|---|---|---|
-| FHIR R4, offline | 898 | **82.7%** | 74.5% | 72.5% |
-| FHIR R4, with tx.fhir.org for SNOMED CT, LOINC etc. | 898 | **84.5%** | 74.8% | 72.8% |
-| FHIR R5, offline | 478 | 75.9% | 65.7% | 59.4% |
+| FHIR R4, offline | 898 | **83.1%** | 74.7% | 72.7% |
+| FHIR R4, with tx.fhir.org for SNOMED CT, LOINC etc. | 898 | **84.9%** | 75.1% | 73.1% |
+| FHIR R5, offline | 478 | 76.2% | 65.5% | 59.8% |
 
 The same suite publishes outcomes from two other validators, so Kiln can be compared with them under the same judge (HL7's expected outcome) on the steps where they took part:
 
 | Steps with an outcome from… | Validator | Same verdict | Same error count | Same error locations |
 |---|---|---|---|---|
-| Firely SDK (167 R4 steps) | **Kiln** (offline) | **85.0%** | **76.0%** | **74.3%** |
+| Firely SDK (167 R4 steps) | **Kiln** (offline) | **85.6%** | **76.6%** | **74.9%** |
 | | Firely SDK (current) | 69.5% | 56.3% | 50.3%* |
 | Brian Postlethwaite's .NET validator (71 R4 steps, mostly Questionnaires) | **Kiln** (offline) | **95.8%** | **91.5%** | **88.7%** |
 | | .NET validator | 91.5% | 81.7% | 33.8%* |
 
 \* These validators write paths in their own formats, so the location column understates them. Verdict and count are directly comparable.
+
+### Against the reference validator itself
+
+HL7's validator (7.0.8, Java 25) and Kiln both validated all 2,912 official R4 example resources on the same machine (Ryzen 7 5800X, 16 threads, warm package caches, no terminology server):
+
+| | Kiln | HL7 Java validator |
+|---|---|---|
+| All 2,912 examples | **4.2 s**, 1.3 GB peak | 435 s, 6.2 GB peak |
+| One resource, start to finish | **0.02–0.07 s**, 37 MB | 8.9 s, 1.4 GB |
+| Same valid/invalid verdict as the reference, per file | **93.7%** | (reference) |
+| Same error count as the reference, per file | 86.5% | (reference) |
+
+Most remaining disagreement comes from configuration rather than rules: run without a terminology server, the Java validator reports codes from systems it can't load (currencies, some HL7 code systems) as errors, where Kiln reports that it can't check them. In a handful of files Kiln is stricter: it rejects invalid UCUM codes in the spec's own examples (`drop`, `mEq`, `ea`, `mcg`), which the reference doesn't check offline.
 
 ### FHIRPath
 
@@ -71,8 +84,8 @@ On an AMD Ryzen 7 5800X (16 threads), with the R4 core, terminology, extensions 
 
 | Task | Time | Peak memory |
 |---|---|---|
-| Validate one resource, start to finish | 40–70 ms | 37 MB |
-| Validate all 2,912 official R4 examples (200 MB) | 7–8 s | 1.2 GB |
+| Validate one resource, start to finish | 20–70 ms | 37 MB |
+| Validate all 2,912 official R4 examples (200 MB) | 4.2 s | 1.3 GB |
 
 Package loading is lazy: definitions are indexed from each package's `.index.json` and parsed on first use, so startup doesn't grow with the size of the IGs you load.
 
@@ -159,7 +172,6 @@ println!("{}", outcome.to_json().to_string_pretty());          // an OperationOu
 
 Kiln aims for parity with HL7's reference validator. Where it disagrees today:
 
-- **Speed against the reference hasn't been measured head to head.** The comparisons above use the Java validator's recorded outcomes. Its own run time on the same machine hasn't been benchmarked yet.
 - **Offline terminology.** Without a terminology server, codes from SNOMED CT, LOINC and other external systems are only checked for membership where a value set enumerates them. Displays and code validity need `--tx`.
 - **Reference quirks aren't reproduced.** The Java validator reports every relative-`fullUrl` error in a Bundle at `Bundle.entry[0]`; Kiln reports each at its own entry, which costs location agreement in the bundle suite.
 - **Not implemented:** digital signature verification, logical models such as C-CDA, the validator's matchetype test mode, FHIRPath's strict-mode static type checks (about 25 FHIRPath tests), decimals beyond 28 significant digits in FHIRPath, StructureDefinition-specific authoring rules (the `sd` suite) and some Measure and MeasureReport rules.
@@ -178,6 +190,21 @@ cargo run --release -p kiln-fhir --example fhirpath_tests -- ~/.fhir/packages/hl
 
 The test cases and packages are downloaded, not committed. The repository's own tests (`cargo test`) use fixtures written for Kiln and need only the R4 core package.
 
+## Kiln Pro
+
+Everything above is free. [Kiln Pro](https://huckcity.github.io/kiln/pro/) (£149 per developer, paid once) adds what teams need when Kiln runs in their pipelines and ships inside their products:
+
+- `--report sarif:<file>` for GitHub code scanning, `--report junit:<file>` for GitLab, Jenkins and Azure DevOps, `--report html:<file>` for a report you can attach to a build
+- `--write-baseline` and `--baseline`, so a build fails only on issues that weren't there before; `--fail-on warning`
+- a commercial licence to use Kiln in proprietary products and services without the AGPL's obligations
+
+```sh
+kiln licence install <key>     # or set KILN_LICENSE in CI
+kiln validate fhir/ --baseline kiln-baseline.json --report sarif:kiln.sarif
+```
+
+Keys are Ed25519-signed and checked offline; nothing phones home.
+
 ## Licence and credits
 
-Kiln is MIT licensed. It includes a table derived from the UCUM specification: *this product includes all or a portion of the UCUM table, UCUM codes, and UCUM definitions or is derived from it, subject to a license from Regenstrief Institute, Inc. and The UCUM Organization* ([terms](https://ucum.org/trac/wiki/TermsOfUse)). The canonical-to-package table comes from the [FHIR IG registry](https://github.com/FHIR/ig-registry). FHIR® is the registered trademark of Health Level Seven International; Kiln is not affiliated with or endorsed by HL7.
+Kiln is licensed under the GNU Affero General Public License v3.0 or later. A commercial licence is available as part of [Kiln Pro](https://huckcity.github.io/kiln/pro/). Commits before the switch to the AGPL (30 November 2026) were published under the MIT licence. It includes a table derived from the UCUM specification: *this product includes all or a portion of the UCUM table, UCUM codes, and UCUM definitions or is derived from it, subject to a license from Regenstrief Institute, Inc. and The UCUM Organization* ([terms](https://ucum.org/trac/wiki/TermsOfUse)). The canonical-to-package table comes from the [FHIR IG registry](https://github.com/FHIR/ig-registry). FHIR® is the registered trademark of Health Level Seven International; Kiln is not affiliated with or endorsed by HL7.
