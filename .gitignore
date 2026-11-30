@@ -10,3 +10,5 @@
 /bench/tx-cache
 /web/data
 .playwright-mcp
+/bench/out*
+/bench/final
