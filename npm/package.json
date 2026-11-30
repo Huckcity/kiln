@@ -1,6 +1,6 @@
 {
   "name": "kiln-fhir",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Fast FHIR R4 validator and FHIRPath engine for Node.js and the browser (WebAssembly build of Kiln)",
   "type": "module",
   "main": "./index.js",

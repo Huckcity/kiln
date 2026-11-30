@@ -4,18 +4,19 @@ Kiln is a standalone FHIR validator in Rust: parser (JSON/XML), FHIRPath engine,
 generator, validator, terminology (local + FHIR terminology server), CLI, `$validate` server,
 WebAssembly build and browser app, GitHub Action.
 
-## Distribution (v0.1.3)
+## Distribution
 
 - Release binaries for 5 platforms (`release.yml` on `v*` tags).
 - Container: `ghcr.io/huckcity/kiln` (amd64 + arm64, public, distroless, `serve` on 8080, `/packages` volume),
   built by the `image` job from the release's musl binaries (`docker/Dockerfile`).
 - crates.io: `kiln-fhir` (library) and `kiln-fhir-cli` (binary `kiln`; `kiln-cli` is taken). The `crates`
   job publishes by crates.io trusted publishing (OIDC, `rust-lang/crates-io-auth-action`) when the repo
-  variable `PUBLISH_CRATES` is `true`. The first version has to be published by hand (crates.io rule).
+  variable `PUBLISH_CRATES` is `true` (set). 0.1.3 was published by hand on 30 Nov 2026; trusted publishers
+  (Huckcity/kiln, release.yml) are configured on both crates.
 - npm: `kiln-fhir` (WebAssembly build + R4 core/terminology bundles, `createValidator()`, `npx kiln-fhir`),
   source in `npm/`. The `npm` job publishes by npm trusted
-  publishing (OIDC, `--provenance`) when the repo variable `PUBLISH_NPM` is `true`; trust is configured with
-  `npm trust github kiln-fhir --file release.yml --repo Huckcity/kiln --allow-publish` after the first manual publish.
+  publishing (OIDC, `--provenance`) when the repo variable `PUBLISH_NPM` is `true` (set). 0.1.3 was
+  published by hand on 30 Nov 2026 and the trusted publisher (Huckcity/kiln, release.yml) is configured.
 - GitHub Action: `Huckcity/kiln-action@v1` (separate repo, as the Marketplace requires; keep its
   action.yml identical to this repo's). Listing on the Marketplace needs the owner to tick "Publish this
   Action to the GitHub Marketplace" on its release and accept the Marketplace agreement.

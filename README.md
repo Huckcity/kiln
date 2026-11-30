@@ -91,10 +91,10 @@ Package loading is lazy: definitions are indexed from each package's `.index.jso
 
 ## Install
 
-Download a [release archive](https://github.com/Huckcity/kiln/releases) (Linux x86-64 and arm64, macOS Apple silicon and Intel, Windows), unpack it and put `kiln` on your `PATH`. Or build from source with Rust 1.87 or later:
+Download a [release archive](https://github.com/Huckcity/kiln/releases) (Linux x86-64 and arm64, macOS Apple silicon and Intel, Windows), unpack it and put `kiln` on your `PATH`. Or install from crates.io with Rust 1.87 or later:
 
 ```sh
-cargo install --git https://github.com/Huckcity/kiln kiln-fhir-cli
+cargo install kiln-fhir-cli
 ```
 
 As a container (Linux amd64 and arm64), serving `$validate` on port 8080 with a volume for the package cache:
@@ -104,7 +104,7 @@ docker run -p 8080:8080 -v fhir-packages:/packages ghcr.io/huckcity/kiln:latest
 docker run --rm -v "$PWD:/work" ghcr.io/huckcity/kiln validate /work/patient.json
 ```
 
-For JavaScript there is a WebAssembly build with R4 core and terminology bundled, for Node.js 18+ and the browser: see [`npm/`](npm/README.md) (`createValidator()`, `validate()`, `fhirpath()`, `convert()`).
+For JavaScript there is a WebAssembly build with R4 core and terminology bundled, for Node.js 18+ and the browser: `npm install kiln-fhir` (see [`npm/`](npm/README.md)) (`createValidator()`, `validate()`, `fhirpath()`, `convert()`).
 
 Kiln uses the standard FHIR package cache (`~/.fhir/packages`) shared with other FHIR tools. Missing packages are downloaded from packages.fhir.org on first use.
 
