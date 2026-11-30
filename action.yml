@@ -1,0 +1,74 @@
+name: Kiln FHIR validator
+description: Validate FHIR resources (JSON or XML) against the specification, implementation guides and profiles.
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  files:
+    description: Files or folders to validate (space separated)
+    required: true
+  ig:
+    description: Implementation guide packages to load, space separated (e.g. "hl7.fhir.us.core#7.0.0")
+    required: false
+    default: ""
+  profile:
+    description: Profile URLs every resource must conform to, space separated
+    required: false
+    default: ""
+  fhir-version:
+    description: FHIR version (4.0, 4.3 or 5.0)
+    required: false
+    default: "4.0"
+  args:
+    description: Extra arguments for `kiln validate`
+    required: false
+    default: ""
+  version:
+    description: Kiln release to use (tag), or "latest"
+    required: false
+    default: latest
+runs:
+  using: composite
+  steps:
+    - name: Install kiln
+      shell: bash
+      env:
+        KILN_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        case "${RUNNER_OS}-${RUNNER_ARCH}" in
+          Linux-X64) target=x86_64-unknown-linux-musl; ext=tar.gz ;;
+          Linux-ARM64) target=aarch64-unknown-linux-musl; ext=tar.gz ;;
+          macOS-ARM64) target=aarch64-apple-darwin; ext=tar.gz ;;
+          macOS-X64) target=x86_64-apple-darwin; ext=tar.gz ;;
+          Windows-X64) target=x86_64-pc-windows-msvc; ext=zip ;;
+          *) echo "unsupported runner ${RUNNER_OS}-${RUNNER_ARCH}"; exit 1 ;;
+        esac
+        if [ "$KILN_VERSION" = "latest" ]; then
+          KILN_VERSION=$(gh release view --repo Huckcity/kiln --json tagName -q .tagName)
+        fi
+        dir="$RUNNER_TEMP/kiln"
+        mkdir -p "$dir"
+        gh release download "$KILN_VERSION" --repo Huckcity/kiln --pattern "kiln-${KILN_VERSION}-${target}.${ext}" --dir "$dir"
+        cd "$dir"
+        if [ "$ext" = "zip" ]; then unzip -q ./*.zip; else tar xzf ./*.tar.gz; fi
+        echo "$dir/kiln-${KILN_VERSION}-${target}" >> "$GITHUB_PATH"
+    - name: Validate
+      shell: bash
+      env:
+        IGS: ${{ inputs.ig }}
+        PROFILES: ${{ inputs.profile }}
+        FILES: ${{ inputs.files }}
+        FV: ${{ inputs.fhir-version }}
+        EXTRA: ${{ inputs.args }}
+      run: |
+        set -euo pipefail
+        cmd=(kiln validate --fhir "$FV")
+        for ig in $IGS; do cmd+=(--ig "$ig"); done
+        for p in $PROFILES; do cmd+=(--profile "$p"); done
+        # shellcheck disable=SC2206
+        extra=($EXTRA)
+        # shellcheck disable=SC2206
+        files=($FILES)
+        "${cmd[@]}" "${extra[@]}" "${files[@]}"

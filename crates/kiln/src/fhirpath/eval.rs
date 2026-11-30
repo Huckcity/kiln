@@ -457,6 +457,14 @@ fn eval(expr: &Expr, input: &Collection, env: &Env, f: &mut Frame) -> R<Collecti
     }
 }
 
+/// Evaluate with variables defined inside the expression kept local to it.
+fn eval_scoped(expr: &Expr, input: &Collection, env: &Env, f: &mut Frame) -> R<Collection> {
+    let mark = f.defs.len();
+    let r = eval(expr, input, env, f);
+    f.defs.truncate(mark);
+    r
+}
+
 fn var(name: &str, env: &Env, f: &Frame) -> R<Collection> {
     for (n, v) in f.defs.iter().rev() {
         if n == name {
@@ -493,11 +501,11 @@ fn binary(
     // short-circuit boolean operators
     match op {
         BinOp::And => {
-            let a = to_bool(&eval(l, input, env, f)?)?;
+            let a = to_bool(&eval_scoped(l, input, env, f)?)?;
             if a == Some(false) {
                 return Ok(bool_c(false));
             }
-            let b = to_bool(&eval(r, input, env, f)?)?;
+            let b = to_bool(&eval_scoped(r, input, env, f)?)?;
             return Ok(match (a, b) {
                 (_, Some(false)) => bool_c(false),
                 (Some(true), Some(true)) => bool_c(true),
@@ -505,11 +513,11 @@ fn binary(
             });
         }
         BinOp::Or => {
-            let a = to_bool(&eval(l, input, env, f)?)?;
+            let a = to_bool(&eval_scoped(l, input, env, f)?)?;
             if a == Some(true) {
                 return Ok(bool_c(true));
             }
-            let b = to_bool(&eval(r, input, env, f)?)?;
+            let b = to_bool(&eval_scoped(r, input, env, f)?)?;
             return Ok(match (a, b) {
                 (_, Some(true)) => bool_c(true),
                 (Some(false), Some(false)) => bool_c(false),
@@ -517,11 +525,11 @@ fn binary(
             });
         }
         BinOp::Implies => {
-            let a = to_bool(&eval(l, input, env, f)?)?;
+            let a = to_bool(&eval_scoped(l, input, env, f)?)?;
             if a == Some(false) {
                 return Ok(bool_c(true));
             }
-            let b = to_bool(&eval(r, input, env, f)?)?;
+            let b = to_bool(&eval_scoped(r, input, env, f)?)?;
             return Ok(match (a, b) {
                 (_, Some(true)) => bool_c(true),
                 (Some(true), Some(false)) => bool_c(false),
@@ -529,8 +537,8 @@ fn binary(
             });
         }
         BinOp::Xor => {
-            let a = to_bool(&eval(l, input, env, f)?)?;
-            let b = to_bool(&eval(r, input, env, f)?)?;
+            let a = to_bool(&eval_scoped(l, input, env, f)?)?;
+            let b = to_bool(&eval_scoped(r, input, env, f)?)?;
             return Ok(match (a, b) {
                 (Some(x), Some(y)) => bool_c(x != y),
                 _ => vec![],
@@ -538,8 +546,8 @@ fn binary(
         }
         _ => {}
     }
-    let a = eval(l, input, env, f)?;
-    let b = eval(r, input, env, f)?;
+    let a = eval_scoped(l, input, env, f)?;
+    let b = eval_scoped(r, input, env, f)?;
     match op {
         BinOp::Union => {
             let mut c = a;
@@ -1002,7 +1010,7 @@ where
     for (i, v) in b.iter().enumerate() {
         f.this = Some(v.clone());
         f.index = Some(i);
-        let r = eval(arg, &vec![v.clone()], env, f);
+        let r = eval_scoped(arg, &vec![v.clone()], env, f);
         let r = match r {
             Ok(r) => r,
             Err(e) => {
@@ -1479,7 +1487,7 @@ fn func(
         }
         "subsetOf" | "supersetOf" => {
             check_args(name, args, 1, 1)?;
-            let other = eval(&args[0], ctx_in, env, f)?;
+            let other = eval_scoped(&args[0], ctx_in, env, f)?;
             let (sub, sup) = if name == "subsetOf" {
                 (b, &other)
             } else {
@@ -1617,7 +1625,7 @@ fn func(
         }
         "intersect" => {
             check_args(name, args, 1, 1)?;
-            let other = eval(&args[0], ctx_in, env, f)?;
+            let other = eval_scoped(&args[0], ctx_in, env, f)?;
             Ok(dedupe(
                 b.iter()
                     .filter(|x| other.iter().any(|y| same_or_equal(x, y)))
@@ -1627,7 +1635,7 @@ fn func(
         }
         "exclude" => {
             check_args(name, args, 1, 1)?;
-            let other = eval(&args[0], ctx_in, env, f)?;
+            let other = eval_scoped(&args[0], ctx_in, env, f)?;
             Ok(b.iter()
                 .filter(|x| !other.iter().any(|y| same_or_equal(x, y)))
                 .cloned()
@@ -1636,13 +1644,13 @@ fn func(
         "union" => {
             check_args(name, args, 1, 1)?;
             let mut c = b.clone();
-            c.extend(eval(&args[0], ctx_in, env, f)?);
+            c.extend(eval_scoped(&args[0], ctx_in, env, f)?);
             Ok(dedupe(c))
         }
         "combine" => {
             check_args(name, args, 1, 1)?;
             let mut c = b.clone();
-            c.extend(eval(&args[0], ctx_in, env, f)?);
+            c.extend(eval_scoped(&args[0], ctx_in, env, f)?);
             Ok(c)
         }
         // ---------------------------------------------------- conversion
@@ -1660,7 +1668,7 @@ fn func(
             } else {
                 ctx_in.clone()
             };
-            let c = eval(&args[0], &cin, env, f)?;
+            let c = eval_scoped(&args[0], &cin, env, f)?;
             let cond = match c.len() {
                 0 => None,
                 1 => match c[0].to_system() {
@@ -1676,9 +1684,9 @@ fn func(
                 }
             };
             let r = if cond == Some(true) {
-                eval(&args[1], &cin, env, f)
+                eval_scoped(&args[1], &cin, env, f)
             } else if args.len() == 3 {
-                eval(&args[2], &cin, env, f)
+                eval_scoped(&args[2], &cin, env, f)
             } else {
                 Ok(vec![])
             };
@@ -1995,7 +2003,7 @@ fn func(
             let Some(v) = single(b, name)? else {
                 return Ok(vec![]);
             };
-            let a = eval(&args[0], ctx_in, env, f)?;
+            let a = eval_scoped(&args[0], ctx_in, env, f)?;
             let Some(y) = single(&a, name)? else {
                 return Ok(vec![]);
             };
@@ -2121,7 +2129,7 @@ fn func(
         "aggregate" => {
             check_args(name, args, 1, 2)?;
             let mut total = if args.len() == 2 {
-                eval(&args[1], ctx_in, env, f)?
+                eval_scoped(&args[1], ctx_in, env, f)?
             } else {
                 vec![]
             };
@@ -2130,7 +2138,7 @@ fn func(
                 f.this = Some(v.clone());
                 f.index = Some(i);
                 f.total = Some(total.clone());
-                match eval(&args[0], &vec![v.clone()], env, f) {
+                match eval_scoped(&args[0], &vec![v.clone()], env, f) {
                     Ok(r) => total = r,
                     Err(e) => {
                         f.this = saved.0;
@@ -2156,7 +2164,7 @@ fn func(
                         e => (e, false),
                     };
                     let saved = f.this.replace(v.clone());
-                    let r = eval(e, &vec![v.clone()], env, f);
+                    let r = eval_scoped(e, &vec![v.clone()], env, f);
                     f.this = saved;
                     let r = r?;
                     keys.push((r.into_iter().next().and_then(|x| x.to_system()), desc));
@@ -2203,7 +2211,7 @@ fn func(
                 return err(format!("Variable %{vn} is already defined"));
             }
             let val = if args.len() == 2 {
-                eval(&args[1], b, env, f)?
+                eval_scoped(&args[1], b, env, f)?
             } else {
                 b.clone()
             };
@@ -2268,7 +2276,7 @@ fn func(
             let Some(v) = single(b, name)? else {
                 return Ok(vec![]);
             };
-            let o = eval(&args[0], ctx_in, env, f)?;
+            let o = eval_scoped(&args[0], ctx_in, env, f)?;
             let Some(w) = single(&o, name)? else {
                 return Ok(vec![]);
             };
@@ -2430,7 +2438,7 @@ fn func(
             let Some(v) = single(b, name)? else {
                 return Ok(vec![]);
             };
-            let o = eval(&args[0], ctx_in, env, f)?;
+            let o = eval_scoped(&args[0], ctx_in, env, f)?;
             let Some(w) = single(&o, name)? else {
                 return Ok(vec![]);
             };
