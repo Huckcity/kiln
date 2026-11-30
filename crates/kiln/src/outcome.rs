@@ -53,21 +53,44 @@ impl Issue {
         if let Some(src) = &self.source {
             props.push((
                 "extension",
-                arr(vec![obj(vec![("url", s("http://hl7.org/fhir/StructureDefinition/operationoutcome-issue-source")), ("valueString", s(src))])]),
+                arr(vec![obj(vec![
+                    (
+                        "url",
+                        s("http://hl7.org/fhir/StructureDefinition/operationoutcome-issue-source"),
+                    ),
+                    ("valueString", s(src)),
+                ])]),
             ));
         }
         props.push(("severity", s(self.severity.as_str())));
         props.push(("code", s(self.code)));
         props.push(("details", obj(vec![("text", s(&self.message))])));
-        props.push(("diagnostics", s(&format!("[{},{}] {}", self.line, self.col, self.rule))));
+        props.push((
+            "diagnostics",
+            s(&format!("[{},{}] {}", self.line, self.col, self.rule)),
+        ));
         if !self.path.is_empty() {
             props.push(("expression", arr(vec![s(&self.path)])));
         }
         obj(props)
     }
     pub fn display(&self) -> String {
-        let loc = if self.line > 0 { format!("{}:{} ", self.line, self.col) } else { String::new() };
-        format!("{}{:<11} {} — {}", loc, self.severity.as_str().to_uppercase(), if self.path.is_empty() { "(document)" } else { &self.path }, self.message)
+        let loc = if self.line > 0 {
+            format!("{}:{} ", self.line, self.col)
+        } else {
+            String::new()
+        };
+        format!(
+            "{}{:<11} {} — {}",
+            loc,
+            self.severity.as_str().to_uppercase(),
+            if self.path.is_empty() {
+                "(document)"
+            } else {
+                &self.path
+            },
+            self.message
+        )
     }
 }
 
@@ -81,10 +104,16 @@ impl Outcome {
         self.issues.iter().filter(|i| i.severity.is_error()).count()
     }
     pub fn warnings(&self) -> usize {
-        self.issues.iter().filter(|i| i.severity == Severity::Warning).count()
+        self.issues
+            .iter()
+            .filter(|i| i.severity == Severity::Warning)
+            .count()
     }
     pub fn infos(&self) -> usize {
-        self.issues.iter().filter(|i| i.severity == Severity::Information).count()
+        self.issues
+            .iter()
+            .filter(|i| i.severity == Severity::Information)
+            .count()
     }
     pub fn is_valid(&self) -> bool {
         self.errors() == 0
@@ -92,8 +121,15 @@ impl Outcome {
     pub fn to_json(&self) -> Json {
         let mut issues: Vec<Json> = self.issues.iter().map(|i| i.to_json()).collect();
         if issues.is_empty() {
-            issues.push(obj(vec![("severity", s("information")), ("code", s("informational")), ("details", obj(vec![("text", s("All OK"))]))]));
+            issues.push(obj(vec![
+                ("severity", s("information")),
+                ("code", s("informational")),
+                ("details", obj(vec![("text", s("All OK"))])),
+            ]));
         }
-        obj(vec![("resourceType", s("OperationOutcome")), ("issue", Json::new(JsonKind::Array(issues)))])
+        obj(vec![
+            ("resourceType", s("OperationOutcome")),
+            ("issue", Json::new(JsonKind::Array(issues))),
+        ])
     }
 }

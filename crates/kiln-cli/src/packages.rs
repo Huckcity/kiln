@@ -14,15 +14,29 @@ pub struct PackageCache {
 
 impl PackageCache {
     pub fn new() -> PackageCache {
-        let dir = std::env::var("KILN_PACKAGE_CACHE").map(PathBuf::from).unwrap_or_else(|_| {
-            let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_else(|_| ".".into());
-            Path::new(&home).join(".fhir").join("packages")
-        });
-        PackageCache { dir, offline: std::env::var("KILN_OFFLINE").is_ok(), verbose: false, update: std::env::var("KILN_UPDATE").is_ok() }
+        let dir = std::env::var("KILN_PACKAGE_CACHE")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| {
+                let home = std::env::var("HOME")
+                    .or_else(|_| std::env::var("USERPROFILE"))
+                    .unwrap_or_else(|_| ".".into());
+                Path::new(&home).join(".fhir").join("packages")
+            });
+        PackageCache {
+            dir,
+            offline: std::env::var("KILN_OFFLINE").is_ok(),
+            verbose: false,
+            update: std::env::var("KILN_UPDATE").is_ok(),
+        }
     }
 
     pub fn with_dir(dir: PathBuf) -> PackageCache {
-        PackageCache { dir, offline: false, verbose: false, update: false }
+        PackageCache {
+            dir,
+            offline: false,
+            verbose: false,
+            update: false,
+        }
     }
 
     fn folder(&self, id: &str, version: &str) -> PathBuf {
@@ -38,18 +52,32 @@ impl PackageCache {
         }
         // look locally first
         let mut local: Vec<String> = std::fs::read_dir(&self.dir)
-            .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_string()).filter_map(|n| n.strip_prefix(&format!("{id}#")).map(String::from)).collect())
+            .map(|rd| {
+                rd.filter_map(|e| e.ok())
+                    .map(|e| e.file_name().to_string_lossy().to_string())
+                    .filter_map(|n| n.strip_prefix(&format!("{id}#")).map(String::from))
+                    .collect()
+            })
             .unwrap_or_default();
         if let Some(v) = version.filter(|v| v.ends_with(".x")) {
             let prefix = v.trim_end_matches('x');
             local.retain(|l| l.starts_with(prefix));
         }
-        local.retain(|l| self.folder(id, l).join("package").join("package.json").exists());
+        local.retain(|l| {
+            self.folder(id, l)
+                .join("package")
+                .join("package.json")
+                .exists()
+        });
         local.sort_by(|a, b| kiln::context::compare_versions(Some(a), Some(b)));
         // prefer released versions over pre-releases
         let released: Vec<&String> = local.iter().filter(|l| !l.contains('-')).collect();
         if !self.update || self.offline {
-            if let Some(v) = released.last().map(|s| s.to_string()).or_else(|| local.last().cloned()) {
+            if let Some(v) = released
+                .last()
+                .map(|s| s.to_string())
+                .or_else(|| local.last().cloned())
+            {
                 return Ok(v);
             }
         }
@@ -61,11 +89,25 @@ impl PackageCache {
         let j = kiln::json::parse(&String::from_utf8_lossy(&body)).map_err(|e| e.to_string())?;
         if let Some(v) = version.filter(|v| v.ends_with(".x")) {
             let prefix = v.trim_end_matches('x');
-            let mut vs: Vec<String> = j.get("versions").and_then(|x| x.as_object()).map(|o| o.iter().map(|(k, _, _)| k.clone()).filter(|k| k.starts_with(prefix)).collect()).unwrap_or_default();
+            let mut vs: Vec<String> = j
+                .get("versions")
+                .and_then(|x| x.as_object())
+                .map(|o| {
+                    o.iter()
+                        .map(|(k, _, _)| k.clone())
+                        .filter(|k| k.starts_with(prefix))
+                        .collect()
+                })
+                .unwrap_or_default();
             vs.sort_by(|a, b| kiln::context::compare_versions(Some(a), Some(b)));
-            return vs.pop().ok_or_else(|| format!("no version of {id} matches {v}"));
+            return vs
+                .pop()
+                .ok_or_else(|| format!("no version of {id} matches {v}"));
         }
-        j.get("dist-tags").and_then(|d| d.str_at("latest")).map(String::from).ok_or_else(|| format!("no latest version for {id}"))
+        j.get("dist-tags")
+            .and_then(|d| d.str_at("latest"))
+            .map(String::from)
+            .ok_or_else(|| format!("no latest version for {id}"))
     }
 
     /// Ensure a package is in the cache; returns its folder.
@@ -75,12 +117,18 @@ impl PackageCache {
             return Ok(f);
         }
         if self.offline {
-            return Err(format!("package {id}#{version} is not in the cache {} (offline)", self.dir.display()));
+            return Err(format!(
+                "package {id}#{version} is not in the cache {} (offline)",
+                self.dir.display()
+            ));
         }
         if self.verbose {
             eprintln!("downloading {id}#{version}");
         }
-        let urls = [format!("https://packages.fhir.org/{id}/{version}"), format!("https://packages2.fhir.org/packages/{id}/{version}")];
+        let urls = [
+            format!("https://packages.fhir.org/{id}/{version}"),
+            format!("https://packages2.fhir.org/packages/{id}/{version}"),
+        ];
         let mut last = String::new();
         for u in &urls {
             match http_get(u) {
@@ -107,19 +155,35 @@ impl PackageCache {
         let folder = self.fetch(&id, &version)?;
         let r = ctx.load_package_dir(&folder)?;
         // dependencies
-        let pj = std::fs::read_to_string(folder.join("package").join("package.json")).map_err(|e| e.to_string())?;
+        let pj = std::fs::read_to_string(folder.join("package").join("package.json"))
+            .map_err(|e| e.to_string())?;
         let pj = kiln::json::parse(&pj).map_err(|e| e.to_string())?;
         if let Some(deps) = pj.get("dependencies").and_then(|d| d.as_object()) {
             for (dep, _, dv) in deps {
-                if dep.starts_with("hl7.fhir.r") && dep.ends_with(".core") || dep.starts_with("hl7.fhir.core") {
+                if dep.starts_with("hl7.fhir.r") && dep.ends_with(".core")
+                    || dep.starts_with("hl7.fhir.core")
+                {
                     continue;
                 }
-                if dep.contains(".r5") && ctx.fhir_version.starts_with('4') || dep.ends_with(".r4b") && ctx.fhir_version.starts_with("4.0") {
+                if dep.contains(".r5") && ctx.fhir_version.starts_with('4')
+                    || dep.ends_with(".r4b") && ctx.fhir_version.starts_with("4.0")
+                {
                     continue;
                 }
                 // shared infrastructure packages: one version only (the first loaded wins)
-                let family = dep.trim_end_matches(".r4").trim_end_matches(".r4b").trim_end_matches(".r5");
-                if matches!(family, "hl7.terminology" | "hl7.fhir.uv.extensions" | "hl7.fhir.uv.tools") && ctx.all_packages().iter().any(|(n, _)| n.trim_end_matches(".r4").trim_end_matches(".r4b").trim_end_matches(".r5") == family) {
+                let family = dep
+                    .trim_end_matches(".r4")
+                    .trim_end_matches(".r4b")
+                    .trim_end_matches(".r5");
+                if matches!(
+                    family,
+                    "hl7.terminology" | "hl7.fhir.uv.extensions" | "hl7.fhir.uv.tools"
+                ) && ctx.all_packages().iter().any(|(n, _)| {
+                    n.trim_end_matches(".r4")
+                        .trim_end_matches(".r4b")
+                        .trim_end_matches(".r5")
+                        == family
+                }) {
                     continue;
                 }
                 let spec = format!("{dep}#{}", dv.as_str().unwrap_or("latest"));
@@ -151,8 +215,15 @@ impl Default for PackageCache {
 }
 
 fn http_get(url: &str) -> Result<Vec<u8>, String> {
-    let mut resp = ureq::get(url).header("Accept", "application/json, application/tar+gzip, */*").call().map_err(|e| e.to_string())?;
-    resp.body_mut().with_config().limit(500 * 1024 * 1024).read_to_vec().map_err(|e| e.to_string())
+    let mut resp = ureq::get(url)
+        .header("Accept", "application/json, application/tar+gzip, */*")
+        .call()
+        .map_err(|e| e.to_string())?;
+    resp.body_mut()
+        .with_config()
+        .limit(500 * 1024 * 1024)
+        .read_to_vec()
+        .map_err(|e| e.to_string())
 }
 
 fn unpack(bytes: &[u8], dest: &Path) -> Result<(), String> {

@@ -1,0 +1,1 @@
+{"resourceType":"Observation","id":"o2","status":"final","code":{"text":"Heart rate"},"valueQuantity":{"value":72,"system":"http://unitsofmeasure.org","code":"beats/min"}}

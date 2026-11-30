@@ -58,7 +58,13 @@ pub struct Env<'a> {
 
 impl<'a> Env<'a> {
     pub fn new(ctx: Option<&'a Context>, hooks: &'a dyn Hooks) -> Env<'a> {
-        Env { ctx, vars: HashMap::new(), hooks, now: now_dt(), trace: RefCell::new(Vec::new()) }
+        Env {
+            ctx,
+            vars: HashMap::new(),
+            hooks,
+            now: now_dt(),
+            trace: RefCell::new(Vec::new()),
+        }
     }
     pub fn set_var(&mut self, name: &str, v: Collection) {
         self.vars.insert(name.to_string(), v);
@@ -83,7 +89,10 @@ fn now_secs() -> f64 {
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs_f64())
+            .unwrap_or(0.0)
     }
 }
 
@@ -129,7 +138,14 @@ struct Frame {
 }
 
 pub fn evaluate(expr: &Expr, input: &Collection, env: &Env) -> R<Collection> {
-    let frame = Frame { this: if input.len() == 1 { Some(input[0].clone()) } else { None }, ..Default::default() };
+    let frame = Frame {
+        this: if input.len() == 1 {
+            Some(input[0].clone())
+        } else {
+            None
+        },
+        ..Default::default()
+    };
     let mut f = frame;
     eval(expr, input, env, &mut f)
 }
@@ -169,9 +185,15 @@ fn literal(l: &Literal) -> Collection {
         Literal::Int(i) => vec![Value::Int(*i)],
         Literal::Long(i) => vec![Value::Long(*i)],
         Literal::Dec(d) => vec![Value::Dec(*d)],
-        Literal::Date(s) => DT::parse_date(s).map(|d| vec![Value::Date(d)]).unwrap_or_default(),
-        Literal::DateTime(s) => DT::parse_datetime(s).map(|d| vec![Value::DateTime(d)]).unwrap_or_default(),
-        Literal::Time(s) => DT::parse_time(s).map(|d| vec![Value::Time(d)]).unwrap_or_default(),
+        Literal::Date(s) => DT::parse_date(s)
+            .map(|d| vec![Value::Date(d)])
+            .unwrap_or_default(),
+        Literal::DateTime(s) => DT::parse_datetime(s)
+            .map(|d| vec![Value::DateTime(d)])
+            .unwrap_or_default(),
+        Literal::Time(s) => DT::parse_time(s)
+            .map(|d| vec![Value::Time(d)])
+            .unwrap_or_default(),
         Literal::Quantity(d, u) => vec![Value::Quantity(*d, u.clone())],
     }
 }
@@ -180,7 +202,10 @@ fn children_named(v: &Value, name: &str, out: &mut Collection) {
     if let Value::Node(n) = v {
         for &c in &n.node().children {
             if n.tree.node(c).name == name {
-                out.push(Value::Node(NodeRef { tree: n.tree.clone(), id: c }));
+                out.push(Value::Node(NodeRef {
+                    tree: n.tree.clone(),
+                    id: c,
+                }));
             }
         }
     } else if let Value::Obj(o) = v {
@@ -210,14 +235,18 @@ pub fn is_type(v: &Value, ts: &TypeSpec, env: &Env) -> bool {
                 let mut cur = tc.clone();
                 for _ in 0..10 {
                     let Some(sd) = ctx.type_def(&cur) else { break };
-                    let Some(base) = sd.base_definition.clone() else { break };
+                    let Some(base) = sd.base_definition.clone() else {
+                        break;
+                    };
                     let bname = base.rsplit('/').next().unwrap_or("").to_string();
                     if bname == name {
                         return true;
                     }
                     cur = bname;
                 }
-            } else if matches!(name, "Resource" | "DomainResource") && n.node().kind == Kind::Resource {
+            } else if matches!(name, "Resource" | "DomainResource")
+                && n.node().kind == Kind::Resource
+            {
                 return true;
             }
             false
@@ -243,7 +272,9 @@ pub fn is_type_exact(v: &Value, ts: &TypeSpec, env: &Env) -> bool {
     is_type(v, ts, env)
 }
 
-const SYSTEM_TYPES: &[&str] = &["Boolean", "Integer", "Long", "Decimal", "String", "Date", "DateTime", "Time", "Quantity"];
+const SYSTEM_TYPES: &[&str] = &[
+    "Boolean", "Integer", "Long", "Decimal", "String", "Date", "DateTime", "Time", "Quantity",
+];
 
 fn check_type_known(ts: &TypeSpec, env: &Env) -> R<()> {
     let Some(ctx) = env.ctx else { return Ok(()) };
@@ -258,20 +289,39 @@ fn check_type_known(ts: &TypeSpec, env: &Env) -> R<()> {
     if ok {
         Ok(())
     } else {
-        err(format!("Unknown type {}{}", ts.namespace.as_ref().map(|n| format!("{n}.")).unwrap_or_default(), ts.name))
+        err(format!(
+            "Unknown type {}{}",
+            ts.namespace
+                .as_ref()
+                .map(|n| format!("{n}."))
+                .unwrap_or_default(),
+            ts.name
+        ))
     }
 }
 
 fn type_spec_from_expr(e: &Expr) -> Option<TypeSpec> {
     match e {
-        Expr::Ident(n) => Some(TypeSpec { namespace: None, name: n.clone() }),
+        Expr::Ident(n) => Some(TypeSpec {
+            namespace: None,
+            name: n.clone(),
+        }),
         Expr::Member(b, n) => match b.as_ref() {
-            Expr::Ident(ns) => Some(TypeSpec { namespace: Some(ns.clone()), name: n.clone() }),
+            Expr::Ident(ns) => Some(TypeSpec {
+                namespace: Some(ns.clone()),
+                name: n.clone(),
+            }),
             _ => None,
         },
         Expr::Lit(Literal::Str(s)) => Some(match s.split_once('.') {
-            Some((a, b)) => TypeSpec { namespace: Some(a.into()), name: b.into() },
-            None => TypeSpec { namespace: None, name: s.clone() },
+            Some((a, b)) => TypeSpec {
+                namespace: Some(a.into()),
+                name: b.into(),
+            },
+            None => TypeSpec {
+                namespace: None,
+                name: s.clone(),
+            },
         }),
         _ => None,
     }
@@ -299,8 +349,15 @@ fn same_or_equal(a: &Value, b: &Value) -> bool {
 fn eval(expr: &Expr, input: &Collection, env: &Env, f: &mut Frame) -> R<Collection> {
     match expr {
         Expr::Lit(l) => Ok(literal(l)),
-        Expr::This => Ok(f.this.clone().map(|v| vec![v]).unwrap_or_else(|| input.clone())),
-        Expr::IndexVar => Ok(f.index.map(|i| vec![Value::Int(i as i64)]).unwrap_or_default()),
+        Expr::This => Ok(f
+            .this
+            .clone()
+            .map(|v| vec![v])
+            .unwrap_or_else(|| input.clone())),
+        Expr::IndexVar => Ok(f
+            .index
+            .map(|i| vec![Value::Int(i as i64)])
+            .unwrap_or_default()),
         Expr::Total => Ok(f.total.clone().unwrap_or_default()),
         Expr::Var(name) => var(name, env, f),
         Expr::Ident(name) => {
@@ -308,8 +365,17 @@ fn eval(expr: &Expr, input: &Collection, env: &Env, f: &mut Frame) -> R<Collecti
             for v in input {
                 children_named(v, name, &mut out);
             }
-            if out.is_empty() && name.chars().next().map(|c| c.is_ascii_uppercase()).unwrap_or(false) {
-                let ts = TypeSpec { namespace: None, name: name.clone() };
+            if out.is_empty()
+                && name
+                    .chars()
+                    .next()
+                    .map(|c| c.is_ascii_uppercase())
+                    .unwrap_or(false)
+            {
+                let ts = TypeSpec {
+                    namespace: None,
+                    name: name.clone(),
+                };
                 for v in input {
                     if let Value::Node(n) = v {
                         if n.node().kind == Kind::Resource && is_type(v, &ts, env) {
@@ -332,13 +398,23 @@ fn eval(expr: &Expr, input: &Collection, env: &Env, f: &mut Frame) -> R<Collecti
         Expr::Index(base, idx) => {
             let b = eval(base, input, env, f)?;
             let i = eval(idx, input, env, f)?;
-            let Some(iv) = single(&i, "index")? else { return Ok(vec![]) };
-            let Some(n) = iv.as_int() else { return err("Index must be an integer") };
-            Ok(if n >= 0 && (n as usize) < b.len() { vec![b[n as usize].clone()] } else { vec![] })
+            let Some(iv) = single(&i, "index")? else {
+                return Ok(vec![]);
+            };
+            let Some(n) = iv.as_int() else {
+                return err("Index must be an integer");
+            };
+            Ok(if n >= 0 && (n as usize) < b.len() {
+                vec![b[n as usize].clone()]
+            } else {
+                vec![]
+            })
         }
         Expr::Neg(e) => {
             let c = eval(e, input, env, f)?;
-            let Some(v) = single(&c, "unary minus")? else { return Ok(vec![]) };
+            let Some(v) = single(&c, "unary minus")? else {
+                return Ok(vec![]);
+            };
             Ok(match v.to_system() {
                 Some(Value::Int(i)) => vec![Value::Int(-i)],
                 Some(Value::Long(i)) => vec![Value::Long(-i)],
@@ -350,12 +426,16 @@ fn eval(expr: &Expr, input: &Collection, env: &Env, f: &mut Frame) -> R<Collecti
         Expr::Pos(e) => eval(e, input, env, f),
         Expr::Is(e, ts) => {
             let c = eval(e, input, env, f)?;
-            let Some(v) = single(&c, "is")? else { return Ok(vec![]) };
+            let Some(v) = single(&c, "is")? else {
+                return Ok(vec![]);
+            };
             Ok(bool_c(is_type(v, ts, env)))
         }
         Expr::As(e, ts) => {
             let c = eval(e, input, env, f)?;
-            Ok(c.into_iter().filter(|v| is_type_exact(v, ts, env)).collect())
+            Ok(c.into_iter()
+                .filter(|v| is_type_exact(v, ts, env))
+                .collect())
         }
         Expr::Bin(op, l, r) => binary(*op, l, r, input, env, f),
         Expr::Func(base, name, args) => {
@@ -390,13 +470,26 @@ fn var(name: &str, env: &Env, f: &Frame) -> R<Collection> {
         "ucum" => vec![Value::Str("http://unitsofmeasure.org".into())],
         "sct" => vec![Value::Str("http://snomed.info/sct".into())],
         "loinc" => vec![Value::Str("http://loinc.org".into())],
-        n if n.starts_with("vs-") => vec![Value::Str(format!("http://hl7.org/fhir/ValueSet/{}", &n[3..]))],
-        n if n.starts_with("ext-") => vec![Value::Str(format!("http://hl7.org/fhir/StructureDefinition/{}", &n[4..]))],
+        n if n.starts_with("vs-") => vec![Value::Str(format!(
+            "http://hl7.org/fhir/ValueSet/{}",
+            &n[3..]
+        ))],
+        n if n.starts_with("ext-") => vec![Value::Str(format!(
+            "http://hl7.org/fhir/StructureDefinition/{}",
+            &n[4..]
+        ))],
         _ => return err(format!("Unknown external constant %{name}")),
     })
 }
 
-fn binary(op: BinOp, l: &Expr, r: &Expr, input: &Collection, env: &Env, f: &mut Frame) -> R<Collection> {
+fn binary(
+    op: BinOp,
+    l: &Expr,
+    r: &Expr,
+    input: &Collection,
+    env: &Env,
+    f: &mut Frame,
+) -> R<Collection> {
     // short-circuit boolean operators
     match op {
         BinOp::And => {
@@ -496,7 +589,9 @@ fn binary(op: BinOp, l: &Expr, r: &Expr, input: &Collection, env: &Env, f: &mut 
             Ok(bool_c(if op == BinOp::NotEquiv { !r } else { r }))
         }
         BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge => {
-            let (Some(x), Some(y)) = (single(&a, "comparison")?, single(&b, "comparison")?) else { return Ok(vec![]) };
+            let (Some(x), Some(y)) = (single(&a, "comparison")?, single(&b, "comparison")?) else {
+                return Ok(vec![]);
+            };
             let o = compare(x, y).map_err(EvalError)?;
             Ok(match o {
                 None => vec![],
@@ -510,15 +605,21 @@ fn binary(op: BinOp, l: &Expr, r: &Expr, input: &Collection, env: &Env, f: &mut 
         }
         BinOp::In | BinOp::Contains => {
             let (needle, hay) = if op == BinOp::In { (a, b) } else { (b, a) };
-            let Some(x) = single(&needle, "membership")? else { return Ok(vec![]) };
+            let Some(x) = single(&needle, "membership")? else {
+                return Ok(vec![]);
+            };
             if hay.is_empty() {
                 return Ok(bool_c(false));
             }
             Ok(bool_c(hay.iter().any(|h| equals(x, h).unwrap_or(false))))
         }
         BinOp::Concat => {
-            let x = single(&a, "&")?.and_then(value_to_string).unwrap_or_default();
-            let y = single(&b, "&")?.and_then(value_to_string).unwrap_or_default();
+            let x = single(&a, "&")?
+                .and_then(value_to_string)
+                .unwrap_or_default();
+            let y = single(&b, "&")?
+                .and_then(value_to_string)
+                .unwrap_or_default();
             Ok(vec![Value::Str(x + &y)])
         }
         _ => arith(op, &a, &b),
@@ -526,8 +627,12 @@ fn binary(op: BinOp, l: &Expr, r: &Expr, input: &Collection, env: &Env, f: &mut 
 }
 
 fn arith(op: BinOp, a: &Collection, b: &Collection) -> R<Collection> {
-    let (Some(x), Some(y)) = (single(a, "arithmetic")?, single(b, "arithmetic")?) else { return Ok(vec![]) };
-    let (Some(x), Some(y)) = (x.to_system(), y.to_system()) else { return Ok(vec![]) };
+    let (Some(x), Some(y)) = (single(a, "arithmetic")?, single(b, "arithmetic")?) else {
+        return Ok(vec![]);
+    };
+    let (Some(x), Some(y)) = (x.to_system(), y.to_system()) else {
+        return Ok(vec![]);
+    };
     use Value::*;
     Ok(match (op, &x, &y) {
         (BinOp::Add, Str(s), Str(t)) => vec![Str(format!("{s}{t}"))],
@@ -539,7 +644,11 @@ fn arith(op: BinOp, a: &Collection, b: &Collection) -> R<Collection> {
                     DateTime(_) => DateTime(r),
                     _ => Time(r),
                 }],
-                None => return err(format!("Cannot add quantity with unit '{u}' to a date/time")),
+                None => {
+                    return err(format!(
+                        "Cannot add quantity with unit '{u}' to a date/time"
+                    ))
+                }
             }
         }
         (_, Int(i), Int(j)) => match op {
@@ -592,7 +701,9 @@ fn arith(op: BinOp, a: &Collection, b: &Collection) -> R<Collection> {
                     if q.is_zero() {
                         vec![]
                     } else {
-                        p.checked_div(q).map(|v| vec![Dec(v.normalize_scale(8))]).unwrap_or_default()
+                        p.checked_div(q)
+                            .map(|v| vec![Dec(v.normalize_scale(8))])
+                            .unwrap_or_default()
                     }
                 }
                 BinOp::IntDiv => {
@@ -614,12 +725,18 @@ fn arith(op: BinOp, a: &Collection, b: &Collection) -> R<Collection> {
         }
         (BinOp::Add | BinOp::Sub, Quantity(p, u), Quantity(q, v)) => {
             if u == v {
-                vec![Quantity(if op == BinOp::Add { p + q } else { p - q }, u.clone())]
+                vec![Quantity(
+                    if op == BinOp::Add { p + q } else { p - q },
+                    u.clone(),
+                )]
             } else {
                 match (crate::ucum::canonical(u), crate::ucum::canonical(v)) {
                     (Some((ku, fu)), Some((kv, fv))) if ku == kv => {
                         let qq = q * fv / fu;
-                        vec![Quantity(if op == BinOp::Add { p + qq } else { p - qq }, u.clone())]
+                        vec![Quantity(
+                            if op == BinOp::Add { p + qq } else { p - qq },
+                            u.clone(),
+                        )]
                     }
                     _ => vec![],
                 }
@@ -636,7 +753,11 @@ fn arith(op: BinOp, a: &Collection, b: &Collection) -> R<Collection> {
             } else {
                 let val = if op == BinOp::Mul { p * q } else { p / q };
                 // simplify identical units
-                let unit = if op == BinOp::Div && ucum_unit(u) == ucum_unit(v) { "1".to_string() } else { unit };
+                let unit = if op == BinOp::Div && ucum_unit(u) == ucum_unit(v) {
+                    "1".to_string()
+                } else {
+                    unit
+                };
                 vec![Quantity(val.normalize(), unit)]
             }
         }
@@ -645,11 +766,22 @@ fn arith(op: BinOp, a: &Collection, b: &Collection) -> R<Collection> {
             if op == BinOp::Div && q.is_zero() {
                 vec![]
             } else {
-                vec![Quantity(if op == BinOp::Mul { p * q } else { p / q }, u.clone())]
+                vec![Quantity(
+                    if op == BinOp::Mul { p * q } else { p / q },
+                    u.clone(),
+                )]
             }
         }
-        (BinOp::Mul, Int(_) | Dec(_), Quantity(q, u)) => vec![Quantity(dec_of(&x).unwrap() * q, u.clone())],
-        _ => return err(format!("Operator not defined for {} and {}", x.type_name(), y.type_name())),
+        (BinOp::Mul, Int(_) | Dec(_), Quantity(q, u)) => {
+            vec![Quantity(dec_of(&x).unwrap() * q, u.clone())]
+        }
+        _ => {
+            return err(format!(
+                "Operator not defined for {} and {}",
+                x.type_name(),
+                y.type_name()
+            ))
+        }
     })
 }
 
@@ -734,7 +866,14 @@ pub fn date_add(d: &DT, q: Decimal, unit: &str) -> Option<DT> {
             let cur_ms = r.hour.unwrap_or(0) as i64 * 3_600_000
                 + r.minute.unwrap_or(0) as i64 * 60_000
                 + r.second.unwrap_or(0) as i64 * 1000
-                + r.frac.as_ref().map(|f| format!("{:0<3}", &f[..f.len().min(3)]).parse::<i64>().unwrap_or(0)).unwrap_or(0);
+                + r.frac
+                    .as_ref()
+                    .map(|f| {
+                        format!("{:0<3}", &f[..f.len().min(3)])
+                            .parse::<i64>()
+                            .unwrap_or(0)
+                    })
+                    .unwrap_or(0);
             let total = cur_ms + ms;
             let day_shift = total.div_euclid(86_400_000);
             let rem = total.rem_euclid(86_400_000);
@@ -794,17 +933,37 @@ fn add_days(r: &mut DT, mut days: i64) {
 
 fn check_args(name: &str, args: &[Expr], min: usize, max: usize) -> R<()> {
     if args.len() < min || args.len() > max {
-        return err(format!("Function {name} takes {} arguments but {} were given", if min == max { min.to_string() } else { format!("{min}-{max}") }, args.len()));
+        return err(format!(
+            "Function {name} takes {} arguments but {} were given",
+            if min == max {
+                min.to_string()
+            } else {
+                format!("{min}-{max}")
+            },
+            args.len()
+        ));
     }
     Ok(())
 }
 
-fn str_arg(args: &[Expr], i: usize, input: &Collection, env: &Env, f: &mut Frame) -> R<Option<String>> {
+fn str_arg(
+    args: &[Expr],
+    i: usize,
+    input: &Collection,
+    env: &Env,
+    f: &mut Frame,
+) -> R<Option<String>> {
     let c = eval(&args[i], input, env, f)?;
     Ok(single(&c, "argument")?.and_then(|v| v.as_str()))
 }
 
-fn int_arg(args: &[Expr], i: usize, input: &Collection, env: &Env, f: &mut Frame) -> R<Option<i64>> {
+fn int_arg(
+    args: &[Expr],
+    i: usize,
+    input: &Collection,
+    env: &Env,
+    f: &mut Frame,
+) -> R<Option<i64>> {
     let c = eval(&args[i], input, env, f)?;
     match single(&c, "argument")? {
         None => Ok(None),
@@ -824,7 +983,10 @@ fn base_str(b: &Collection, name: &str) -> R<Option<String>> {
                 if matches!(other, Value::Node(_) | Value::Obj(_)) {
                     err(format!("Function {name} requires a string input"))
                 } else {
-                    err(format!("Function {name} requires a string input but found {}", other.type_name()))
+                    err(format!(
+                        "Function {name} requires a string input but found {}",
+                        other.type_name()
+                    ))
                 }
             }
             None => Ok(None),
@@ -865,15 +1027,30 @@ fn regex_for(pat: &str, full: bool) -> R<regex::Regex> {
     if let Some(r) = CACHE.with(|c| c.borrow().get(&(pat.to_string(), full)).cloned()) {
         return Ok(r);
     }
-    let p = if full { format!("(?s)^(?:{pat})$") } else { format!("(?s){pat}") };
-    let r = regex::Regex::new(&p).map_err(|e| EvalError(format!("Invalid regular expression '{pat}': {e}")))?;
+    let p = if full {
+        format!("(?s)^(?:{pat})$")
+    } else {
+        format!("(?s){pat}")
+    };
+    let r = regex::Regex::new(&p)
+        .map_err(|e| EvalError(format!("Invalid regular expression '{pat}': {e}")))?;
     CACHE.with(|c| c.borrow_mut().insert((pat.to_string(), full), r.clone()));
     Ok(r)
 }
 
 fn children_of(v: &Value) -> Collection {
     match v {
-        Value::Node(n) => n.node().children.iter().map(|&c| Value::Node(NodeRef { tree: n.tree.clone(), id: c })).collect(),
+        Value::Node(n) => n
+            .node()
+            .children
+            .iter()
+            .map(|&c| {
+                Value::Node(NodeRef {
+                    tree: n.tree.clone(),
+                    id: c,
+                })
+            })
+            .collect(),
         _ => vec![],
     }
 }
@@ -911,8 +1088,15 @@ fn convert_to_int(v: &Value) -> Option<i64> {
         Value::Bool(b) => Some(b as i64),
         Value::Str(s) => {
             let t = s.strip_prefix('+').unwrap_or(&s);
-            if t.strip_prefix('-').unwrap_or(t).bytes().all(|b| b.is_ascii_digit()) && !t.is_empty() {
-                t.parse().ok().filter(|i: &i64| *i >= i32::MIN as i64 && *i <= i32::MAX as i64)
+            if t.strip_prefix('-')
+                .unwrap_or(t)
+                .bytes()
+                .all(|b| b.is_ascii_digit())
+                && !t.is_empty()
+            {
+                t.parse()
+                    .ok()
+                    .filter(|i: &i64| *i >= i32::MIN as i64 && *i <= i32::MAX as i64)
             } else {
                 None
             }
@@ -931,7 +1115,10 @@ fn convert_to_dec(v: &Value) -> Option<Decimal> {
             let ok = {
                 let u = t.strip_prefix(['+', '-']).unwrap_or(t);
                 let (a, b) = u.split_once('.').unwrap_or((u, "0"));
-                !a.is_empty() && a.bytes().all(|c| c.is_ascii_digit()) && !b.is_empty() && b.bytes().all(|c| c.is_ascii_digit())
+                !a.is_empty()
+                    && a.bytes().all(|c| c.is_ascii_digit())
+                    && !b.is_empty()
+                    && b.bytes().all(|c| c.is_ascii_digit())
             };
             if ok {
                 Decimal::from_str(t).ok()
@@ -948,10 +1135,13 @@ fn convert_to_quantity(v: &Value) -> Option<Value> {
         Value::Quantity(d, u) => Some(Value::Quantity(d, u)),
         Value::Int(i) | Value::Long(i) => Some(Value::Quantity(Decimal::from(i), "1".into())),
         Value::Dec(d) => Some(Value::Quantity(d, "1".into())),
-        Value::Bool(b) => Some(Value::Quantity(if b { Decimal::ONE } else { Decimal::ZERO }, "1".into())),
+        Value::Bool(b) => Some(Value::Quantity(
+            if b { Decimal::ONE } else { Decimal::ZERO },
+            "1".into(),
+        )),
         Value::Str(s) => {
             let s = s.trim();
-            let (num, rest) = match s.find(|c: char| c == ' ' || c == '\'') {
+            let (num, rest) = match s.find([' ', '\'']) {
                 Some(i) => (&s[..i], s[i..].trim()),
                 None => (s, ""),
             };
@@ -985,7 +1175,8 @@ fn convert_to_date(v: &Value) -> Option<DT> {
             d.tz = None;
             Some(d)
         }
-        Value::Str(s) => DT::parse_date(&s).or_else(|| convert_to_date(&Value::DateTime(DT::parse_datetime(&s)?))),
+        Value::Str(s) => DT::parse_date(&s)
+            .or_else(|| convert_to_date(&Value::DateTime(DT::parse_datetime(&s)?))),
         _ => None,
     }
 }
@@ -1053,7 +1244,11 @@ fn boundary_dt(d: &DT, precision: Option<i64>, high: bool) -> Option<DT> {
                 r.month = Some(if high { 12 } else { 1 });
             }
             if p >= 8 && r.day.is_none() {
-                r.day = Some(if high { days_in_month(r.year, r.month.unwrap()) } else { 1 });
+                r.day = Some(if high {
+                    days_in_month(r.year, r.month.unwrap())
+                } else {
+                    1
+                });
             }
             if p < 6 {
                 r.month = None;
@@ -1067,7 +1262,11 @@ fn boundary_dt(d: &DT, precision: Option<i64>, high: bool) -> Option<DT> {
                 r.month = Some(if high { 12 } else { 1 });
             }
             if r.day.is_none() {
-                r.day = Some(if high { days_in_month(r.year, r.month.unwrap()) } else { 1 });
+                r.day = Some(if high {
+                    days_in_month(r.year, r.month.unwrap())
+                } else {
+                    1
+                });
             }
             if r.hour.is_none() {
                 r.hour = Some(if high { 23 } else { 0 });
@@ -1154,7 +1353,11 @@ fn boundary_dt(d: &DT, precision: Option<i64>, high: bool) -> Option<DT> {
 
 fn dt_precision(d: &DT) -> i64 {
     match d.kind {
-        DTKind::Time => 2 + d.minute.map(|_| 2).unwrap_or(0) + d.second.map(|_| 2).unwrap_or(0) + d.frac.as_ref().map(|_| 3).unwrap_or(0),
+        DTKind::Time => {
+            2 + d.minute.map(|_| 2).unwrap_or(0)
+                + d.second.map(|_| 2).unwrap_or(0)
+                + d.frac.as_ref().map(|_| 3).unwrap_or(0)
+        }
         _ => {
             4 + d.month.map(|_| 2).unwrap_or(0)
                 + d.day.map(|_| 2).unwrap_or(0)
@@ -1194,19 +1397,38 @@ fn json_unescape(s: &str) -> String {
 }
 
 fn html_escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
 }
 fn html_unescape(s: &str) -> String {
-    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&")
+    s.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
 }
 
 fn type_info(v: &Value) -> Value {
     let tn = v.type_name();
     let (ns, n) = tn.split_once('.').unwrap_or(("System", &tn));
-    Value::Obj(std::sync::Arc::new(vec![("namespace".into(), Value::Str(ns.into())), ("name".into(), Value::Str(n.into()))]))
+    Value::Obj(std::sync::Arc::new(vec![
+        ("namespace".into(), Value::Str(ns.into())),
+        ("name".into(), Value::Str(n.into())),
+    ]))
 }
 
-fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env, f: &mut Frame) -> R<Collection> {
+fn func(
+    name: &str,
+    b: &Collection,
+    args: &[Expr],
+    input: &Collection,
+    env: &Env,
+    f: &mut Frame,
+) -> R<Collection> {
     // argument evaluation context: the function's input collection
     let ctx_in = input;
     match name {
@@ -1250,16 +1472,22 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
             }
             Ok(bool_c(match name {
                 "allTrue" => bools.iter().all(|x| *x == Some(true)),
-                "anyTrue" => bools.iter().any(|x| *x == Some(true)),
+                "anyTrue" => bools.contains(&Some(true)),
                 "allFalse" => bools.iter().all(|x| *x == Some(false)),
-                _ => bools.iter().any(|x| *x == Some(false)),
+                _ => bools.contains(&Some(false)),
             }))
         }
         "subsetOf" | "supersetOf" => {
             check_args(name, args, 1, 1)?;
             let other = eval(&args[0], ctx_in, env, f)?;
-            let (sub, sup) = if name == "subsetOf" { (b, &other) } else { (&other, b) };
-            Ok(bool_c(sub.iter().all(|x| sup.iter().any(|y| equals(x, y).unwrap_or(false)))))
+            let (sub, sup) = if name == "subsetOf" {
+                (b, &other)
+            } else {
+                (&other, b)
+            };
+            Ok(bool_c(sub.iter().all(|x| {
+                sup.iter().any(|y| equals(x, y).unwrap_or(false))
+            })))
         }
         "count" => {
             check_args(name, args, 0, 0)?;
@@ -1322,24 +1550,33 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "ofType" => {
             check_args(name, args, 1, 1)?;
-            let ts = type_spec_from_expr(&args[0]).ok_or(EvalError("ofType requires a type name".into()))?;
+            let ts = type_spec_from_expr(&args[0])
+                .ok_or(EvalError("ofType requires a type name".into()))?;
             check_type_known(&ts, env)?;
-            Ok(b.iter().filter(|v| is_type_exact(v, &ts, env)).cloned().collect())
+            Ok(b.iter()
+                .filter(|v| is_type_exact(v, &ts, env))
+                .cloned()
+                .collect())
         }
         "is" => {
             check_args(name, args, 1, 1)?;
-            let ts = type_spec_from_expr(&args[0]).ok_or(EvalError("is requires a type name".into()))?;
-            let Some(v) = single(b, "is")? else { return Ok(vec![]) };
+            let ts =
+                type_spec_from_expr(&args[0]).ok_or(EvalError("is requires a type name".into()))?;
+            let Some(v) = single(b, "is")? else {
+                return Ok(vec![]);
+            };
             Ok(bool_c(is_type(v, &ts, env)))
         }
         "as" => {
             check_args(name, args, 1, 1)?;
-            let ts = type_spec_from_expr(&args[0]).ok_or(EvalError("as requires a type name".into()))?;
+            let ts =
+                type_spec_from_expr(&args[0]).ok_or(EvalError("as requires a type name".into()))?;
             check_type_known(&ts, env)?;
-            if b.len() > 1 {
-                return err("as() requires a single item input");
-            }
-            Ok(b.iter().filter(|v| is_type_exact(v, &ts, env)).cloned().collect())
+            // R4 invariants apply as() to collections (e.g. descendants().as(canonical)), so it filters
+            Ok(b.iter()
+                .filter(|v| is_type_exact(v, &ts, env))
+                .cloned()
+                .collect())
         }
         "type" => {
             check_args(name, args, 0, 0)?;
@@ -1368,19 +1605,33 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "skip" | "take" => {
             check_args(name, args, 1, 1)?;
-            let Some(n) = int_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
+            let Some(n) = int_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
             let n = n.max(0) as usize;
-            Ok(if name == "skip" { b.iter().skip(n).cloned().collect() } else { b.iter().take(n).cloned().collect() })
+            Ok(if name == "skip" {
+                b.iter().skip(n).cloned().collect()
+            } else {
+                b.iter().take(n).cloned().collect()
+            })
         }
         "intersect" => {
             check_args(name, args, 1, 1)?;
             let other = eval(&args[0], ctx_in, env, f)?;
-            Ok(dedupe(b.iter().filter(|x| other.iter().any(|y| same_or_equal(x, y))).cloned().collect()))
+            Ok(dedupe(
+                b.iter()
+                    .filter(|x| other.iter().any(|y| same_or_equal(x, y)))
+                    .cloned()
+                    .collect(),
+            ))
         }
         "exclude" => {
             check_args(name, args, 1, 1)?;
             let other = eval(&args[0], ctx_in, env, f)?;
-            Ok(b.iter().filter(|x| !other.iter().any(|y| same_or_equal(x, y))).cloned().collect())
+            Ok(b.iter()
+                .filter(|x| !other.iter().any(|y| same_or_equal(x, y)))
+                .cloned()
+                .collect())
         }
         "union" => {
             check_args(name, args, 1, 1)?;
@@ -1404,7 +1655,11 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
             if b.len() == 1 {
                 f.this = Some(b[0].clone());
             }
-            let cin = if b.len() == 1 { b.clone() } else { ctx_in.clone() };
+            let cin = if b.len() == 1 {
+                b.clone()
+            } else {
+                ctx_in.clone()
+            };
             let c = eval(&args[0], &cin, env, f)?;
             let cond = match c.len() {
                 0 => None,
@@ -1430,18 +1685,34 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
             f.this = saved;
             r
         }
-        "toBoolean" | "convertsToBoolean" => conv(name, b, args, |v| convert_to_bool(v).map(Value::Bool)),
-        "toInteger" | "convertsToInteger" => conv(name, b, args, |v| convert_to_int(v).map(Value::Int)),
+        "toBoolean" | "convertsToBoolean" => {
+            conv(name, b, args, |v| convert_to_bool(v).map(Value::Bool))
+        }
+        "toInteger" | "convertsToInteger" => {
+            conv(name, b, args, |v| convert_to_int(v).map(Value::Int))
+        }
         "toLong" | "convertsToLong" => conv(name, b, args, |v| convert_to_int(v).map(Value::Long)),
-        "toDecimal" | "convertsToDecimal" => conv(name, b, args, |v| convert_to_dec(v).map(Value::Dec)),
-        "toString" | "convertsToString" => conv(name, b, args, |v| convert_to_string(v).map(Value::Str)),
+        "toDecimal" | "convertsToDecimal" => {
+            conv(name, b, args, |v| convert_to_dec(v).map(Value::Dec))
+        }
+        "toString" | "convertsToString" => {
+            conv(name, b, args, |v| convert_to_string(v).map(Value::Str))
+        }
         "toDate" | "convertsToDate" => conv(name, b, args, |v| convert_to_date(v).map(Value::Date)),
-        "toDateTime" | "convertsToDateTime" => conv(name, b, args, |v| convert_to_datetime(v).map(Value::DateTime)),
+        "toDateTime" | "convertsToDateTime" => conv(name, b, args, |v| {
+            convert_to_datetime(v).map(Value::DateTime)
+        }),
         "toTime" | "convertsToTime" => conv(name, b, args, |v| convert_to_time(v).map(Value::Time)),
         "toQuantity" | "convertsToQuantity" => {
             check_args(name, args, 0, 1)?;
-            let unit = if args.len() == 1 { str_arg(args, 0, ctx_in, env, f)? } else { None };
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let unit = if args.len() == 1 {
+                str_arg(args, 0, ctx_in, env, f)?
+            } else {
+                None
+            };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             let q = convert_to_quantity(v);
             let q = match (q, unit) {
                 (Some(Value::Quantity(d, u)), Some(target)) => {
@@ -1450,7 +1721,9 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
                     } else {
                         let (u2, t2) = (ucum_unit(&u), ucum_unit(&target));
                         match (crate::ucum::canonical(&u2), crate::ucum::canonical(&t2)) {
-                            (Some((k1, f1)), Some((k2, f2))) if k1 == k2 => Some(Value::Quantity((d * f1 / f2).normalize(), target)),
+                            (Some((k1, f1)), Some((k2, f2))) if k1 == k2 => {
+                                Some(Value::Quantity((d * f1 / f2).normalize(), target))
+                            }
                             _ => None,
                         }
                     }
@@ -1466,31 +1739,55 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         // ---------------------------------------------------- strings
         "indexOf" | "lastIndexOf" => {
             check_args(name, args, 1, 1)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let Some(sub) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
-            let r = if name == "indexOf" { s.find(&sub) } else { s.rfind(&sub) };
-            Ok(vec![Value::Int(r.map(|i| s[..i].chars().count() as i64).unwrap_or(-1))])
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let Some(sub) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
+            let r = if name == "indexOf" {
+                s.find(&sub)
+            } else {
+                s.rfind(&sub)
+            };
+            Ok(vec![Value::Int(
+                r.map(|i| s[..i].chars().count() as i64).unwrap_or(-1),
+            )])
         }
         "substring" => {
             check_args(name, args, 1, 2)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let Some(start) = int_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let Some(start) = int_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
             let chars: Vec<char> = s.chars().collect();
             if start < 0 || start as usize >= chars.len() {
                 return Ok(vec![]);
             }
-            let len = if args.len() == 2 { int_arg(args, 1, ctx_in, env, f)? } else { None };
+            let len = if args.len() == 2 {
+                int_arg(args, 1, ctx_in, env, f)?
+            } else {
+                None
+            };
             let end = match len {
                 Some(l) => ((start + l.max(0)) as usize).min(chars.len()),
                 None if args.len() == 2 => chars.len(),
                 None => chars.len(),
             };
-            Ok(vec![Value::Str(chars[start as usize..end].iter().collect())])
+            Ok(vec![Value::Str(
+                chars[start as usize..end].iter().collect(),
+            )])
         }
         "startsWith" | "endsWith" | "contains" => {
             check_args(name, args, 1, 1)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let Some(sub) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let Some(sub) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
             Ok(bool_c(match name {
                 "startsWith" => s.starts_with(&sub),
                 "endsWith" => s.ends_with(&sub),
@@ -1499,7 +1796,9 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "upper" | "lower" | "trim" | "length" | "toChars" => {
             check_args(name, args, 0, 0)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
             Ok(match name {
                 "upper" => vec![Value::Str(s.to_uppercase())],
                 "lower" => vec![Value::Str(s.to_lowercase())],
@@ -1510,8 +1809,15 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "replace" => {
             check_args(name, args, 2, 2)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let (Some(p), Some(r)) = (str_arg(args, 0, ctx_in, env, f)?, str_arg(args, 1, ctx_in, env, f)?) else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let (Some(p), Some(r)) = (
+                str_arg(args, 0, ctx_in, env, f)?,
+                str_arg(args, 1, ctx_in, env, f)?,
+            ) else {
+                return Ok(vec![]);
+            };
             if p.is_empty() {
                 // insert r between every character
                 let mut o = r.clone();
@@ -1525,35 +1831,61 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "matches" | "matchesFull" => {
             check_args(name, args, 1, 1)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let Some(p) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let Some(p) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
             let re = regex_for(&p, name == "matchesFull")?;
             Ok(bool_c(re.is_match(&s)))
         }
         "replaceMatches" => {
             check_args(name, args, 2, 2)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let (Some(p), Some(r)) = (str_arg(args, 0, ctx_in, env, f)?, str_arg(args, 1, ctx_in, env, f)?) else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let (Some(p), Some(r)) = (
+                str_arg(args, 0, ctx_in, env, f)?,
+                str_arg(args, 1, ctx_in, env, f)?,
+            ) else {
+                return Ok(vec![]);
+            };
             if p.is_empty() {
                 return Ok(vec![Value::Str(s)]);
             }
             let re = regex_for(&p, false)?;
             // Java-style $1 → ${1}
-            let rr = regex::Regex::new(r"\$(\d+)").unwrap().replace_all(&r, "$${$1}").to_string();
-            Ok(vec![Value::Str(re.replace_all(&s, rr.as_str()).to_string())])
+            let rr = regex::Regex::new(r"\$(\d+)")
+                .unwrap()
+                .replace_all(&r, "$${$1}")
+                .to_string();
+            Ok(vec![Value::Str(
+                re.replace_all(&s, rr.as_str()).to_string(),
+            )])
         }
         "split" => {
             check_args(name, args, 1, 1)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let Some(sep) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let Some(sep) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
             if sep.is_empty() {
                 return Ok(s.chars().map(|c| Value::Str(c.to_string())).collect());
             }
-            Ok(s.split(sep.as_str()).map(|p| Value::Str(p.to_string())).collect())
+            Ok(s.split(sep.as_str())
+                .map(|p| Value::Str(p.to_string()))
+                .collect())
         }
         "join" => {
             check_args(name, args, 0, 1)?;
-            let sep = if args.len() == 1 { str_arg(args, 0, ctx_in, env, f)?.unwrap_or_default() } else { String::new() };
+            let sep = if args.len() == 1 {
+                str_arg(args, 0, ctx_in, env, f)?.unwrap_or_default()
+            } else {
+                String::new()
+            };
             if b.is_empty() {
                 return Ok(vec![]);
             }
@@ -1562,8 +1894,12 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "encode" | "decode" => {
             check_args(name, args, 1, 1)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let Some(fmt) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let Some(fmt) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
             let std_ = base64::engine::general_purpose::STANDARD;
             let url = base64::engine::general_purpose::URL_SAFE;
             let r = if name == "encode" {
@@ -1575,9 +1911,19 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
                 }
             } else {
                 match fmt.as_str() {
-                    "base64" => std_.decode(s.as_bytes()).ok().and_then(|b| String::from_utf8(b).ok()),
-                    "urlbase64" => url.decode(s.as_bytes()).ok().and_then(|b| String::from_utf8(b).ok()),
-                    "hex" => (0..s.len()).step_by(2).map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok()).collect::<Option<Vec<u8>>>().and_then(|b| String::from_utf8(b).ok()),
+                    "base64" => std_
+                        .decode(s.as_bytes())
+                        .ok()
+                        .and_then(|b| String::from_utf8(b).ok()),
+                    "urlbase64" => url
+                        .decode(s.as_bytes())
+                        .ok()
+                        .and_then(|b| String::from_utf8(b).ok()),
+                    "hex" => (0..s.len())
+                        .step_by(2)
+                        .map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok())
+                        .collect::<Option<Vec<u8>>>()
+                        .and_then(|b| String::from_utf8(b).ok()),
                     _ => None,
                 }
             };
@@ -1585,8 +1931,12 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "escape" | "unescape" => {
             check_args(name, args, 1, 1)?;
-            let Some(s) = base_str(b, name)? else { return Ok(vec![]) };
-            let Some(fmt) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
+            let Some(s) = base_str(b, name)? else {
+                return Ok(vec![]);
+            };
+            let Some(fmt) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
             let r = match (name, fmt.as_str()) {
                 ("escape", "html") => Some(html_escape(&s)),
                 ("unescape", "html") => Some(html_unescape(&s)),
@@ -1603,18 +1953,24 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         // ---------------------------------------------------- math
         "abs" | "ceiling" | "floor" | "exp" | "ln" | "sqrt" | "truncate" => {
             check_args(name, args, 0, 0)?;
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             let v = v.to_system().unwrap_or(Value::Bool(false));
             Ok(match (name, &v) {
                 ("abs", Value::Int(i)) => vec![Value::Int(i.abs())],
                 ("abs", Value::Long(i)) => vec![Value::Long(i.abs())],
                 ("abs", Value::Dec(d)) => vec![Value::Dec(d.abs())],
                 ("abs", Value::Quantity(d, u)) => vec![Value::Quantity(d.abs(), u.clone())],
-                ("ceiling", Value::Int(_) | Value::Long(_)) => vec![Value::Int(v.as_int().unwrap())],
+                ("ceiling", Value::Int(_) | Value::Long(_)) => {
+                    vec![Value::Int(v.as_int().unwrap())]
+                }
                 ("ceiling", Value::Dec(d)) => vec![Value::Int(d.ceil().to_i64().unwrap_or(0))],
                 ("floor", Value::Int(_) | Value::Long(_)) => vec![Value::Int(v.as_int().unwrap())],
                 ("floor", Value::Dec(d)) => vec![Value::Int(d.floor().to_i64().unwrap_or(0))],
-                ("truncate", Value::Int(_) | Value::Long(_)) => vec![Value::Int(v.as_int().unwrap())],
+                ("truncate", Value::Int(_) | Value::Long(_)) => {
+                    vec![Value::Int(v.as_int().unwrap())]
+                }
                 ("truncate", Value::Dec(d)) => vec![Value::Int(d.trunc().to_i64().unwrap_or(0))],
                 ("exp" | "ln" | "sqrt", Value::Int(_) | Value::Long(_) | Value::Dec(_)) => {
                     let x = dec_of(&v).unwrap().to_f64().unwrap_or(0.0);
@@ -1624,7 +1980,9 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
                         _ => x.sqrt(),
                     };
                     if r.is_finite() {
-                        Decimal::from_f64(r).map(|d| vec![Value::Dec(d.round_dp(8).normalize())]).unwrap_or_default()
+                        Decimal::from_f64(r)
+                            .map(|d| vec![Value::Dec(d.round_dp(8).normalize())])
+                            .unwrap_or_default()
                     } else {
                         vec![]
                     }
@@ -1634,32 +1992,61 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "log" | "power" => {
             check_args(name, args, 1, 1)?;
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             let a = eval(&args[0], ctx_in, env, f)?;
-            let Some(y) = single(&a, name)? else { return Ok(vec![]) };
-            let (Some(xs), Some(ys)) = (v.to_system(), y.to_system()) else { return Ok(vec![]) };
+            let Some(y) = single(&a, name)? else {
+                return Ok(vec![]);
+            };
+            let (Some(xs), Some(ys)) = (v.to_system(), y.to_system()) else {
+                return Ok(vec![]);
+            };
             if name == "power" {
                 if let (Value::Int(i), Value::Int(j)) = (&xs, &ys) {
                     if *j >= 0 {
-                        return Ok(i.checked_pow(*j as u32).map(|r| vec![Value::Int(r)]).unwrap_or_default());
+                        return Ok(i
+                            .checked_pow(*j as u32)
+                            .map(|r| vec![Value::Int(r)])
+                            .unwrap_or_default());
                     }
                 }
             }
-            let (Some(x), Some(yv)) = (dec_of(&xs), dec_of(&ys)) else { return err(format!("Function {name} requires numbers")) };
+            let (Some(x), Some(yv)) = (dec_of(&xs), dec_of(&ys)) else {
+                return err(format!("Function {name} requires numbers"));
+            };
             let (x, yv) = (x.to_f64().unwrap_or(0.0), yv.to_f64().unwrap_or(0.0));
-            let r = if name == "log" { x.ln() / yv.ln() } else { x.powf(yv) };
-            Ok(if r.is_finite() { Decimal::from_f64(r).map(|d| vec![Value::Dec(d.round_dp(8).normalize())]).unwrap_or_default() } else { vec![] })
+            let r = if name == "log" {
+                x.ln() / yv.ln()
+            } else {
+                x.powf(yv)
+            };
+            Ok(if r.is_finite() {
+                Decimal::from_f64(r)
+                    .map(|d| vec![Value::Dec(d.round_dp(8).normalize())])
+                    .unwrap_or_default()
+            } else {
+                vec![]
+            })
         }
         "round" => {
             check_args(name, args, 0, 1)?;
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
-            let p = if args.len() == 1 { int_arg(args, 0, ctx_in, env, f)?.unwrap_or(0) } else { 0 };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
+            let p = if args.len() == 1 {
+                int_arg(args, 0, ctx_in, env, f)?.unwrap_or(0)
+            } else {
+                0
+            };
             if !(0..=28).contains(&p) {
                 return Ok(vec![]);
             }
             match v.to_system() {
                 Some(Value::Int(i)) => Ok(vec![Value::Int(i)]),
-                Some(Value::Dec(d)) => Ok(vec![Value::Dec(d.round_dp_with_strategy(p as u32, RoundingStrategy::MidpointAwayFromZero))]),
+                Some(Value::Dec(d)) => Ok(vec![Value::Dec(
+                    d.round_dp_with_strategy(p as u32, RoundingStrategy::MidpointAwayFromZero),
+                )]),
                 _ => err("round() requires a number"),
             }
         }
@@ -1671,7 +2058,11 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         "descendants" => {
             check_args(name, args, 0, 0)?;
             let mut out = Vec::new();
-            let mut stack: Vec<Value> = b.iter().rev().flat_map(|v| children_of(v).into_iter().rev()).collect();
+            let mut stack: Vec<Value> = b
+                .iter()
+                .rev()
+                .flat_map(|v| children_of(v).into_iter().rev())
+                .collect();
             while let Some(v) = stack.pop() {
                 let kids = children_of(&v);
                 out.push(v);
@@ -1693,7 +2084,14 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
             } else {
                 b.clone()
             };
-            env.trace.borrow_mut().push((label, shown.iter().map(|v| value_to_string(v).unwrap_or_else(|| v.type_name())).collect::<Vec<_>>().join(", ")));
+            env.trace.borrow_mut().push((
+                label,
+                shown
+                    .iter()
+                    .map(|v| value_to_string(v).unwrap_or_else(|| v.type_name()))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ));
             Ok(b.clone())
         }
         "now" => Ok(vec![Value::DateTime(env.now.clone())]),
@@ -1722,7 +2120,11 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "aggregate" => {
             check_args(name, args, 1, 2)?;
-            let mut total = if args.len() == 2 { eval(&args[1], ctx_in, env, f)? } else { vec![] };
+            let mut total = if args.len() == 2 {
+                eval(&args[1], ctx_in, env, f)?
+            } else {
+                vec![]
+            };
             let saved = (f.this.take(), f.index.take(), f.total.take());
             for (i, v) in b.iter().enumerate() {
                 f.this = Some(v.clone());
@@ -1744,7 +2146,8 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
             Ok(total)
         }
         "sort" => {
-            let mut keyed: Vec<(Vec<(Option<Value>, bool)>, Value)> = Vec::new();
+            type SortKeys = Vec<(Option<Value>, bool)>;
+            let mut keyed: Vec<(SortKeys, Value)> = Vec::new();
             for v in b {
                 let mut keys = Vec::new();
                 for a in args {
@@ -1788,56 +2191,109 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "defineVariable" => {
             check_args(name, args, 1, 2)?;
-            let Some(vn) = str_arg(args, 0, ctx_in, env, f)? else { return err("defineVariable requires a name") };
-            if f.defs.iter().any(|(n, _)| *n == vn) || matches!(vn.as_str(), "context" | "resource" | "rootResource" | "ucum" | "sct" | "loinc") {
+            let Some(vn) = str_arg(args, 0, ctx_in, env, f)? else {
+                return err("defineVariable requires a name");
+            };
+            if f.defs.iter().any(|(n, _)| *n == vn)
+                || matches!(
+                    vn.as_str(),
+                    "context" | "resource" | "rootResource" | "ucum" | "sct" | "loinc"
+                )
+            {
                 return err(format!("Variable %{vn} is already defined"));
             }
-            let val = if args.len() == 2 { eval(&args[1], b, env, f)? } else { b.clone() };
+            let val = if args.len() == 2 {
+                eval(&args[1], b, env, f)?
+            } else {
+                b.clone()
+            };
             f.defs.push((vn, val));
             Ok(b.clone())
         }
         "lowBoundary" | "highBoundary" => {
             check_args(name, args, 0, 1)?;
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
-            let p = if args.len() == 1 { int_arg(args, 0, ctx_in, env, f)? } else { None };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
+            let p = if args.len() == 1 {
+                int_arg(args, 0, ctx_in, env, f)?
+            } else {
+                None
+            };
             let high = name == "highBoundary";
             Ok(match v.to_system() {
-                Some(Value::Dec(d)) => boundary_dec(d, p, high).map(Value::Dec).into_iter().collect(),
-                Some(Value::Int(i)) => boundary_dec(Decimal::from(i), p, high).map(Value::Dec).into_iter().collect(),
-                Some(Value::Quantity(d, u)) => boundary_dec(d, p, high).map(|d| Value::Quantity(d, u)).into_iter().collect(),
-                Some(Value::Date(d)) => boundary_dt(&d, p, high).map(Value::Date).into_iter().collect(),
-                Some(Value::DateTime(d)) => boundary_dt(&d, p, high).map(Value::DateTime).into_iter().collect(),
-                Some(Value::Time(d)) => boundary_dt(&d, p, high).map(Value::Time).into_iter().collect(),
+                Some(Value::Dec(d)) => boundary_dec(d, p, high)
+                    .map(Value::Dec)
+                    .into_iter()
+                    .collect(),
+                Some(Value::Int(i)) => boundary_dec(Decimal::from(i), p, high)
+                    .map(Value::Dec)
+                    .into_iter()
+                    .collect(),
+                Some(Value::Quantity(d, u)) => boundary_dec(d, p, high)
+                    .map(|d| Value::Quantity(d, u))
+                    .into_iter()
+                    .collect(),
+                Some(Value::Date(d)) => boundary_dt(&d, p, high)
+                    .map(Value::Date)
+                    .into_iter()
+                    .collect(),
+                Some(Value::DateTime(d)) => boundary_dt(&d, p, high)
+                    .map(Value::DateTime)
+                    .into_iter()
+                    .collect(),
+                Some(Value::Time(d)) => boundary_dt(&d, p, high)
+                    .map(Value::Time)
+                    .into_iter()
+                    .collect(),
                 _ => vec![],
             })
         }
         "precision" => {
             check_args(name, args, 0, 0)?;
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             Ok(match v.to_system() {
                 Some(Value::Dec(d)) => vec![Value::Int(dec_precision(&d) as i64)],
                 Some(Value::Int(_)) => vec![Value::Int(0)],
-                Some(Value::Date(d) | Value::DateTime(d) | Value::Time(d)) => vec![Value::Int(dt_precision(&d))],
+                Some(Value::Date(d) | Value::DateTime(d) | Value::Time(d)) => {
+                    vec![Value::Int(dt_precision(&d))]
+                }
                 _ => vec![],
             })
         }
         "comparable" => {
             check_args(name, args, 1, 1)?;
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             let o = eval(&args[0], ctx_in, env, f)?;
-            let Some(w) = single(&o, name)? else { return Ok(vec![]) };
+            let Some(w) = single(&o, name)? else {
+                return Ok(vec![]);
+            };
             match (v.to_system(), w.to_system()) {
                 (Some(Value::Quantity(_, u1)), Some(Value::Quantity(_, u2))) => {
-                    let (a, b2) = (crate::ucum::canonical(&ucum_unit(&u1)), crate::ucum::canonical(&ucum_unit(&u2)));
-                    Ok(bool_c(matches!((a, b2), (Some((k1, _)), Some((k2, _))) if k1 == k2)))
+                    let (a, b2) = (
+                        crate::ucum::canonical(&ucum_unit(&u1)),
+                        crate::ucum::canonical(&ucum_unit(&u2)),
+                    );
+                    Ok(bool_c(
+                        matches!((a, b2), (Some((k1, _)), Some((k2, _))) if k1 == k2),
+                    ))
                 }
                 _ => Ok(bool_c(false)),
             }
         }
         // ---------------------------------------------------- date components (2.1)
-        "yearOf" | "monthOf" | "dayOf" | "hourOf" | "minuteOf" | "secondOf" | "millisecondOf" | "timezoneOffsetOf" => {
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
-            let Some(Value::Date(d) | Value::DateTime(d) | Value::Time(d)) = v.to_system() else { return Ok(vec![]) };
+        "yearOf" | "monthOf" | "dayOf" | "hourOf" | "minuteOf" | "secondOf" | "millisecondOf"
+        | "timezoneOffsetOf" => {
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
+            let Some(Value::Date(d) | Value::DateTime(d) | Value::Time(d)) = v.to_system() else {
+                return Ok(vec![]);
+            };
             let r: Option<i64> = match name {
                 "yearOf" => Some(d.year as i64),
                 "monthOf" => d.month.map(|x| x as i64),
@@ -1845,18 +2301,26 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
                 "hourOf" => d.hour.map(|x| x as i64),
                 "minuteOf" => d.minute.map(|x| x as i64),
                 "secondOf" => d.second.map(|x| x as i64),
-                "millisecondOf" => d.frac.as_ref().map(|f| format!("{:0<3}", &f[..f.len().min(3)]).parse().unwrap_or(0)),
+                "millisecondOf" => d
+                    .frac
+                    .as_ref()
+                    .map(|f| format!("{:0<3}", &f[..f.len().min(3)]).parse().unwrap_or(0)),
                 _ => d.tz.map(|t| t as i64),
             };
             if name == "timezoneOffsetOf" {
-                return Ok(r.map(|m| Value::Dec(Decimal::from(m) / Decimal::from(60))).into_iter().collect());
+                return Ok(r
+                    .map(|m| Value::Dec(Decimal::from(m) / Decimal::from(60)))
+                    .into_iter()
+                    .collect());
             }
             Ok(r.map(Value::Int).into_iter().collect())
         }
         // ---------------------------------------------------- FHIR
         "extension" => {
             check_args(name, args, 1, 1)?;
-            let Some(url) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
+            let Some(url) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
             let mut out = Vec::new();
             for v in b {
                 let mut exts = Vec::new();
@@ -1873,7 +2337,10 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "hasValue" => {
             check_args(name, args, 0, 0)?;
-            Ok(bool_c(b.len() == 1 && matches!(&b[0], Value::Node(n) if n.node().kind == Kind::Primitive && n.node().value.is_some())))
+            Ok(bool_c(
+                b.len() == 1
+                    && matches!(&b[0], Value::Node(n) if n.node().kind == Kind::Primitive && n.node().value.is_some()),
+            ))
         }
         "getValue" => {
             check_args(name, args, 0, 0)?;
@@ -1888,12 +2355,19 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "hasCoding" => {
             check_args(name, args, 2, 2)?;
-            let (Some(sys), Some(code)) = (str_arg(args, 0, ctx_in, env, f)?, str_arg(args, 1, ctx_in, env, f)?) else { return Ok(vec![]) };
+            let (Some(sys), Some(code)) = (
+                str_arg(args, 0, ctx_in, env, f)?,
+                str_arg(args, 1, ctx_in, env, f)?,
+            ) else {
+                return Ok(vec![]);
+            };
             let mut hit = false;
             for v in b {
                 if let Value::Node(n) = v {
                     for c in n.tree.children_named(n.id, "coding") {
-                        if n.tree.child_value(c, "system") == Some(sys.as_str()) && n.tree.child_value(c, "code") == Some(code.as_str()) {
+                        if n.tree.child_value(c, "system") == Some(sys.as_str())
+                            && n.tree.child_value(c, "code") == Some(code.as_str())
+                        {
                             hit = true;
                         }
                     }
@@ -1906,7 +2380,9 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
             let mut out = Vec::new();
             for v in b {
                 let reference = match v {
-                    Value::Node(n) if n.node().kind == Kind::Complex => n.tree.child_value(n.id, "reference").map(String::from),
+                    Value::Node(n) if n.node().kind == Kind::Complex => {
+                        n.tree.child_value(n.id, "reference").map(String::from)
+                    }
                     other => other.as_str(),
                 };
                 let Some(r) = reference else { continue };
@@ -1917,7 +2393,8 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
                         _ => continue,
                     },
                 };
-                if let Some(res) = resolve_local(&r, &from).or_else(|| env.hooks.resolve(&r, &from)) {
+                if let Some(res) = resolve_local(&r, &from).or_else(|| env.hooks.resolve(&r, &from))
+                {
                     out.push(res);
                 }
             }
@@ -1925,14 +2402,22 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "memberOf" => {
             check_args(name, args, 1, 1)?;
-            let Some(vs) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let Some(vs) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             Ok(opt_bool(env.hooks.member_of(v, &vs)))
         }
         "conformsTo" => {
             check_args(name, args, 1, 1)?;
-            let Some(p) = str_arg(args, 0, ctx_in, env, f)? else { return Ok(vec![]) };
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let Some(p) = str_arg(args, 0, ctx_in, env, f)? else {
+                return Ok(vec![]);
+            };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             if let Some(ctx) = env.ctx {
                 if ctx.structure(&p).is_none() {
                     return err(format!("Unable to resolve profile {p}"));
@@ -1942,24 +2427,39 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         }
         "subsumes" | "subsumedBy" => {
             check_args(name, args, 1, 1)?;
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             let o = eval(&args[0], ctx_in, env, f)?;
-            let Some(w) = single(&o, name)? else { return Ok(vec![]) };
+            let Some(w) = single(&o, name)? else {
+                return Ok(vec![]);
+            };
             let code_of = |x: &Value| -> Option<(String, String)> {
                 match x {
-                    Value::Node(n) => Some((n.tree.child_value(n.id, "system")?.to_string(), n.tree.child_value(n.id, "code")?.to_string())),
+                    Value::Node(n) => Some((
+                        n.tree.child_value(n.id, "system")?.to_string(),
+                        n.tree.child_value(n.id, "code")?.to_string(),
+                    )),
                     _ => None,
                 }
             };
-            let (Some((s1, c1)), Some((s2, c2))) = (code_of(v), code_of(w)) else { return Ok(vec![]) };
+            let (Some((s1, c1)), Some((s2, c2))) = (code_of(v), code_of(w)) else {
+                return Ok(vec![]);
+            };
             if s1 != s2 {
                 return Ok(bool_c(false));
             }
-            Ok(opt_bool(if name == "subsumes" { env.hooks.subsumes(&s1, &c1, &c2) } else { env.hooks.subsumes(&s1, &c2, &c1) }))
+            Ok(opt_bool(if name == "subsumes" {
+                env.hooks.subsumes(&s1, &c1, &c2)
+            } else {
+                env.hooks.subsumes(&s1, &c2, &c1)
+            }))
         }
         "htmlChecks" | "htmlChecks2" => {
             check_args(name, args, 0, 0)?;
-            let Some(v) = single(b, name)? else { return Ok(vec![]) };
+            let Some(v) = single(b, name)? else {
+                return Ok(vec![]);
+            };
             Ok(bool_c(env.hooks.html_checks(v).unwrap_or(true)))
         }
         "elementDefinition" | "slice" | "checkModifiers" => Ok(b.clone()),
@@ -1967,14 +2467,27 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
         "getResourceKey" => Ok(b
             .iter()
             .filter_map(|v| match v {
-                Value::Node(n) if n.node().kind == Kind::Resource => n.tree.child_value(n.id, "id").map(|id| Value::Str(format!("{}/{}", n.node().type_code, id))),
+                Value::Node(n) if n.node().kind == Kind::Resource => n
+                    .tree
+                    .child_value(n.id, "id")
+                    .map(|id| Value::Str(format!("{}/{}", n.node().type_code, id))),
                 _ => None,
             })
             .collect()),
         "getReferenceKey" => Ok(b
             .iter()
             .filter_map(|v| match v {
-                Value::Node(n) => n.tree.child_value(n.id, "reference").map(|r| Value::Str(r.rsplit('/').take(2).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("/"))),
+                Value::Node(n) => n.tree.child_value(n.id, "reference").map(|r| {
+                    Value::Str(
+                        r.rsplit('/')
+                            .take(2)
+                            .collect::<Vec<_>>()
+                            .into_iter()
+                            .rev()
+                            .collect::<Vec<_>>()
+                            .join("/"),
+                    )
+                }),
                 _ => None,
             })
             .collect()),
@@ -1982,9 +2495,16 @@ fn func(name: &str, b: &Collection, args: &[Expr], input: &Collection, env: &Env
     }
 }
 
-fn conv(name: &str, b: &Collection, args: &[Expr], fun: impl Fn(&Value) -> Option<Value>) -> R<Collection> {
+fn conv(
+    name: &str,
+    b: &Collection,
+    args: &[Expr],
+    fun: impl Fn(&Value) -> Option<Value>,
+) -> R<Collection> {
     check_args(name, args, 0, 0)?;
-    let Some(v) = single(b, name)? else { return Ok(vec![]) };
+    let Some(v) = single(b, name)? else {
+        return Ok(vec![]);
+    };
     let r = fun(v);
     if name.starts_with("convertsTo") {
         Ok(bool_c(r.is_some()))
@@ -2002,16 +2522,19 @@ pub fn resolve_local(reference: &str, from: &NodeRef) -> Option<Value> {
         loop {
             for c in tree.children_named(r, "contained") {
                 if tree.child_value(c, "id") == Some(id) {
-                    return Some(Value::Node(NodeRef { tree: tree.clone(), id: c }));
+                    return Some(Value::Node(NodeRef {
+                        tree: tree.clone(),
+                        id: c,
+                    }));
                 }
             }
             if id.is_empty() {
-                return Some(Value::Node(NodeRef { tree: tree.clone(), id: r }));
+                return Some(Value::Node(NodeRef {
+                    tree: tree.clone(),
+                    id: r,
+                }));
             }
-            match tree.node(r).parent {
-                Some(p) => r = tree.resource_of(p),
-                None => return None,
-            }
+            r = tree.resource_of(tree.node(r).parent?);
         }
     }
     // bundle entries
@@ -2023,15 +2546,23 @@ pub fn resolve_local(reference: &str, from: &NodeRef) -> Option<Value> {
                 let full = tree.child_value(e, "fullUrl");
                 let res = tree.child(e, "resource");
                 if let (Some(fu), Some(res)) = (full, res) {
-                    if fu == reference || fu.ends_with(&format!("/{reference}")) && reference.contains('/') {
-                        return Some(Value::Node(NodeRef { tree: tree.clone(), id: res }));
+                    if fu == reference
+                        || fu.ends_with(&format!("/{reference}")) && reference.contains('/')
+                    {
+                        return Some(Value::Node(NodeRef {
+                            tree: tree.clone(),
+                            id: res,
+                        }));
                     }
                 }
                 if let Some(res) = res {
                     let rt = &tree.node(res).type_code;
                     if let Some(id) = tree.child_value(res, "id") {
                         if reference == format!("{rt}/{id}") {
-                            return Some(Value::Node(NodeRef { tree: tree.clone(), id: res }));
+                            return Some(Value::Node(NodeRef {
+                                tree: tree.clone(),
+                                id: res,
+                            }));
                         }
                     }
                 }

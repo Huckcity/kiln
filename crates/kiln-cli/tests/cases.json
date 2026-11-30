@@ -1,0 +1,23 @@
+[
+  {"file": "patient-ok.json", "errors": 0},
+  {"file": "patient-ok.xml", "errors": 0},
+  {"file": "patient-unknown-prop.json", "errors": 1, "rules": ["unknown-property"]},
+  {"file": "patient-bad-date.json", "errors": 1, "rules": ["primitive-format"]},
+  {"file": "patient-bad-gender.json", "errors": 2, "rules": ["binding-required"]},
+  {"file": "patient-array-expected.json", "errors": 1, "rules": ["json-array-required"]},
+  {"file": "patient-wrong-json-type.json", "errors": 1, "rules": ["json-type"]},
+  {"file": "observation-missing-code.json", "errors": 1, "rules": ["cardinality-min"]},
+  {"file": "observation-bad-ucum.json", "errors": 1, "rules": ["ucum-invalid"]},
+  {"file": "observation-invariant.json", "rules": ["invariant"]},
+  {"file": "patient-unknown-extension.json", "errors": 1, "rules": ["extension-unknown"]},
+  {"file": "patient-extension-context.json", "errors": 1, "rules": ["extension-context"]},
+  {"file": "patient-contained-unreferenced.json", "errors": 1, "rules": ["invariant"]},
+  {"file": "patient-reference-type.json", "errors": 1, "rules": ["ref-target-type"]},
+  {"file": "patient-narrative-script.json", "rules": ["xhtml-element"]},
+  {"file": "bundle-relative-fullurl.json", "rules": ["bundle-fullurl-absolute"]},
+  {"file": "patient-xml-order.xml", "errors": 1, "rules": ["xml-order"]},
+  {"file": "json-syntax.json", "errors": 1, "rules": ["json-syntax-recovered"]},
+  {"file": "qr-not-enabled.json", "errors": 1, "rules": ["qr-not-enabled"]},
+  {"file": "profile-patient-good.json", "load": ["profile-adult-patient.json"], "errors": 0},
+  {"file": "profile-patient-bad.json", "load": ["profile-adult-patient.json"], "rules": ["cardinality-min", "fixed-value", "slice-min"]}
+]

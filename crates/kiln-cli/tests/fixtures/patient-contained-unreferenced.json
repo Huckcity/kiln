@@ -1,0 +1,1 @@
+{"resourceType":"Patient","id":"p9","contained":[{"resourceType":"Organization","id":"org1","name":"Acme"}],"gender":"male"}

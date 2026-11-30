@@ -43,7 +43,11 @@ fn norm(j: &Json, path: &str, diffs: &mut Vec<String>, other: &Json) {
             if x != y {
                 let xs = format!("{:?}", x);
                 let ys = format!("{:?}", y);
-                diffs.push(format!("{path}: {} vs {}", &xs[..xs.len().min(80)], &ys[..ys.len().min(80)]));
+                diffs.push(format!(
+                    "{path}: {} vs {}",
+                    &xs[..xs.len().min(80)],
+                    &ys[..ys.len().min(80)]
+                ));
             }
         }
     }
@@ -56,12 +60,18 @@ fn main() {
     let xml_dir = Path::new(&args[2]);
     let json_dir = Path::new(&args[3]);
     let (mut n, mut same, mut parse_issues, mut missing) = (0, 0, 0, 0);
-    let mut entries: Vec<_> = std::fs::read_dir(xml_dir).unwrap().map(|e| e.unwrap().path()).collect();
+    let mut entries: Vec<_> = std::fs::read_dir(xml_dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
     entries.sort();
     for p in entries {
         let name = p.file_name().unwrap().to_string_lossy().to_string();
         let stem = name.trim_end_matches(".xml");
-        let stem = match stem.find('(') { Some(i) => &stem[..i], None => stem };
+        let stem = match stem.find('(') {
+            Some(i) => &stem[..i],
+            None => stem,
+        };
         let jname = format!("{stem}.json");
         let jp = json_dir.join(&jname);
         if !jp.exists() {
@@ -85,7 +95,11 @@ fn main() {
         if diffs.is_empty() {
             same += 1;
         } else {
-            println!("DIFF {name}: {} diffs, first: {}", diffs.len(), diffs[..diffs.len().min(3)].join(" | "));
+            println!(
+                "DIFF {name}: {} diffs, first: {}",
+                diffs.len(),
+                diffs[..diffs.len().min(3)].join(" | ")
+            );
         }
     }
     println!("compared {n} (no json twin: {missing}); identical {same}; with parse issues {parse_issues}");

@@ -86,29 +86,48 @@ impl CodeSys {
             url: j.str_at("url").unwrap_or("").to_string(),
             version: j.str_at("version").map(String::from),
             content: j.str_at("content").unwrap_or("complete").to_string(),
-            case_sensitive: j.get("caseSensitive").and_then(|b| b.as_bool()).unwrap_or(true),
+            case_sensitive: j
+                .get("caseSensitive")
+                .and_then(|b| b.as_bool())
+                .unwrap_or(true),
             concepts: HashMap::new(),
             order: Vec::new(),
             status: j.str_at("status").map(String::from),
-            experimental: j.get("experimental").and_then(|b| b.as_bool()).unwrap_or(false),
+            experimental: j
+                .get("experimental")
+                .and_then(|b| b.as_bool())
+                .unwrap_or(false),
             supplements: j.str_at("supplements").map(String::from),
         };
         fn walk(cs: &mut CodeSys, list_: Vec<&Json>, parent: Option<&str>) {
             for c in list_ {
-                let Some(code) = c.str_at("code") else { continue };
+                let Some(code) = c.str_at("code") else {
+                    continue;
+                };
                 let mut abstract_ = false;
                 let mut inactive = false;
                 let mut deprecated = false;
-                let mut parents: Vec<String> = parent.map(|p| vec![p.to_string()]).unwrap_or_default();
+                let mut parents: Vec<String> =
+                    parent.map(|p| vec![p.to_string()]).unwrap_or_default();
                 for p in list(c, "property") {
                     match p.str_at("code") {
-                        Some("notSelectable") | Some("abstract") => abstract_ = p.get("valueBoolean").and_then(|b| b.as_bool()).unwrap_or(false),
+                        Some("notSelectable") | Some("abstract") => {
+                            abstract_ = p
+                                .get("valueBoolean")
+                                .and_then(|b| b.as_bool())
+                                .unwrap_or(false)
+                        }
                         Some("status") => {
                             let v = p.str_at("valueCode").unwrap_or("");
                             inactive = matches!(v, "retired" | "inactive");
                             deprecated = v == "deprecated";
                         }
-                        Some("inactive") => inactive = p.get("valueBoolean").and_then(|b| b.as_bool()).unwrap_or(false),
+                        Some("inactive") => {
+                            inactive = p
+                                .get("valueBoolean")
+                                .and_then(|b| b.as_bool())
+                                .unwrap_or(false)
+                        }
                         Some("deprecated") | Some("deprecationDate") => deprecated = true,
                         Some("parent") | Some("subsumedBy") => {
                             if let Some(v) = p.str_at("valueCode") {
@@ -119,17 +138,41 @@ impl CodeSys {
                     }
                 }
                 for x in list(c, "extension") {
-                    if x.str_at("url") == Some("http://hl7.org/fhir/StructureDefinition/codesystem-concept-comments") {
+                    if x.str_at("url")
+                        == Some(
+                            "http://hl7.org/fhir/StructureDefinition/codesystem-concept-comments",
+                        )
+                    {
                         continue;
                     }
-                    if x.str_at("url") == Some("http://hl7.org/fhir/StructureDefinition/codesystem-deprecated") {
+                    if x.str_at("url")
+                        == Some("http://hl7.org/fhir/StructureDefinition/codesystem-deprecated")
+                    {
                         deprecated = true;
                     }
                 }
-                let designations = list(c, "designation").into_iter().filter_map(|d| d.str_at("value").map(String::from)).collect();
-                let key = if cs.case_sensitive { code.to_string() } else { code.to_lowercase() };
+                let designations = list(c, "designation")
+                    .into_iter()
+                    .filter_map(|d| d.str_at("value").map(String::from))
+                    .collect();
+                let key = if cs.case_sensitive {
+                    code.to_string()
+                } else {
+                    code.to_lowercase()
+                };
                 cs.order.push(key.clone());
-                cs.concepts.insert(key, Concept { code: code.to_string(), display: c.str_at("display").map(String::from), designations, parents, abstract_, inactive, deprecated });
+                cs.concepts.insert(
+                    key,
+                    Concept {
+                        code: code.to_string(),
+                        display: c.str_at("display").map(String::from),
+                        designations,
+                        parents,
+                        abstract_,
+                        inactive,
+                        deprecated,
+                    },
+                );
                 walk(cs, list(c, "concept"), Some(code));
             }
         }
@@ -196,31 +239,54 @@ pub enum Membership {
 
 impl Expansion {
     pub fn contains(&self, system: &str, code: &str, ctx: &Context) -> Membership {
-        if self.excluded.contains(&(system.to_string(), code.to_string())) {
+        if self
+            .excluded
+            .contains(&(system.to_string(), code.to_string()))
+        {
             return Membership::No;
         }
-        if self.codes.contains_key(&(system.to_string(), code.to_string())) {
+        if self
+            .codes
+            .contains_key(&(system.to_string(), code.to_string()))
+        {
             return Membership::Yes;
         }
         // case-insensitive systems
         if let Some(cs) = code_system(ctx, system) {
-            if !cs.case_sensitive && self.codes.keys().any(|(s, c)| s == system && c.eq_ignore_ascii_case(code)) {
+            if !cs.case_sensitive
+                && self
+                    .codes
+                    .keys()
+                    .any(|(s, c)| s == system && c.eq_ignore_ascii_case(code))
+            {
                 return Membership::Yes;
             }
         }
         if self.whole_systems.contains(system) {
             if system == UCUM {
-                return if crate::ucum::validate(code).is_ok() { Membership::Yes } else { Membership::No };
+                return if crate::ucum::validate(code).is_ok() {
+                    Membership::Yes
+                } else {
+                    Membership::No
+                };
             }
             if let Some(cs) = code_system(ctx, system) {
                 if cs.complete() {
-                    return if cs.lookup(code).is_some() { Membership::Yes } else { Membership::No };
+                    return if cs.lookup(code).is_some() {
+                        Membership::Yes
+                    } else {
+                        Membership::No
+                    };
                 }
             }
-            return Membership::Unknown(format!("the code system {system} is not available locally"));
+            return Membership::Unknown(format!(
+                "the code system {system} is not available locally"
+            ));
         }
         if self.unknown_systems.contains(system) {
-            return Membership::Unknown(format!("the code system {system} is not available locally"));
+            return Membership::Unknown(format!(
+                "the code system {system} is not available locally"
+            ));
         }
         if self.incomplete {
             return Membership::Unknown("the value set could not be fully expanded".into());
@@ -229,7 +295,9 @@ impl Expansion {
     }
 
     pub fn display_of(&self, system: &str, code: &str) -> Option<&str> {
-        self.codes.get(&(system.to_string(), code.to_string())).and_then(|d| d.as_deref())
+        self.codes
+            .get(&(system.to_string(), code.to_string()))
+            .and_then(|d| d.as_deref())
     }
 }
 
@@ -238,13 +306,21 @@ pub fn code_system(ctx: &Context, url: &str) -> Option<Arc<CodeSys>> {
     code_system_version(ctx, url, None)
 }
 
-pub fn code_system_version(ctx: &Context, url: &str, version: Option<&str>) -> Option<Arc<CodeSys>> {
+pub fn code_system_version(
+    ctx: &Context,
+    url: &str,
+    version: Option<&str>,
+) -> Option<Arc<CodeSys>> {
     let key = (url.to_string(), version.map(String::from));
     if let Some(v) = ctx.cs_cache.read().unwrap().get(&key) {
         return v.clone();
     }
-    let e = ctx.fetch_version(url, version).filter(|e| e.rtype == "CodeSystem");
-    let cs = e.and_then(|e| e.json()).map(|j| Arc::new(CodeSys::compile(&j)));
+    let e = ctx
+        .fetch_version(url, version)
+        .filter(|e| e.rtype == "CodeSystem");
+    let cs = e
+        .and_then(|e| e.json())
+        .map(|j| Arc::new(CodeSys::compile(&j)));
     ctx.cs_cache.write().unwrap().insert(key, cs.clone());
     cs
 }
@@ -256,7 +332,10 @@ pub fn expand(ctx: &Context, vs_url: &str) -> Arc<Expansion> {
     }
     let mut stack = Vec::new();
     let e = Arc::new(expand_inner(ctx, vs_url, &mut stack));
-    ctx.vs_cache.write().unwrap().insert(vs_url.to_string(), e.clone());
+    ctx.vs_cache
+        .write()
+        .unwrap()
+        .insert(vs_url.to_string(), e.clone());
     e
 }
 
@@ -267,10 +346,23 @@ pub fn expand_json(ctx: &Context, vs: &Json) -> Expansion {
 
 fn expand_inner(ctx: &Context, vs_url: &str, stack: &mut Vec<String>) -> Expansion {
     if stack.iter().any(|s| s == vs_url) {
-        return Expansion { incomplete: true, errors: vec![format!("Circular value set reference {vs_url}")], ..Default::default() };
+        return Expansion {
+            incomplete: true,
+            errors: vec![format!("Circular value set reference {vs_url}")],
+            ..Default::default()
+        };
     }
-    let Some(vs) = ctx.fetch(vs_url).filter(|e| e.rtype == "ValueSet").and_then(|e| e.json()) else {
-        return Expansion { incomplete: true, errors: vec![format!("ValueSet {vs_url} not found")], url: vs_url.to_string(), ..Default::default() };
+    let Some(vs) = ctx
+        .fetch(vs_url)
+        .filter(|e| e.rtype == "ValueSet")
+        .and_then(|e| e.json())
+    else {
+        return Expansion {
+            incomplete: true,
+            errors: vec![format!("ValueSet {vs_url} not found")],
+            url: vs_url.to_string(),
+            ..Default::default()
+        };
     };
     stack.push(vs_url.to_string());
     let e = expand_vs_json(ctx, &vs, stack);
@@ -279,7 +371,15 @@ fn expand_inner(ctx: &Context, vs_url: &str, stack: &mut Vec<String>) -> Expansi
 }
 
 fn expand_vs_json(ctx: &Context, vs: &Json, stack: &mut Vec<String>) -> Expansion {
-    let mut out = Expansion { name: vs.str_at("title").or(vs.str_at("name")).unwrap_or("").to_string(), url: vs.str_at("url").unwrap_or("").to_string(), ..Default::default() };
+    let mut out = Expansion {
+        name: vs
+            .str_at("title")
+            .or(vs.str_at("name"))
+            .unwrap_or("")
+            .to_string(),
+        url: vs.str_at("url").unwrap_or("").to_string(),
+        ..Default::default()
+    };
     if let Some(compose) = vs.get("compose") {
         for inc in list(compose, "include") {
             include(ctx, inc, &mut out, stack, false);
@@ -293,7 +393,10 @@ fn expand_vs_json(ctx: &Context, vs: &Json, stack: &mut Vec<String>) -> Expansio
         fn walk(out: &mut Expansion, c: Vec<&Json>) {
             for x in c {
                 if let (Some(s), Some(code)) = (x.str_at("system"), x.str_at("code")) {
-                    out.codes.insert((s.to_string(), code.to_string()), x.str_at("display").map(String::from));
+                    out.codes.insert(
+                        (s.to_string(), code.to_string()),
+                        x.str_at("display").map(String::from),
+                    );
                 }
                 walk(out, list(x, "contains"));
             }
@@ -311,7 +414,10 @@ fn expand_vs_json(ctx: &Context, vs: &Json, stack: &mut Vec<String>) -> Expansio
 fn include(ctx: &Context, inc: &Json, out: &mut Expansion, stack: &mut Vec<String>, exclude: bool) {
     let system = inc.str_at("system");
     let version = inc.str_at("version");
-    let value_sets: Vec<String> = list(inc, "valueSet").into_iter().filter_map(|v| v.as_str().map(String::from)).collect();
+    let value_sets: Vec<String> = list(inc, "valueSet")
+        .into_iter()
+        .filter_map(|v| v.as_str().map(String::from))
+        .collect();
     // codes selected by system part
     let mut sel: Option<Expansion> = None;
     if let Some(sys) = system {
@@ -322,7 +428,11 @@ fn include(ctx: &Context, inc: &Json, out: &mut Expansion, stack: &mut Vec<Strin
         if !concepts.is_empty() {
             for c in concepts {
                 if let Some(code) = c.str_at("code") {
-                    let display = c.str_at("display").map(String::from).or_else(|| cs.as_ref().and_then(|cs| cs.lookup(code)).and_then(|cc| cc.display.clone()));
+                    let display = c.str_at("display").map(String::from).or_else(|| {
+                        cs.as_ref()
+                            .and_then(|cs| cs.lookup(code))
+                            .and_then(|cc| cc.display.clone())
+                    });
                     e.codes.insert((sys.to_string(), code.to_string()), display);
                     if let Some(cs) = &cs {
                         if cs.complete() && cs.lookup(code).is_none() {
@@ -337,7 +447,8 @@ fn include(ctx: &Context, inc: &Json, out: &mut Expansion, stack: &mut Vec<Strin
                     for key in &cs.order {
                         let con = &cs.concepts[key];
                         if filters.iter().all(|f| filter_match(cs, con, f)) {
-                            e.codes.insert((sys.to_string(), con.code.clone()), con.display.clone());
+                            e.codes
+                                .insert((sys.to_string(), con.code.clone()), con.display.clone());
                         }
                     }
                     if cs.content == "fragment" {
@@ -359,7 +470,8 @@ fn include(ctx: &Context, inc: &Json, out: &mut Expansion, stack: &mut Vec<Strin
                 Some(cs) if cs.complete() => {
                     for key in &cs.order {
                         let con = &cs.concepts[key];
-                        e.codes.insert((sys.to_string(), con.code.clone()), con.display.clone());
+                        e.codes
+                            .insert((sys.to_string(), con.code.clone()), con.display.clone());
                     }
                 }
                 Some(_) => {
@@ -394,7 +506,8 @@ fn include(ctx: &Context, inc: &Json, out: &mut Expansion, stack: &mut Vec<Strin
     let result: Expansion = match sel {
         Some(mut e) => {
             for ve in &vs_exps {
-                e.codes.retain(|k, _| ve.codes.contains_key(k) || ve.whole_systems.contains(&k.0));
+                e.codes
+                    .retain(|k, _| ve.codes.contains_key(k) || ve.whole_systems.contains(&k.0));
                 e.incomplete |= ve.incomplete;
             }
             e
@@ -442,7 +555,9 @@ fn filter_match(cs: &CodeSys, con: &Concept, f: &Json) -> bool {
         ("concept" | "code", "generalizes") => cs.is_a(val, &con.code),
         ("concept" | "code", "in") => val.split(',').any(|v| v.trim() == con.code),
         ("concept" | "code", "not-in") => !val.split(',').any(|v| v.trim() == con.code),
-        ("concept" | "code", "regex") => regex::Regex::new(&format!("^(?:{val})$")).map(|r| r.is_match(&con.code)).unwrap_or(false),
+        ("concept" | "code", "regex") => regex::Regex::new(&format!("^(?:{val})$"))
+            .map(|r| r.is_match(&con.code))
+            .unwrap_or(false),
         ("concept" | "code", "=") => con.code == val,
         ("parent", "=") => con.parents.iter().any(|p| p == val),
         ("child", "exists") => true,
@@ -450,7 +565,14 @@ fn filter_match(cs: &CodeSys, con: &Concept, f: &Json) -> bool {
         ("status", "=") => (val == "retired" || val == "inactive") == con.inactive,
         ("inactive", "=") => (val == "true") == con.inactive,
         ("display", "=") => con.display.as_deref() == Some(val),
-        ("display", "regex") => regex::Regex::new(&format!("^(?:{val})$")).map(|r| con.display.as_deref().map(|d| r.is_match(d)).unwrap_or(false)).unwrap_or(false),
+        ("display", "regex") => regex::Regex::new(&format!("^(?:{val})$"))
+            .map(|r| {
+                con.display
+                    .as_deref()
+                    .map(|d| r.is_match(d))
+                    .unwrap_or(false)
+            })
+            .unwrap_or(false),
         _ => false,
     }
 }

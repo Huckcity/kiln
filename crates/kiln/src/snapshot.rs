@@ -62,21 +62,35 @@ fn compute_ids(elems: &mut [Json]) {
 
 /// Normalise renamed choice paths (Observation.valueQuantity → Observation.value[x] with type Quantity).
 fn normalize_choice(e: &mut Json, base_ids: &[String]) {
-    let Some(id) = get_str(e, "id").map(String::from) else { return };
+    let Some(id) = get_str(e, "id").map(String::from) else {
+        return;
+    };
     let segs: Vec<&str> = id.split('.').collect();
     let mut changed = false;
     let mut out: Vec<String> = Vec::new();
     let mut type_restrict: Option<String> = None;
     for (i, seg) in segs.iter().enumerate() {
-        let candidate = if out.is_empty() { seg.to_string() } else { format!("{}.{}", out.join("."), seg) };
+        let candidate = if out.is_empty() {
+            seg.to_string()
+        } else {
+            format!("{}.{}", out.join("."), seg)
+        };
         let (name, slice) = match seg.split_once(':') {
             Some((n, s)) => (n, Some(s)),
             None => (*seg, None),
         };
-        let exists = base_ids.iter().any(|b| b == &candidate || b.starts_with(&format!("{candidate}.")) || b.starts_with(&format!("{candidate}:")));
+        let exists = base_ids.iter().any(|b| {
+            b == &candidate
+                || b.starts_with(&format!("{candidate}."))
+                || b.starts_with(&format!("{candidate}:"))
+        });
         if i > 0 && !exists && !name.ends_with("[x]") {
             // try to find a choice prefix
-            let prefix = if out.is_empty() { String::new() } else { format!("{}.", out.join(".")) };
+            let prefix = if out.is_empty() {
+                String::new()
+            } else {
+                format!("{}.", out.join("."))
+            };
             let mut found = None;
             for b in base_ids {
                 if let Some(rest) = b.strip_prefix(&prefix) {
@@ -107,14 +121,30 @@ fn normalize_choice(e: &mut Json, base_ids: &[String]) {
     }
     if changed {
         let new_id = out.join(".");
-        let new_path: String = new_id.split('.').map(|seg| seg.split(':').next().unwrap()).collect::<Vec<_>>().join(".");
+        let new_path: String = new_id
+            .split('.')
+            .map(|seg| seg.split(':').next().unwrap())
+            .collect::<Vec<_>>()
+            .join(".");
         set(e, "id", s(&new_id));
         set(e, "path", s(&new_path));
         if let Some(t) = type_restrict {
             if e.get("type").is_none() {
                 let code = crate::structure::lower_first(&t);
-                let code = if crate::context::is_primitive(&code) { code } else { t };
-                set(e, "type", Json::new(JsonKind::Array(vec![Json::new(JsonKind::Object(vec![("code".into(), Pos::default(), s(&code))]))])));
+                let code = if crate::context::is_primitive(&code) {
+                    code
+                } else {
+                    t
+                };
+                set(
+                    e,
+                    "type",
+                    Json::new(JsonKind::Array(vec![Json::new(JsonKind::Object(vec![(
+                        "code".into(),
+                        Pos::default(),
+                        s(&code),
+                    )]))])),
+                );
             }
         }
     }
@@ -183,10 +213,21 @@ fn expand_children(snap: &mut Vec<Json>, idx: usize, ctx: &Context, depth: usize
     let ppath = get_str(&pe, "path").unwrap_or("").to_string();
     // content reference: children come from the referenced element of the base definition
     if let Some(cr) = get_str(&pe, "contentReference") {
-        let target = cr.rsplit_once('#').map(|(_, t)| t).unwrap_or(cr).to_string();
+        let target = cr
+            .rsplit_once('#')
+            .map(|(_, t)| t)
+            .unwrap_or(cr)
+            .to_string();
         let root_type = target.split('.').next().unwrap_or("").to_string();
-        let Some(bsd) = ctx.type_def(&root_type) else { return false };
-        let Some(ti) = bsd.find_by_id(&target).or_else(|| bsd.find_by_path(&target)) else { return false };
+        let Some(bsd) = ctx.type_def(&root_type) else {
+            return false;
+        };
+        let Some(ti) = bsd
+            .find_by_id(&target)
+            .or_else(|| bsd.find_by_path(&target))
+        else {
+            return false;
+        };
         let tid = bsd.elements[ti].id.clone();
         let tpath = bsd.elements[ti].path.clone();
         let kids: Vec<Json> = bsd
@@ -223,7 +264,10 @@ fn expand_children(snap: &mut Vec<Json>, idx: usize, ctx: &Context, depth: usize
         return false;
     };
     let code = t.str_at("code").unwrap_or("");
-    let tref = crate::structure::parse_elemdef(&pe).types.into_iter().next();
+    let tref = crate::structure::parse_elemdef(&pe)
+        .types
+        .into_iter()
+        .next();
     let mut start = 0usize;
     let mut tsd = None;
     if let Some(tr) = &tref {
@@ -247,20 +291,36 @@ fn expand_children(snap: &mut Vec<Json>, idx: usize, ctx: &Context, depth: usize
     let root_id = tsd.elements[start].id.clone();
     let root_path = tsd.elements[start].path.clone();
     let at = children_end(snap, idx);
-    let mut k = 0;
-    for e in tsd.elements.iter().skip(start + 1).take_while(|e| e.id.starts_with(&format!("{root_id}.")) || start == 0) {
+    for (k, e) in tsd
+        .elements
+        .iter()
+        .skip(start + 1)
+        .take_while(|e| e.id.starts_with(&format!("{root_id}.")) || start == 0)
+        .enumerate()
+    {
         let mut c = rebase(&e.raw, &root_id, &pid, &root_path, &ppath);
         if get_str(&c, "id").is_none() {
-            set(&mut c, "id", s(&format!("{}{}", pid, &e.id[root_id.len()..])));
+            set(
+                &mut c,
+                "id",
+                s(&format!("{}{}", pid, &e.id[root_id.len()..])),
+            );
         }
         snap.insert(at + k, c);
-        k += 1;
     }
     true
 }
 
 fn with_type(mut e: Json, code: &str) -> Json {
-    set(&mut e, "type", Json::new(JsonKind::Array(vec![Json::new(JsonKind::Object(vec![("code".into(), Pos::default(), s(code))]))])));
+    set(
+        &mut e,
+        "type",
+        Json::new(JsonKind::Array(vec![Json::new(JsonKind::Object(vec![(
+            "code".into(),
+            Pos::default(),
+            s(code),
+        )]))])),
+    );
     e
 }
 
@@ -286,7 +346,10 @@ fn ensure(snap: &mut Vec<Json>, id: &str, ctx: &Context, depth: usize) -> Option
         let bpath = get_str(&snap[bi], "path").unwrap_or("").to_string();
         let cend = children_end(snap, bi);
         let send = subtree_end(snap, bi);
-        let mut copy: Vec<Json> = snap[bi..cend].iter().map(|e| rebase(e, &bid, id, &bpath, &bpath)).collect();
+        let mut copy: Vec<Json> = snap[bi..cend]
+            .iter()
+            .map(|e| rebase(e, &bid, id, &bpath, &bpath))
+            .collect();
         if let Some(root) = copy.first_mut() {
             set(root, "sliceName", s(&slice_name));
             remove(root, "slicing");
@@ -314,19 +377,25 @@ fn ensure(snap: &mut Vec<Json>, id: &str, ctx: &Context, depth: usize) -> Option
 }
 
 fn merge(target: &mut Json, diff: &Json, profile_url: &str) {
-    let Some(props) = diff.as_object() else { return };
+    let Some(props) = diff.as_object() else {
+        return;
+    };
     for (k, _, v) in props {
         match k.as_str() {
             "id" | "path" => {}
             "constraint" => {
-                let mut existing: Vec<Json> = list(target, "constraint").into_iter().cloned().collect();
+                let mut existing: Vec<Json> =
+                    list(target, "constraint").into_iter().cloned().collect();
                 for c in list(diff, "constraint") {
                     let key = c.str_at("key");
                     let mut c2 = c.clone();
                     if c2.get("source").is_none() {
                         set(&mut c2, "source", s(profile_url));
                     }
-                    if let Some(pos) = existing.iter().position(|x| x.str_at("key") == key && key.is_some()) {
+                    if let Some(pos) = existing
+                        .iter()
+                        .position(|x| x.str_at("key") == key && key.is_some())
+                    {
                         existing[pos] = c2;
                     } else {
                         existing.push(c2);
@@ -363,9 +432,20 @@ pub fn generate(sd: &Json, ctx: &Context) -> Option<Vec<Json>> {
     for e in snap.iter_mut() {
         if e.get("base").is_none() {
             let path = get_str(e, "path").unwrap_or("").to_string();
-            let min = e.get("min").cloned().unwrap_or(Json::new(JsonKind::Number("0".into())));
+            let min = e
+                .get("min")
+                .cloned()
+                .unwrap_or(Json::new(JsonKind::Number("0".into())));
             let max = e.get("max").cloned().unwrap_or(s("*"));
-            set(e, "base", Json::new(JsonKind::Object(vec![("path".into(), Pos::default(), s(&path)), ("min".into(), Pos::default(), min), ("max".into(), Pos::default(), max)])));
+            set(
+                e,
+                "base",
+                Json::new(JsonKind::Object(vec![
+                    ("path".into(), Pos::default(), s(&path)),
+                    ("min".into(), Pos::default(), min),
+                    ("max".into(), Pos::default(), max),
+                ])),
+            );
         }
     }
     // specialisations of a different type (logical models, new resources) need a full snapshot
@@ -374,7 +454,12 @@ pub fn generate(sd: &Json, ctx: &Context) -> Option<Vec<Json>> {
     if derivation == "specialization" && sd_type != base.type_ {
         return None;
     }
-    let mut diff: Vec<Json> = sd.get("differential").and_then(|d| d.get("element")).and_then(|e| e.as_array()).map(|a| a.to_vec()).unwrap_or_default();
+    let mut diff: Vec<Json> = sd
+        .get("differential")
+        .and_then(|d| d.get("element"))
+        .and_then(|e| e.as_array())
+        .map(|a| a.to_vec())
+        .unwrap_or_default();
     // first diff element's path must be rooted at the type
     for e in diff.iter_mut() {
         if let Some(p) = get_str(e, "path").map(String::from) {
@@ -383,18 +468,31 @@ pub fn generate(sd: &Json, ctx: &Context) -> Option<Vec<Json>> {
                 let np = format!("{}{}", base.type_, &p[root.len()..]);
                 set(e, "path", s(&np));
                 if let Some(id) = get_str(e, "id").map(String::from) {
-                    set(e, "id", s(&format!("{}{}", base.type_, &id[root.len().min(id.len())..])));
+                    set(
+                        e,
+                        "id",
+                        s(&format!(
+                            "{}{}",
+                            base.type_,
+                            &id[root.len().min(id.len())..]
+                        )),
+                    );
                 }
             }
         }
     }
     compute_ids(&mut diff);
-    let base_ids: Vec<String> = snap.iter().filter_map(|e| get_str(e, "id").map(String::from)).collect();
+    let base_ids: Vec<String> = snap
+        .iter()
+        .filter_map(|e| get_str(e, "id").map(String::from))
+        .collect();
     for d in diff.iter_mut() {
         normalize_choice(d, &base_ids);
     }
     for d in &diff {
-        let Some(id) = get_str(d, "id").map(String::from) else { continue };
+        let Some(id) = get_str(d, "id").map(String::from) else {
+            continue;
+        };
         let idx = match ensure(&mut snap, &id, ctx, 0) {
             Some(i) => i,
             None => {
@@ -406,7 +504,10 @@ pub fn generate(sd: &Json, ctx: &Context) -> Option<Vec<Json>> {
         merge(&mut target, d, url);
         snap[idx] = target;
         // a type profile on an element means its children come from the profile
-        let has_type_profile = list(d, "type").iter().any(|t| t.get("profile").is_some()) && !list(d, "type").iter().any(|t| t.str_at("code") == Some("Extension"));
+        let has_type_profile = list(d, "type").iter().any(|t| t.get("profile").is_some())
+            && !list(d, "type")
+                .iter()
+                .any(|t| t.str_at("code") == Some("Extension"));
         if has_type_profile {
             let end = children_end(&snap, idx);
             if end > idx + 1 {

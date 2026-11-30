@@ -49,7 +49,12 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId) {
     let Some(val) = n.value.clone() else {
         // no value: must have extensions (ele-1 covers it, but report natively for clarity)
         if n.children.is_empty() {
-            v.error(node, "invalid", "primitive-empty", "Primitive types must have a value or must have child extensions".into());
+            v.error(
+                node,
+                "invalid",
+                "primitive-empty",
+                "Primitive types must have a value or must have child extensions".into(),
+            );
         }
         return;
     };
@@ -61,23 +66,43 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId) {
                 JsonPrim::Number => "number",
                 _ => "string",
             };
-            v.error(node, "invalid", "json-type", format!("Error parsing JSON: the primitive value must be a {w}"));
+            v.error(
+                node,
+                "invalid",
+                "json-type",
+                format!("Error parsing JSON: the primitive value must be a {w}"),
+            );
             return;
         }
     }
     if val.is_empty() {
-        v.error(node, "invalid", "primitive-empty-value", "@value cannot be empty".into());
+        v.error(
+            node,
+            "invalid",
+            "primitive-empty-value",
+            "@value cannot be empty".into(),
+        );
         return;
     }
     if tc != "xhtml" && val.trim().is_empty() {
-        v.error(node, "invalid", "primitive-whitespace", "Primitive values must not be only whitespace".into());
+        v.error(
+            node,
+            "invalid",
+            "primitive-whitespace",
+            "Primitive values must not be only whitespace".into(),
+        );
         return;
     }
     if let Some(re) = regexes().get(tc) {
         if !re.is_match(&val) {
             let msg = match tc {
                 "dateTime" | "date" | "instant" | "time" => {
-                    if tc == "dateTime" && val.contains('T') && !val.ends_with('Z') && !has_tz(&val) && regexes()["dateTime"].is_match(&format!("{val}Z")) {
+                    if tc == "dateTime"
+                        && val.contains('T')
+                        && !val.ends_with('Z')
+                        && !has_tz(&val)
+                        && regexes()["dateTime"].is_match(&format!("{val}Z"))
+                    {
                         "if a date has a time, it must have a timezone".to_string()
                     } else {
                         format!("Not a valid {} ('{}')", tc_desc(tc), val)
@@ -97,36 +122,75 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId) {
             match val.trim_start_matches('+').parse::<i64>() {
                 Ok(i) if i >= i32::MIN as i64 && i <= i32::MAX as i64 => {
                     if tc == "unsignedInt" && i < 0 || tc == "positiveInt" && i < 1 {
-                        v.error(node, "invalid", "primitive-range", format!("The value '{val}' is outside the range of a {tc}"));
+                        v.error(
+                            node,
+                            "invalid",
+                            "primitive-range",
+                            format!("The value '{val}' is outside the range of a {tc}"),
+                        );
                     }
                 }
-                _ => v.error(node, "invalid", "primitive-range", format!("The value '{val}' is outside the range of reasonable integers")),
+                _ => v.error(
+                    node,
+                    "invalid",
+                    "primitive-range",
+                    format!("The value '{val}' is outside the range of reasonable integers"),
+                ),
             }
             if tc == "positiveInt" && val.starts_with('+') {
-                v.error(node, "invalid", "primitive-format", format!("The value '{val}' is not a valid positiveInt"));
+                v.error(
+                    node,
+                    "invalid",
+                    "primitive-format",
+                    format!("The value '{val}' is not a valid positiveInt"),
+                );
             }
         }
         "integer64" => {
             if val.parse::<i64>().is_err() {
-                v.error(node, "invalid", "primitive-range", format!("The value '{val}' is not a valid integer64"));
+                v.error(
+                    node,
+                    "invalid",
+                    "primitive-range",
+                    format!("The value '{val}' is not a valid integer64"),
+                );
             }
         }
         "decimal" => {
             if parse_decimal(&val).is_none() && !val.contains(['e', 'E']) && val.len() < 30 {
-                v.error(node, "invalid", "primitive-format", format!("The value '{val}' is not a valid decimal"));
+                v.error(
+                    node,
+                    "invalid",
+                    "primitive-format",
+                    format!("The value '{val}' is not a valid decimal"),
+                );
             }
         }
         "date" | "dateTime" | "instant" => {
-            let dt = if tc == "date" { DT::parse_date(&val) } else { DT::parse_datetime(&val) };
+            let dt = if tc == "date" {
+                DT::parse_date(&val)
+            } else {
+                DT::parse_datetime(&val)
+            };
             match dt {
                 None => {
                     // regex passed but calendar invalid (e.g. Feb 30)
-                    v.error(node, "invalid", "primitive-format", format!("Not a valid {} ('{}')", tc_desc(tc), val));
+                    v.error(
+                        node,
+                        "invalid",
+                        "primitive-format",
+                        format!("Not a valid {} ('{}')", tc_desc(tc), val),
+                    );
                 }
                 Some(d) => {
                     if let (Some(m), Some(day)) = (d.month, d.day) {
                         if day > days_in_month(d.year, m) {
-                            v.error(node, "invalid", "primitive-format", format!("Not a valid {} ('{}')", tc_desc(tc), val));
+                            v.error(
+                                node,
+                                "invalid",
+                                "primitive-format",
+                                format!("Not a valid {} ('{}')", tc_desc(tc), val),
+                            );
                         }
                     }
                 }
@@ -144,15 +208,31 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId) {
                 );
             }
             use base64::Engine as _;
-            if base64::engine::general_purpose::STANDARD.decode(compact.as_bytes()).is_err() {
-                v.error(node, "invalid", "base64-invalid", "The value is not a valid Base64 value".into());
+            if base64::engine::general_purpose::STANDARD
+                .decode(compact.as_bytes())
+                .is_err()
+            {
+                v.error(
+                    node,
+                    "invalid",
+                    "base64-invalid",
+                    "The value is not a valid Base64 value".into(),
+                );
             }
         }
         "string" | "markdown" => {
             if val.chars().count() > 1024 * 1024 {
-                v.error(node, "too-long", "string-too-long", "value is longer than permitted maximum length of 1 MB (1048576 bytes)".into());
+                v.error(
+                    node,
+                    "too-long",
+                    "string-too-long",
+                    "value is longer than permitted maximum length of 1 MB (1048576 bytes)".into(),
+                );
             }
-            if val.chars().any(|c| (c as u32) < 32 && !matches!(c, '\r' | '\n' | '\t')) {
+            if val
+                .chars()
+                .any(|c| (c as u32) < 32 && !matches!(c, '\r' | '\n' | '\t'))
+            {
                 v.error(node, "invalid", "string-control-chars", "The string value contains text that looks like embedded control characters, which are not allowed".into());
             }
         }
@@ -180,7 +260,12 @@ fn tc_desc(tc: &str) -> &'static str {
 
 fn check_uri(v: &mut VCtx, node: NodeId, tc: &str, val: &str) {
     if val.chars().any(|c| c.is_whitespace()) {
-        v.error(node, "invalid", "uri-whitespace", format!("URI values cannot have whitespace('{val}')"));
+        v.error(
+            node,
+            "invalid",
+            "uri-whitespace",
+            format!("URI values cannot have whitespace('{val}')"),
+        );
         return;
     }
     if tc == "url" && !val.contains(':') && !val.starts_with('#') && !val.starts_with('/') {
@@ -189,38 +274,65 @@ fn check_uri(v: &mut VCtx, node: NodeId, tc: &str, val: &str) {
     if val.starts_with("urn:oid:") && tc != "oid" {
         let re = &regexes()["oid"];
         if !re.is_match(val) {
-            v.error(node, "invalid", "uri-oid", format!("URI values cannot start with urn:oid: unless they are valid OIDs ('{val}')"));
+            v.error(
+                node,
+                "invalid",
+                "uri-oid",
+                format!(
+                    "URI values cannot start with urn:oid: unless they are valid OIDs ('{val}')"
+                ),
+            );
         }
     }
     if val.starts_with("urn:uuid:") && tc != "uuid" {
         let re = &regexes()["uuid-ci"];
         if !re.is_match(val) {
-            v.error(node, "invalid", "uri-uuid", format!("URI values cannot start with urn:uuid: unless they are valid UUIDs ('{val}')"));
+            v.error(
+                node,
+                "invalid",
+                "uri-uuid",
+                format!(
+                    "URI values cannot start with urn:uuid: unless they are valid UUIDs ('{val}')"
+                ),
+            );
         }
     }
 }
 
 /// maxLength / minValue / maxValue declared on the element definition.
 pub(crate) fn check_def_limits(v: &mut VCtx, node: NodeId, ed: &ElemDef) {
-    let Some(val) = v.tree.node(node).value.clone() else { return };
+    let Some(val) = v.tree.node(node).value.clone() else {
+        return;
+    };
     if let Some(ml) = ed.max_length {
         if ml > 0 && val.chars().count() > ml && v.once(node, format!("maxlen|{}", ed.id)) {
-            v.error(node, "too-long", "max-length", format!("value is longer than permitted maximum length of {ml}"));
+            v.error(
+                node,
+                "too-long",
+                "max-length",
+                format!("value is longer than permitted maximum length of {ml}"),
+            );
         }
     }
     let tc = v.tree.node(node).type_code.clone();
     for (bound, is_min) in [(&ed.min_value, true), (&ed.max_value, false)] {
         let Some((_, bj)) = bound else { continue };
-        let Some(b) = super::json_prim_text(bj) else { continue };
+        let Some(b) = super::json_prim_text(bj) else {
+            continue;
+        };
         let ord = match tc.as_str() {
-            "integer" | "decimal" | "unsignedInt" | "positiveInt" | "integer64" => match (parse_decimal(&val), parse_decimal(&b)) {
-                (Some(x), Some(y)) => Some(x.cmp(&y)),
-                _ => None,
-            },
-            "date" | "dateTime" | "instant" => match (DT::parse_datetime(&val), DT::parse_datetime(&b)) {
-                (Some(x), Some(y)) => x.compare(&y),
-                _ => None,
-            },
+            "integer" | "decimal" | "unsignedInt" | "positiveInt" | "integer64" => {
+                match (parse_decimal(&val), parse_decimal(&b)) {
+                    (Some(x), Some(y)) => Some(x.cmp(&y)),
+                    _ => None,
+                }
+            }
+            "date" | "dateTime" | "instant" => {
+                match (DT::parse_datetime(&val), DT::parse_datetime(&b)) {
+                    (Some(x), Some(y)) => x.compare(&y),
+                    _ => None,
+                }
+            }
             "time" => match (DT::parse_time(&val), DT::parse_time(&b)) {
                 (Some(x), Some(y)) => x.compare(&y),
                 _ => None,
@@ -228,11 +340,25 @@ pub(crate) fn check_def_limits(v: &mut VCtx, node: NodeId, ed: &ElemDef) {
             _ => None,
         };
         if let Some(o) = ord {
-            if is_min && o == std::cmp::Ordering::Less && v.once(node, format!("minval|{}", ed.id)) {
-                v.error(node, "invalid", "min-value", format!("value is less than permitted minimum value of {b}"));
+            if is_min && o == std::cmp::Ordering::Less && v.once(node, format!("minval|{}", ed.id))
+            {
+                v.error(
+                    node,
+                    "invalid",
+                    "min-value",
+                    format!("value is less than permitted minimum value of {b}"),
+                );
             }
-            if !is_min && o == std::cmp::Ordering::Greater && v.once(node, format!("maxval|{}", ed.id)) {
-                v.error(node, "invalid", "max-value", format!("value is greater than permitted maximum value of {b}"));
+            if !is_min
+                && o == std::cmp::Ordering::Greater
+                && v.once(node, format!("maxval|{}", ed.id))
+            {
+                v.error(
+                    node,
+                    "invalid",
+                    "max-value",
+                    format!("value is greater than permitted maximum value of {b}"),
+                );
             }
         }
     }

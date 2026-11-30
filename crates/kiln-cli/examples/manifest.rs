@@ -29,8 +29,21 @@ impl Score {
         self.warn_exact += s.warn_exact as usize;
     }
     fn row(&self, name: &str) -> String {
-        let p = |x: usize| if self.tests == 0 { 0.0 } else { 100.0 * x as f64 / self.tests as f64 };
-        format!("| {name} | {} | {:.1}% | {:.1}% | {:.1}% | {:.1}% |", self.tests, p(self.verdict), p(self.exact), p(self.paths), p(self.warn_exact))
+        let p = |x: usize| {
+            if self.tests == 0 {
+                0.0
+            } else {
+                100.0 * x as f64 / self.tests as f64
+            }
+        };
+        format!(
+            "| {name} | {} | {:.1}% | {:.1}% | {:.1}% | {:.1}% |",
+            self.tests,
+            p(self.verdict),
+            p(self.exact),
+            p(self.paths),
+            p(self.warn_exact)
+        )
     }
 }
 
@@ -73,8 +86,18 @@ fn load_expected(path: &Path) -> Option<Vec<Exp>> {
             .into_iter()
             .map(|i| Exp {
                 sev: Severity::parse(i.str_at("severity").unwrap_or("information")),
-                path: i.get("expression").and_then(|e| e.as_array()).and_then(|a| a.first()).and_then(|x| x.as_str()).map(norm_path).unwrap_or_default(),
-                msg: i.get("details").and_then(|d| d.str_at("text")).unwrap_or("").to_string(),
+                path: i
+                    .get("expression")
+                    .and_then(|e| e.as_array())
+                    .and_then(|a| a.first())
+                    .and_then(|x| x.as_str())
+                    .map(norm_path)
+                    .unwrap_or_default(),
+                msg: i
+                    .get("details")
+                    .and_then(|d| d.str_at("text"))
+                    .unwrap_or("")
+                    .to_string(),
             })
             .filter(|e| !(e.sev == Severity::Information && e.msg == "All OK"))
             .collect(),
@@ -90,27 +113,53 @@ fn compare(exp: &[Exp], got: &[Exp]) -> StepResult {
     gp.sort();
     let ew = exp.iter().filter(|e| e.sev == Severity::Warning).count();
     let gw = got.iter().filter(|e| e.sev == Severity::Warning).count();
-    StepResult { verdict: ee.is_empty() == ge.is_empty(), exact: ee.len() == ge.len(), paths: ep == gp, warn_exact: ew == gw }
+    StepResult {
+        verdict: ee.is_empty() == ge.is_empty(),
+        exact: ee.len() == ge.len(),
+        paths: ep == gp,
+        warn_exact: ew == gw,
+    }
 }
 
 fn issues_to_exp(issues: &[Issue]) -> Vec<Exp> {
-    issues.iter().map(|i| Exp { sev: i.severity, path: norm_path(&i.path), msg: i.message.clone() }).collect()
+    issues
+        .iter()
+        .map(|i| Exp {
+            sev: i.severity,
+            path: norm_path(&i.path),
+            msg: i.message.clone(),
+        })
+        .collect()
 }
 
 fn strs(j: &Json, key: &str) -> Vec<String> {
-    kiln::context::list(j, key).into_iter().filter_map(|x| x.as_str().map(String::from)).collect()
+    kiln::context::list(j, key)
+        .into_iter()
+        .filter_map(|x| x.as_str().map(String::from))
+        .collect()
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dir = PathBuf::from(&args[1]);
-    let arg = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+    let arg = |name: &str| {
+        args.iter()
+            .position(|a| a == name)
+            .and_then(|i| args.get(i + 1))
+            .cloned()
+    };
     let version = arg("--version").unwrap_or_else(|| "4.0".into());
     let filter = arg("--filter");
     let out_dir = arg("--out").map(PathBuf::from);
     let verbose = args.iter().any(|a| a == "-v");
-    let tx: Option<Arc<kiln_cli::tx::TxClient>> = arg("--tx").map(|u| Arc::new(kiln_cli::tx::TxClient::new(&u, Some(PathBuf::from("bench/tx-cache")))));
-    let manifest = kiln::json::parse(&std::fs::read_to_string(dir.join("manifest.json")).unwrap()).unwrap();
+    let tx: Option<Arc<kiln_cli::tx::TxClient>> = arg("--tx").map(|u| {
+        Arc::new(kiln_cli::tx::TxClient::new(
+            &u,
+            Some(PathBuf::from("bench/tx-cache")),
+        ))
+    });
+    let manifest =
+        kiln::json::parse(&std::fs::read_to_string(dir.join("manifest.json")).unwrap()).unwrap();
     let mut cache = PackageCache::new();
     cache.verbose = verbose;
 
@@ -119,10 +168,26 @@ fn main() {
     let core = PackageCache::core_for(&version);
     cache.load(&mut base, core).expect("core package");
     let vers = manifest.get("versions");
-    let term_ver = vers.and_then(|v| v.str_at("terminology")).unwrap_or("latest").to_string();
-    let ext_ver = vers.and_then(|v| v.str_at("extensions")).unwrap_or("latest").to_string();
-    let rsuffix = if version.starts_with('5') { "r5" } else if version.starts_with("4.3") { "r4b" } else { "r4" };
-    for spec in [format!("hl7.terminology.{rsuffix}#{term_ver}"), format!("hl7.fhir.uv.extensions.{rsuffix}#{ext_ver}"), format!("hl7.fhir.uv.tools.{rsuffix}")] {
+    let term_ver = vers
+        .and_then(|v| v.str_at("terminology"))
+        .unwrap_or("latest")
+        .to_string();
+    let ext_ver = vers
+        .and_then(|v| v.str_at("extensions"))
+        .unwrap_or("latest")
+        .to_string();
+    let rsuffix = if version.starts_with('5') {
+        "r5"
+    } else if version.starts_with("4.3") {
+        "r4b"
+    } else {
+        "r4"
+    };
+    for spec in [
+        format!("hl7.terminology.{rsuffix}#{term_ver}"),
+        format!("hl7.fhir.uv.extensions.{rsuffix}#{ext_ver}"),
+        format!("hl7.fhir.uv.tools.{rsuffix}"),
+    ] {
         if let Err(e) = cache.load(&mut base, &spec) {
             eprintln!("warning: {spec}: {e}");
         }
@@ -137,7 +202,11 @@ fn main() {
     let mut skipped = 0;
     let t0 = std::time::Instant::now();
     let mut kiln_ms = 0.0f64;
-    for suite in manifest.get("suites").and_then(|s| s.as_array()).unwrap_or(&[]) {
+    for suite in manifest
+        .get("suites")
+        .and_then(|s| s.as_array())
+        .unwrap_or(&[])
+    {
         let sname = suite.str_at("name").unwrap_or("?").to_string();
         for sub in kiln::context::list(suite, "suites") {
             if sub.str_at("version") != Some(version.as_str()) {
@@ -154,7 +223,9 @@ fn main() {
                     continue;
                 }
                 let file = t.str_at("file").unwrap_or("").to_string();
-                if !(file.ends_with(".json") || file.ends_with(".xml")) || t.get("logical").is_some() {
+                if !(file.ends_with(".json") || file.ends_with(".xml"))
+                    || t.get("logical").is_some()
+                {
                     skipped += 1;
                     continue;
                 }
@@ -205,12 +276,16 @@ fn main() {
                 if let Some(d) = t.str_at("allowed-extension-domain") {
                     opts.allowed_extension_domains.push(d.to_string());
                 }
-                opts.allowed_extension_domains.extend(strs(t, "allowed-extension-domains"));
+                opts.allowed_extension_domains
+                    .extend(strs(t, "allowed-extension-domains"));
                 opts.examples_mode = t.get("examples").and_then(|b| b.as_bool()).unwrap_or(false);
                 if t.str_at("wrong-displays") == Some("warning") {
                     opts.wrong_display = Severity::Warning;
                 }
-                opts.allow_comments = t.get("allow-comments").and_then(|b| b.as_bool()).unwrap_or(false);
+                opts.allow_comments = t
+                    .get("allow-comments")
+                    .and_then(|b| b.as_bool())
+                    .unwrap_or(false);
                 let text = match std::fs::read_to_string(dir.join(&file)) {
                     Ok(t) => t,
                     Err(_) => {
@@ -219,18 +294,33 @@ fn main() {
                     }
                 };
                 let ctx = Arc::new(ctx);
-                let extra: Vec<String> = t.get("profile").and_then(|p| p.str_at("source")).filter(|s| s.starts_with("http")).map(|s| vec![s.to_string()]).unwrap_or_default();
-                let ctx = if std::env::var("KILN_NO_AUTOLOAD").is_ok() { ctx } else { kiln_cli::autoload::augment(&ctx, &text, &extra, &cache) };
+                let extra: Vec<String> = t
+                    .get("profile")
+                    .and_then(|p| p.str_at("source"))
+                    .filter(|s| s.starts_with("http"))
+                    .map(|s| vec![s.to_string()])
+                    .unwrap_or_default();
+                let ctx = if std::env::var("KILN_NO_AUTOLOAD").is_ok() {
+                    ctx
+                } else {
+                    kiln_cli::autoload::augment(&ctx, &text, &extra, &cache)
+                };
                 let mut v = Validator::with_options(ctx.clone(), opts);
                 if let Some(tx) = &tx {
                     v = v.with_terminology(tx.clone());
                 }
                 let t1 = std::time::Instant::now();
-                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| v.validate_text(&text)));
+                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    v.validate_text(&text)
+                }));
                 kiln_ms += t1.elapsed().as_secs_f64() * 1000.0;
                 let got = match outcome {
                     Ok(o) => issues_to_exp(&o.issues),
-                    Err(_) => vec![Exp { sev: Severity::Fatal, path: "PANIC".into(), msg: "panic".into() }],
+                    Err(_) => vec![Exp {
+                        sev: Severity::Fatal,
+                        path: "PANIC".into(),
+                        msg: "panic".into(),
+                    }],
                 };
                 let r = compare(&expected, &got);
                 total.add(&r);
@@ -243,7 +333,10 @@ fn main() {
                     }
                 }
                 if !r.paths {
-                    let mut s = format!("## {sname}/{name} ({file}) verdict={} exact={}\n", r.verdict, r.exact);
+                    let mut s = format!(
+                        "## {sname}/{name} ({file}) verdict={} exact={}\n",
+                        r.verdict, r.exact
+                    );
                     for e in &setup_errors {
                         s.push_str(&format!("  SETUP {e}\n"));
                     }
@@ -257,9 +350,15 @@ fn main() {
                 }
                 // profile step
                 if let Some(pstep) = t.get("profile") {
-                    let Some(src) = pstep.str_at("source") else { continue };
-                    let Some(pj) = pstep.str_at("java") else { continue };
-                    let Some(pexp) = load_expected(&dir.join("outcomes").join(pj)) else { continue };
+                    let Some(src) = pstep.str_at("source") else {
+                        continue;
+                    };
+                    let Some(pj) = pstep.str_at("java") else {
+                        continue;
+                    };
+                    let Some(pexp) = load_expected(&dir.join("outcomes").join(pj)) else {
+                        continue;
+                    };
                     let mut pctx = Context::layered(ctx.clone());
                     for s in strs(pstep, "supporting") {
                         if let Ok(text) = std::fs::read_to_string(dir.join(&s)) {
@@ -272,7 +371,9 @@ fn main() {
                     let mut purl = src.to_string();
                     if !src.starts_with("http") {
                         if let Ok(text) = std::fs::read_to_string(dir.join(src)) {
-                            if let Some(j) = kiln::context::parse_resource_text(&text, src, Some(&pctx)) {
+                            if let Some(j) =
+                                kiln::context::parse_resource_text(&text, src, Some(&pctx))
+                            {
                                 purl = j.str_at("url").unwrap_or(src).to_string();
                             }
                             let _ = pctx.add_file_text(&text, src, "test");
@@ -282,16 +383,28 @@ fn main() {
                     if let Some(tx) = &tx {
                         pv = pv.with_terminology(tx.clone());
                     }
-                    let po = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pv.validate_text_with(&text, &[purl.clone()])));
+                    let po = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        pv.validate_text_with(&text, &[purl.clone()])
+                    }));
                     let pgot = match po {
                         Ok(o) => issues_to_exp(&o.issues),
-                        Err(_) => vec![Exp { sev: Severity::Fatal, path: "PANIC".into(), msg: "panic".into() }],
+                        Err(_) => vec![Exp {
+                            sev: Severity::Fatal,
+                            path: "PANIC".into(),
+                            msg: "panic".into(),
+                        }],
                     };
                     let pr = compare(&pexp, &pgot);
                     total.add(&pr);
-                    by_suite.entry(format!("{sname} (profile)")).or_default().add(&pr);
+                    by_suite
+                        .entry(format!("{sname} (profile)"))
+                        .or_default()
+                        .add(&pr);
                     if !pr.paths {
-                        let mut s = format!("## {sname}/{name} PROFILE {purl} verdict={} exact={}\n", pr.verdict, pr.exact);
+                        let mut s = format!(
+                            "## {sname}/{name} PROFILE {purl} verdict={} exact={}\n",
+                            pr.verdict, pr.exact
+                        );
                         for e in pexp.iter().filter(|e| e.sev.is_error()) {
                             s.push_str(&format!("  JAVA  {} | {}\n", e.path, e.msg));
                         }
@@ -305,7 +418,9 @@ fn main() {
         }
     }
     let mut report = String::new();
-    report.push_str(&format!("# Kiln vs reference validator — fhir-test-cases manifest, FHIR {version}\n\n"));
+    report.push_str(&format!(
+        "# Kiln vs reference validator — fhir-test-cases manifest, FHIR {version}\n\n"
+    ));
     report.push_str("Agreement with the Java reference validator's expected outcomes (errors only unless noted).\n\n");
     report.push_str("| Suite | Steps | Same verdict | Same error count | Same error locations | Same warning count |\n|---|---|---|---|---|---|\n");
     for (s, sc) in &by_suite {
@@ -320,12 +435,19 @@ fn main() {
     report.push_str(&format!("\n\nSkipped (non-FHIR formats / logical models / no expected outcome): {skipped}. Wall time {:.1}s, Kiln validation time {:.0} ms.\n", t0.elapsed().as_secs_f64(), kiln_ms));
     if let Some(tx) = &tx {
         let st = tx.stats.lock().unwrap();
-        report.push_str(&format!("Terminology server {}: {} cached, {} fetched.\n", tx.base, st.0, st.1));
+        report.push_str(&format!(
+            "Terminology server {}: {} cached, {} fetched.\n",
+            tx.base, st.0, st.1
+        ));
     }
     println!("{report}");
     if let Some(od) = out_dir {
         std::fs::create_dir_all(&od).unwrap();
         std::fs::write(od.join(format!("manifest-{version}.md")), &report).unwrap();
-        std::fs::write(od.join(format!("failures-{version}.txt")), failures.join("\n")).unwrap();
+        std::fs::write(
+            od.join(format!("failures-{version}.txt")),
+            failures.join("\n"),
+        )
+        .unwrap();
     }
 }

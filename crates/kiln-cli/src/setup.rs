@@ -68,7 +68,9 @@ pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
         let a = args[i].as_str();
         let mut val = || -> Result<String, String> {
             i += 1;
-            args.get(i).cloned().ok_or_else(|| format!("{a} needs a value"))
+            args.get(i)
+                .cloned()
+                .ok_or_else(|| format!("{a} needs a value"))
         };
         match a {
             "--version-fhir" | "-fv" | "--fhir" => o.fhir = val()?,
@@ -125,7 +127,10 @@ pub fn tx_client(o: &Opts) -> Option<std::sync::Arc<crate::tx::TxClient>> {
     } else {
         base
     };
-    let cache = PackageCache::new().dir.parent().map(|p| p.join("kiln-tx-cache"));
+    let cache = PackageCache::new()
+        .dir
+        .parent()
+        .map(|p| p.join("kiln-tx-cache"));
     Some(std::sync::Arc::new(crate::tx::TxClient::new(&base, cache)))
 }
 
@@ -141,7 +146,11 @@ pub fn build_context(o: &Opts) -> Result<Context, String> {
         } else {
             "r4"
         };
-        for spec in [format!("hl7.terminology.{r}"), format!("hl7.fhir.uv.extensions.{r}"), format!("hl7.fhir.uv.tools.{r}")] {
+        for spec in [
+            format!("hl7.terminology.{r}"),
+            format!("hl7.fhir.uv.extensions.{r}"),
+            format!("hl7.fhir.uv.tools.{r}"),
+        ] {
             if let Err(e) = cache.load(&mut ctx, &spec) {
                 eprintln!("note: could not load {spec}: {e}");
             }
@@ -158,7 +167,8 @@ pub fn build_context(o: &Opts) -> Result<Context, String> {
     for l in &o.loads {
         for f in expand_paths(l) {
             let text = std::fs::read_to_string(&f).map_err(|e| format!("{}: {e}", f.display()))?;
-            ctx.add_file_text(&text, &f.to_string_lossy(), "local").map_err(|e| format!("{}: {e}", f.display()))?;
+            ctx.add_file_text(&text, &f.to_string_lossy(), "local")
+                .map_err(|e| format!("{}: {e}", f.display()))?;
         }
     }
     Ok(ctx)
@@ -168,7 +178,17 @@ pub fn expand_paths(p: &str) -> Vec<PathBuf> {
     let path = Path::new(p);
     if path.is_dir() {
         let mut v: Vec<PathBuf> = std::fs::read_dir(path)
-            .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| matches!(p.extension().and_then(|e| e.to_str()), Some("json") | Some("xml"))).collect())
+            .map(|rd| {
+                rd.filter_map(|e| e.ok())
+                    .map(|e| e.path())
+                    .filter(|p| {
+                        matches!(
+                            p.extension().and_then(|e| e.to_str()),
+                            Some("json") | Some("xml")
+                        )
+                    })
+                    .collect()
+            })
             .unwrap_or_default();
         v.sort();
         v
@@ -176,4 +196,3 @@ pub fn expand_paths(p: &str) -> Vec<PathBuf> {
         vec![path.to_path_buf()]
     }
 }
-

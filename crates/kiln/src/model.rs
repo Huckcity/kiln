@@ -60,7 +60,10 @@ pub struct Tree {
 
 impl Tree {
     pub fn new(format: Format) -> Tree {
-        Tree { nodes: Vec::new(), format }
+        Tree {
+            nodes: Vec::new(),
+            format,
+        }
     }
     pub fn root(&self) -> NodeId {
         0
@@ -77,14 +80,23 @@ impl Tree {
         }
         id
     }
-    pub fn children_named<'a>(&'a self, id: NodeId, name: &'a str) -> impl Iterator<Item = NodeId> + 'a {
-        self.nodes[id].children.iter().copied().filter(move |&c| self.nodes[c].name == name)
+    pub fn children_named<'a>(
+        &'a self,
+        id: NodeId,
+        name: &'a str,
+    ) -> impl Iterator<Item = NodeId> + 'a {
+        self.nodes[id]
+            .children
+            .iter()
+            .copied()
+            .filter(move |&c| self.nodes[c].name == name)
     }
     pub fn child(&self, id: NodeId, name: &str) -> Option<NodeId> {
         self.children_named(id, name).next()
     }
     pub fn child_value(&self, id: NodeId, name: &str) -> Option<&str> {
-        self.child(id, name).and_then(|c| self.nodes[c].value.as_deref())
+        self.child(id, name)
+            .and_then(|c| self.nodes[c].value.as_deref())
     }
     /// Nearest enclosing resource node (including self).
     pub fn resource_of(&self, mut id: NodeId) -> NodeId {

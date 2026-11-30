@@ -1,0 +1,1 @@
+{"resourceType":"Observation","id":"o3","status":"final","code":{"text":"Panel"},"referenceRange":[{"text":"normal"}],"component":[{"code":{"text":"x"}}],"valueString":"a","dataAbsentReason":{"text":"not done"}}

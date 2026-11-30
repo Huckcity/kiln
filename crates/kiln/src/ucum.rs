@@ -20,13 +20,20 @@ struct Table {
 }
 
 fn dec(s: &str) -> Decimal {
-    Decimal::from_str(s).ok().or_else(|| Decimal::from_scientific(s).ok()).unwrap_or(Decimal::ONE)
+    Decimal::from_str(s)
+        .ok()
+        .or_else(|| Decimal::from_scientific(s).ok())
+        .unwrap_or(Decimal::ONE)
 }
 
 fn table() -> &'static Table {
     static T: OnceLock<Table> = OnceLock::new();
     T.get_or_init(|| {
-        let mut t = Table { prefixes: HashMap::new(), bases: Vec::new(), units: HashMap::new() };
+        let mut t = Table {
+            prefixes: HashMap::new(),
+            bases: Vec::new(),
+            units: HashMap::new(),
+        };
         for line in include_str!("../data/ucum.tsv").lines() {
             if line.starts_with('#') {
                 continue;
@@ -41,7 +48,19 @@ fn table() -> &'static Table {
                 }
                 "B" => t.bases.push(f[1].to_string()),
                 _ => {
-                    t.units.insert(f[1].to_string(), UnitDef { metric: f[2] == "1", value: dec(f[3]), expr: f[4].to_string(), special: if f[5] == "0" { String::new() } else { f[5].to_string() } });
+                    t.units.insert(
+                        f[1].to_string(),
+                        UnitDef {
+                            metric: f[2] == "1",
+                            value: dec(f[3]),
+                            expr: f[4].to_string(),
+                            special: if f[5] == "0" {
+                                String::new()
+                            } else {
+                                f[5].to_string()
+                            },
+                        },
+                    );
                 }
             }
         }
@@ -59,10 +78,18 @@ pub struct Canon {
 
 impl Canon {
     fn one() -> Canon {
-        Canon { factor: Decimal::ONE, dims: BTreeMap::new(), special: false }
+        Canon {
+            factor: Decimal::ONE,
+            dims: BTreeMap::new(),
+            special: false,
+        }
     }
     fn mul(mut self, o: &Canon, sign: i32) -> Option<Canon> {
-        self.factor = if sign > 0 { self.factor.checked_mul(o.factor)? } else { self.factor.checked_div(o.factor)? };
+        self.factor = if sign > 0 {
+            self.factor.checked_mul(o.factor)?
+        } else {
+            self.factor.checked_div(o.factor)?
+        };
         for (k, v) in &o.dims {
             *self.dims.entry(k.clone()).or_insert(0) += v * sign;
         }
@@ -76,14 +103,28 @@ impl Canon {
         for _ in 0..e.unsigned_abs() {
             f = f.checked_mul(base)?;
         }
-        self.factor = if e < 0 { Decimal::ONE.checked_div(f)? } else { f };
+        self.factor = if e < 0 {
+            Decimal::ONE.checked_div(f)?
+        } else {
+            f
+        };
         for v in self.dims.values_mut() {
             *v *= e;
         }
         Some(self)
     }
     pub fn key(&self) -> String {
-        self.dims.iter().map(|(k, v)| if *v == 1 { k.clone() } else { format!("{k}{v}") }).collect::<Vec<_>>().join(".")
+        self.dims
+            .iter()
+            .map(|(k, v)| {
+                if *v == 1 {
+                    k.clone()
+                } else {
+                    format!("{k}{v}")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(".")
     }
 }
 
@@ -103,7 +144,11 @@ fn atom_canon(code: &str, depth: usize) -> Option<Canon> {
         c.dims.insert(code.to_string(), 1);
         return Some(c);
     }
-    let mut c = if u.expr.is_empty() || u.expr == "1" { Canon::one() } else { parse_term(&u.expr, depth + 1)? };
+    let mut c = if u.expr.is_empty() || u.expr == "1" {
+        Canon::one()
+    } else {
+        parse_term(&u.expr, depth + 1)?
+    };
     if !u.special.is_empty() {
         c.special = true;
     }
@@ -122,7 +167,8 @@ fn simple_unit(s: &str, depth: usize) -> Option<Canon> {
         if s.len() > plen && s.is_char_boundary(plen) {
             let (p, a) = s.split_at(plen);
             if let Some(pf) = t.prefixes.get(p) {
-                let metric = t.bases.iter().any(|b| b == a) || t.units.get(a).map(|u| u.metric).unwrap_or(false);
+                let metric = t.bases.iter().any(|b| b == a)
+                    || t.units.get(a).map(|u| u.metric).unwrap_or(false);
                 if metric {
                     let mut c = atom_canon(a, depth)?;
                     c.factor = c.factor.checked_mul(*pf)?;
@@ -182,7 +228,13 @@ fn component(s: &str, depth: usize) -> Option<Canon> {
     }
     let e: i32 = s[j..].parse().ok()?;
     let base = &s[..j];
-    if base.ends_with(']') || base.chars().last().map(|c| c.is_ascii_alphabetic() || c == '*' || c == '^' || c == '\'' || c == '%').unwrap_or(false) {
+    if base.ends_with(']')
+        || base
+            .chars()
+            .last()
+            .map(|c| c.is_ascii_alphabetic() || c == '*' || c == '^' || c == '\'' || c == '%')
+            .unwrap_or(false)
+    {
         let c = simple_unit(base, depth)?;
         if c.special && e != 1 {
             return None;
@@ -249,7 +301,9 @@ pub fn validate(code: &str) -> Result<(), String> {
     if code.chars().any(|c| c.is_whitespace()) {
         return Err(format!("The unit '{code}' contains whitespace"));
     }
-    parse_term(code, 0).map(|_| ()).ok_or_else(|| format!("'{code}' is not a valid UCUM unit"))
+    parse_term(code, 0)
+        .map(|_| ())
+        .ok_or_else(|| format!("'{code}' is not a valid UCUM unit"))
 }
 
 /// Canonical dimension key and multiplication factor to canonical units.
@@ -271,7 +325,22 @@ mod tests {
     use super::*;
     #[test]
     fn units() {
-        for u in ["mg", "mg/dL", "mm[Hg]", "kg/m2", "/min", "10*3/uL", "%", "{beats}/min", "[in_i]", "Cel", "[IU]/L", "m.s-2", "1", "ug/(24.h)"] {
+        for u in [
+            "mg",
+            "mg/dL",
+            "mm[Hg]",
+            "kg/m2",
+            "/min",
+            "10*3/uL",
+            "%",
+            "{beats}/min",
+            "[in_i]",
+            "Cel",
+            "[IU]/L",
+            "m.s-2",
+            "1",
+            "ug/(24.h)",
+        ] {
             assert!(validate(u).is_ok(), "{u}");
         }
         for u in ["foo", "mg/", "kgg", "[in_i", "m s"] {
@@ -281,6 +350,9 @@ mod tests {
         let (k2, f2) = canonical("m").unwrap();
         assert_eq!(k1, k2);
         assert_eq!(f1 * Decimal::from(100), f2);
-        assert_eq!(canonical("wk").unwrap().1, canonical("d").unwrap().1 * Decimal::from(7));
+        assert_eq!(
+            canonical("wk").unwrap().1,
+            canonical("d").unwrap().1 * Decimal::from(7)
+        );
     }
 }

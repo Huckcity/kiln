@@ -35,7 +35,11 @@ pub struct JsonError {
 
 impl std::fmt::Display for JsonError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} at line {}, column {}", self.msg, self.pos.line, self.pos.col)
+        write!(
+            f,
+            "{} at line {}, column {}",
+            self.msg, self.pos.line, self.pos.col
+        )
     }
 }
 
@@ -117,7 +121,10 @@ impl Json {
         }
     }
     pub fn new(kind: JsonKind) -> Json {
-        Json { kind, pos: Pos::default() }
+        Json {
+            kind,
+            pos: Pos::default(),
+        }
     }
 
     /// Serialise compactly.
@@ -207,7 +214,12 @@ pub fn write_json_string(out: &mut String, s: &str) {
 
 /// Builder helpers for constructing JSON output.
 pub fn obj(props: Vec<(&str, Json)>) -> Json {
-    Json::new(JsonKind::Object(props.into_iter().map(|(k, v)| (k.to_string(), Pos::default(), v)).collect()))
+    Json::new(JsonKind::Object(
+        props
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), Pos::default(), v))
+            .collect(),
+    ))
 }
 pub fn s(v: &str) -> Json {
     Json::new(JsonKind::String(v.to_string()))
@@ -218,7 +230,16 @@ pub fn arr(v: Vec<Json>) -> Json {
 
 impl<'a> JsonParser<'a> {
     pub fn new(src: &'a str, opts: JsonOptions) -> Self {
-        let mut p = JsonParser { src: src.as_bytes(), i: 0, line: 1, col: 1, opts, comments_seen: false, recovered: Vec::new(), stack: Vec::new() };
+        let mut p = JsonParser {
+            src: src.as_bytes(),
+            i: 0,
+            line: 1,
+            col: 1,
+            opts,
+            comments_seen: false,
+            recovered: Vec::new(),
+            stack: Vec::new(),
+        };
         // skip BOM
         if p.src.starts_with(&[0xEF, 0xBB, 0xBF]) {
             p.i = 3;
@@ -238,7 +259,11 @@ impl<'a> JsonParser<'a> {
     }
 
     fn recover(&mut self, msg: &str) {
-        self.recovered.push(Recovered { msg: msg.to_string(), pos: self.pos(), path: self.stack.clone() });
+        self.recovered.push(Recovered {
+            msg: msg.to_string(),
+            pos: self.pos(),
+            path: self.stack.clone(),
+        });
     }
 
     pub fn parse(mut self) -> Result<(Json, bool), JsonError> {
@@ -252,10 +277,16 @@ impl<'a> JsonParser<'a> {
     }
 
     fn pos(&self) -> Pos {
-        Pos { line: self.line, col: self.col }
+        Pos {
+            line: self.line,
+            col: self.col,
+        }
     }
     fn err(&self, msg: &str) -> JsonError {
-        JsonError { msg: msg.to_string(), pos: self.pos() }
+        JsonError {
+            msg: msg.to_string(),
+            pos: self.pos(),
+        }
     }
     fn peek(&self) -> Option<u8> {
         self.src.get(self.i).copied()
@@ -337,15 +368,24 @@ impl<'a> JsonParser<'a> {
                         let kpos = self.pos();
                         let k = if self.peek() == Some(b'"') {
                             self.string()?
-                        } else if self.peek() == Some(b'}') && (self.opts.allow_comments || self.opts.lenient) {
+                        } else if self.peek() == Some(b'}')
+                            && (self.opts.allow_comments || self.opts.lenient)
+                        {
                             if !self.opts.allow_comments {
-                                self.recover("There is an extra comma at the end of the Object in the JSON");
+                                self.recover(
+                                    "There is an extra comma at the end of the Object in the JSON",
+                                );
                             }
                             self.bump();
                             break;
-                        } else if self.opts.lenient && matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_')) {
+                        } else if self.opts.lenient
+                            && matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_'))
+                        {
                             let st = self.i;
-                            while matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_')) {
+                            while matches!(
+                                self.peek(),
+                                Some(b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_')
+                            ) {
                                 self.bump();
                             }
                             let name = String::from_utf8_lossy(&self.src[st..self.i]).to_string();
@@ -360,17 +400,28 @@ impl<'a> JsonParser<'a> {
                         }
                         self.ws()?;
                         self.stack.push(PathSeg::Key(k.clone()));
-                        let v = if self.opts.lenient && matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_')) && !self.src[self.i..].starts_with(b"true") && !self.src[self.i..].starts_with(b"false") && !self.src[self.i..].starts_with(b"null") {
+                        let v = if self.opts.lenient
+                            && matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_'))
+                            && !self.src[self.i..].starts_with(b"true")
+                            && !self.src[self.i..].starts_with(b"false")
+                            && !self.src[self.i..].starts_with(b"null")
+                        {
                             let vpos = self.pos();
                             let st = self.i;
-                            while matches!(self.peek(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' | b'-' | b'.')) {
+                            while matches!(
+                                self.peek(),
+                                Some(b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_' | b'-' | b'.')
+                            ) {
                                 self.bump();
                             }
                             let word = String::from_utf8_lossy(&self.src[st..self.i]).to_string();
                             self.stack.pop();
                             self.recover(&format!("The JSON property '{k}' has no quotes around the value of the property '{word}'"));
                             self.stack.push(PathSeg::Key(k.clone()));
-                            Json { kind: JsonKind::String(word), pos: vpos }
+                            Json {
+                                kind: JsonKind::String(word),
+                                pos: vpos,
+                            }
                         } else {
                             self.value(depth + 1)?
                         };
@@ -405,9 +456,13 @@ impl<'a> JsonParser<'a> {
                 } else {
                     loop {
                         self.ws()?;
-                        if self.peek() == Some(b']') && (self.opts.allow_comments || self.opts.lenient) {
+                        if self.peek() == Some(b']')
+                            && (self.opts.allow_comments || self.opts.lenient)
+                        {
                             if !self.opts.allow_comments {
-                                self.recover("There is an extra comma at the end of the Array in the JSON");
+                                self.recover(
+                                    "There is an extra comma at the end of the Array in the JSON",
+                                );
                             }
                             self.bump();
                             break;
@@ -425,7 +480,9 @@ impl<'a> JsonParser<'a> {
                                 self.bump();
                                 break;
                             }
-                            Some(b'"' | b'{' | b'[' | b'0'..=b'9' | b'-' | b't' | b'f' | b'n') if self.opts.lenient => {
+                            Some(b'"' | b'{' | b'[' | b'0'..=b'9' | b'-' | b't' | b'f' | b'n')
+                                if self.opts.lenient =>
+                            {
                                 self.recover("A Comma is missing in the JSON");
                                 continue;
                             }
@@ -516,7 +573,10 @@ impl<'a> JsonParser<'a> {
                 self.bump();
             }
             if self.i > start {
-                out.push_str(std::str::from_utf8(&self.src[start..self.i]).map_err(|_| self.err("Invalid UTF-8 in string"))?);
+                out.push_str(
+                    std::str::from_utf8(&self.src[start..self.i])
+                        .map_err(|_| self.err("Invalid UTF-8 in string"))?,
+                );
             }
             match self.bump() {
                 None => return Err(self.err("Unterminated string")),
@@ -533,11 +593,14 @@ impl<'a> JsonParser<'a> {
                     Some(b'u') => {
                         let cp = self.hex4()?;
                         if (0xD800..0xDC00).contains(&cp) {
-                            if self.peek() == Some(b'\\') && self.src.get(self.i + 1) == Some(&b'u') {
+                            if self.peek() == Some(b'\\') && self.src.get(self.i + 1) == Some(&b'u')
+                            {
                                 self.bump();
                                 self.bump();
                                 let lo = self.hex4()?;
-                                let c = 0x10000 + ((cp - 0xD800) << 10) + (lo.wrapping_sub(0xDC00) & 0x3FF);
+                                let c = 0x10000
+                                    + ((cp - 0xD800) << 10)
+                                    + (lo.wrapping_sub(0xDC00) & 0x3FF);
                                 out.push(char::from_u32(c).unwrap_or('\u{FFFD}'));
                             } else {
                                 out.push('\u{FFFD}');
@@ -560,7 +623,9 @@ impl<'a> JsonParser<'a> {
         let mut v = 0u32;
         for _ in 0..4 {
             let c = self.bump().ok_or_else(|| self.err("Bad unicode escape"))?;
-            let d = (c as char).to_digit(16).ok_or_else(|| self.err("Bad unicode escape"))?;
+            let d = (c as char)
+                .to_digit(16)
+                .ok_or_else(|| self.err("Bad unicode escape"))?;
             v = v * 16 + d;
         }
         Ok(v)
@@ -568,7 +633,9 @@ impl<'a> JsonParser<'a> {
 }
 
 pub fn parse(src: &str) -> Result<Json, JsonError> {
-    JsonParser::new(src, JsonOptions::default()).parse().map(|(j, _)| j)
+    JsonParser::new(src, JsonOptions::default())
+        .parse()
+        .map(|(j, _)| j)
 }
 
 #[cfg(test)]
@@ -577,7 +644,10 @@ mod tests {
     #[test]
     fn basics() {
         let j = parse(r#"{"a": [1, 2.50, -3e2], "b": "xé\n", "c": null, "d": true}"#).unwrap();
-        assert_eq!(j.get("a").unwrap().as_array().unwrap()[1].kind, JsonKind::Number("2.50".into()));
+        assert_eq!(
+            j.get("a").unwrap().as_array().unwrap()[1].kind,
+            JsonKind::Number("2.50".into())
+        );
         assert_eq!(j.str_at("b"), Some("xé\n"));
         assert_eq!(j.get("d").unwrap().as_bool(), Some(true));
         let j2 = parse(&j.to_string_compact()).unwrap();

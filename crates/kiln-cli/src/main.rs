@@ -1,15 +1,13 @@
 //! kiln — a fast FHIR validator.
 
-use kiln::outcome::{Outcome, Severity};
-use kiln::validator::{ValidationOptions, Validator};
+use kiln::outcome::Outcome;
+use kiln::validator::Validator;
 use kiln::Context;
 use kiln_cli::packages::PackageCache;
 use kiln_cli::setup::{build_context, expand_paths, parse_opts, tx_client, Opts, HELP};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
-
-
 
 fn print_outcome(file: &str, o: &Outcome, opts: &Opts) {
     match opts.output.as_str() {
@@ -80,7 +78,10 @@ fn cmd_validate(args: &[String]) -> ExitCode {
     match o.output.as_str() {
         "outcome" if json_out.len() == 1 => println!("{}", json_out[0].1.to_string_pretty()),
         "json" | "outcome" => {
-            let arr: Vec<kiln::json::Json> = json_out.into_iter().map(|(n, j)| kiln::json::obj(vec![("file", kiln::json::s(&n)), ("outcome", j)])).collect();
+            let arr: Vec<kiln::json::Json> = json_out
+                .into_iter()
+                .map(|(n, j)| kiln::json::obj(vec![("file", kiln::json::s(&n)), ("outcome", j)]))
+                .collect();
             println!("{}", kiln::json::arr(arr).to_string_pretty());
         }
         _ => {
@@ -125,7 +126,10 @@ fn cmd_fhirpath(args: &[String]) -> ExitCode {
             };
             let (tree, issues) = kiln::parse::parse(&ctx, &text, &Default::default());
             match tree {
-                Some(t) => vec![kiln::fhirpath::Value::Node(kiln::fhirpath::NodeRef { tree: Arc::new(t), id: 0 })],
+                Some(t) => vec![kiln::fhirpath::Value::Node(kiln::fhirpath::NodeRef {
+                    tree: Arc::new(t),
+                    id: 0,
+                })],
                 None => {
                     for i in issues {
                         eprintln!("{}", i.display());
@@ -152,12 +156,17 @@ fn cmd_fhirpath(args: &[String]) -> ExitCode {
         Ok(r) => {
             for v in r {
                 match &v {
-                    kiln::fhirpath::Value::Node(n) if n.node().kind != kiln::model::Kind::Primitive => {
+                    kiln::fhirpath::Value::Node(n)
+                        if n.node().kind != kiln::model::Kind::Primitive =>
+                    {
                         let mut sub = kiln::model::Tree::new(kiln::model::Format::Json);
                         copy_subtree(&n.tree, &mut sub, n.id, None);
                         println!("{}", kiln::compose::to_json(&sub).to_string_compact());
                     }
-                    _ => println!("{}", kiln::fhirpath::value::value_to_string(&v).unwrap_or_else(|| v.type_name())),
+                    _ => println!(
+                        "{}",
+                        kiln::fhirpath::value::value_to_string(&v).unwrap_or_else(|| v.type_name())
+                    ),
                 }
             }
             for (l, t) in env.trace.borrow().iter() {
@@ -172,7 +181,12 @@ fn cmd_fhirpath(args: &[String]) -> ExitCode {
     }
 }
 
-fn copy_subtree(t: &kiln::model::Tree, sub: &mut kiln::model::Tree, id: usize, parent: Option<usize>) {
+fn copy_subtree(
+    t: &kiln::model::Tree,
+    sub: &mut kiln::model::Tree,
+    id: usize,
+    parent: Option<usize>,
+) {
     let mut n = t.node(id).clone();
     n.children = vec![];
     n.parent = parent;
@@ -203,8 +217,14 @@ fn cmd_convert(args: &[String]) -> ExitCode {
     for i in &issues {
         eprintln!("{}", i.display());
     }
-    let Some(tree) = tree else { return ExitCode::from(1) };
-    let out = if args[1].ends_with(".xml") { kiln::compose::to_xml(&tree) } else { kiln::compose::to_json(&tree).to_string_pretty() + "\n" };
+    let Some(tree) = tree else {
+        return ExitCode::from(1);
+    };
+    let out = if args[1].ends_with(".xml") {
+        kiln::compose::to_xml(&tree)
+    } else {
+        kiln::compose::to_json(&tree).to_string_pretty() + "\n"
+    };
     if let Err(e) = std::fs::write(&args[1], out) {
         eprintln!("error: {}: {e}", args[1]);
         return ExitCode::from(2);
@@ -262,14 +282,22 @@ fn cmd_pack(args: &[String]) -> ExitCode {
         i += 1;
     }
     let Some(out) = out else {
-        eprintln!("usage: kiln pack --out bundle.tgz [--name id] [--version v] <package#version>...");
+        eprintln!(
+            "usage: kiln pack --out bundle.tgz [--name id] [--version v] <package#version>..."
+        );
         return ExitCode::from(2);
     };
     let cache = PackageCache::new();
     let mut folders = Vec::new();
     for s in &specs {
-        let (id, v) = s.split_once('#').map(|(a, b)| (a.to_string(), Some(b.to_string()))).unwrap_or((s.clone(), None));
-        match cache.resolve_version(&id, v.as_deref()).and_then(|v| cache.fetch(&id, &v)) {
+        let (id, v) = s
+            .split_once('#')
+            .map(|(a, b)| (a.to_string(), Some(b.to_string())))
+            .unwrap_or((s.clone(), None));
+        match cache
+            .resolve_version(&id, v.as_deref())
+            .and_then(|v| cache.fetch(&id, &v))
+        {
             Ok(f) => folders.push(f),
             Err(e) => {
                 eprintln!("error: {e}");

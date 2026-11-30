@@ -144,7 +144,10 @@ fn value_x(j: &Json, prefix: &str) -> Option<(String, Json)> {
 }
 
 pub fn ext_values<'a>(j: &'a Json, url: &str) -> Vec<&'a Json> {
-    list(j, "extension").into_iter().filter(|e| e.str_at("url") == Some(url)).collect()
+    list(j, "extension")
+        .into_iter()
+        .filter(|e| e.str_at("url") == Some(url))
+        .collect()
 }
 
 pub fn parse_elemdef(e: &Json) -> ElemDef {
@@ -182,18 +185,40 @@ pub fn parse_elemdef(e: &Json) -> ElemDef {
         .collect();
     let binding = e.get("binding").map(|b| {
         let mut additional = vec![];
-        for x in ext_values(b, "http://hl7.org/fhir/tools/StructureDefinition/additional-binding") {
-            let purpose = list(x, "extension").iter().find(|s| s.str_at("url") == Some("purpose")).and_then(|s| s.str_at("valueCode")).unwrap_or("").to_string();
-            let vs = list(x, "extension").iter().find(|s| s.str_at("url") == Some("valueSet")).and_then(|s| s.str_at("valueCanonical")).unwrap_or("").to_string();
+        for x in ext_values(
+            b,
+            "http://hl7.org/fhir/tools/StructureDefinition/additional-binding",
+        ) {
+            let purpose = list(x, "extension")
+                .iter()
+                .find(|s| s.str_at("url") == Some("purpose"))
+                .and_then(|s| s.str_at("valueCode"))
+                .unwrap_or("")
+                .to_string();
+            let vs = list(x, "extension")
+                .iter()
+                .find(|s| s.str_at("url") == Some("valueSet"))
+                .and_then(|s| s.str_at("valueCanonical"))
+                .unwrap_or("")
+                .to_string();
             additional.push((purpose, vs));
         }
-        let max_value_set = ext_values(b, "http://hl7.org/fhir/StructureDefinition/elementdefinition-maxValueSet")
-            .first()
-            .and_then(|x| x.str_at("valueCanonical").or(x.str_at("valueUri")))
-            .map(String::from);
+        let max_value_set = ext_values(
+            b,
+            "http://hl7.org/fhir/StructureDefinition/elementdefinition-maxValueSet",
+        )
+        .first()
+        .and_then(|x| x.str_at("valueCanonical").or(x.str_at("valueUri")))
+        .map(String::from);
         Binding {
             strength: b.str_at("strength").unwrap_or("").to_string(),
-            value_set: b.str_at("valueSet").or(b.get("valueSetReference").and_then(|r| r.str_at("reference"))).or(b.str_at("valueSetUri")).map(String::from),
+            value_set: b
+                .str_at("valueSet")
+                .or(b
+                    .get("valueSetReference")
+                    .and_then(|r| r.str_at("reference")))
+                .or(b.str_at("valueSetUri"))
+                .map(String::from),
             description: b.str_at("description").map(String::from),
             additional,
             max_value_set,
@@ -207,13 +232,21 @@ pub fn parse_elemdef(e: &Json) -> ElemDef {
             human: c.str_at("human").unwrap_or("").to_string(),
             expression: c.str_at("expression").map(String::from),
             source: c.str_at("source").map(String::from),
-            best_practice: ext_values(c, "http://hl7.org/fhir/StructureDefinition/elementdefinition-bestpractice").iter().any(|x| x.get("valueBoolean").and_then(|b| b.as_bool()) == Some(true)),
+            best_practice: ext_values(
+                c,
+                "http://hl7.org/fhir/StructureDefinition/elementdefinition-bestpractice",
+            )
+            .iter()
+            .any(|x| x.get("valueBoolean").and_then(|b| b.as_bool()) == Some(true)),
         })
         .collect();
     let slicing = e.get("slicing").map(|s| Slicing {
         discriminators: list(s, "discriminator")
             .into_iter()
-            .map(|d| Discriminator { kind: d.str_at("type").unwrap_or("value").to_string(), path: d.str_at("path").unwrap_or("$this").to_string() })
+            .map(|d| Discriminator {
+                kind: d.str_at("type").unwrap_or("value").to_string(),
+                path: d.str_at("path").unwrap_or("$this").to_string(),
+            })
             .collect(),
         ordered: s.get("ordered").and_then(|b| b.as_bool()).unwrap_or(false),
         rules: s.str_at("rules").unwrap_or("open").to_string(),
@@ -227,14 +260,23 @@ pub fn parse_elemdef(e: &Json) -> ElemDef {
         _ => 0,
     };
     ElemDef {
-        id: e.str_at("id").map(String::from).unwrap_or_else(|| path.clone()),
+        id: e
+            .str_at("id")
+            .map(String::from)
+            .unwrap_or_else(|| path.clone()),
         name,
         path,
         slice_name: e.str_at("sliceName").map(String::from),
         min,
         max: e.str_at("max").map(parse_card_max).unwrap_or(UNBOUNDED),
-        base_max: e.get("base").and_then(|b| b.str_at("max")).map(parse_card_max),
-        base_path: e.get("base").and_then(|b| b.str_at("path")).map(String::from),
+        base_max: e
+            .get("base")
+            .and_then(|b| b.str_at("max"))
+            .map(parse_card_max),
+        base_path: e
+            .get("base")
+            .and_then(|b| b.str_at("path"))
+            .map(String::from),
         types,
         content_reference: e.str_at("contentReference").map(String::from),
         fixed: value_x(e, "fixed"),
@@ -245,10 +287,22 @@ pub fn parse_elemdef(e: &Json) -> ElemDef {
         max_length,
         min_value: value_x(e, "minValue"),
         max_value: value_x(e, "maxValue"),
-        must_support: e.get("mustSupport").and_then(|b| b.as_bool()).unwrap_or(false),
-        is_modifier: e.get("isModifier").and_then(|b| b.as_bool()).unwrap_or(false),
-        is_summary: e.get("isSummary").and_then(|b| b.as_bool()).unwrap_or(false),
-        representation: list(e, "representation").into_iter().filter_map(|r| r.as_str().map(String::from)).collect(),
+        must_support: e
+            .get("mustSupport")
+            .and_then(|b| b.as_bool())
+            .unwrap_or(false),
+        is_modifier: e
+            .get("isModifier")
+            .and_then(|b| b.as_bool())
+            .unwrap_or(false),
+        is_summary: e
+            .get("isSummary")
+            .and_then(|b| b.as_bool())
+            .unwrap_or(false),
+        representation: list(e, "representation")
+            .into_iter()
+            .filter_map(|r| r.as_str().map(String::from))
+            .collect(),
         short: e.str_at("short").map(String::from),
         children: vec![],
         slices: vec![],
@@ -261,7 +315,11 @@ pub fn parse_elemdef(e: &Json) -> ElemDef {
 impl StructDef {
     pub fn compile(j: &Json, ctx: &Context) -> Option<StructDef> {
         let mut generated = false;
-        let snapshot_elems: Vec<Json> = match j.get("snapshot").and_then(|s| s.get("element")).and_then(|e| e.as_array()) {
+        let snapshot_elems: Vec<Json> = match j
+            .get("snapshot")
+            .and_then(|s| s.get("element"))
+            .and_then(|e| e.as_array())
+        {
             Some(a) if !a.is_empty() => a.to_vec(),
             _ => {
                 generated = true;
@@ -276,11 +334,25 @@ impl StructDef {
             type_: j.str_at("type").unwrap_or("").to_string(),
             kind: j.str_at("kind").unwrap_or("").to_string(),
             abstract_: j.get("abstract").and_then(|b| b.as_bool()).unwrap_or(false),
-            derivation: j.str_at("derivation").unwrap_or("specialization").to_string(),
+            derivation: j
+                .str_at("derivation")
+                .unwrap_or("specialization")
+                .to_string(),
             base_definition: j.str_at("baseDefinition").map(String::from),
             elements,
-            contexts: list(j, "context").into_iter().map(|c| (c.str_at("type").unwrap_or("element").to_string(), c.str_at("expression").unwrap_or("").to_string())).collect(),
-            context_invariants: list(j, "contextInvariant").into_iter().filter_map(|c| c.as_str().map(String::from)).collect(),
+            contexts: list(j, "context")
+                .into_iter()
+                .map(|c| {
+                    (
+                        c.str_at("type").unwrap_or("element").to_string(),
+                        c.str_at("expression").unwrap_or("").to_string(),
+                    )
+                })
+                .collect(),
+            context_invariants: list(j, "contextInvariant")
+                .into_iter()
+                .filter_map(|c| c.as_str().map(String::from))
+                .collect(),
             status: j.str_at("status").map(String::from),
             raw: j.clone(),
             snapshot_generated: generated,
@@ -288,7 +360,11 @@ impl StructDef {
         // R4 contexts can be plain strings (STU3 style "contextType" + "context")
         if sd.contexts.is_empty() {
             if let Some(ct) = j.str_at("contextType") {
-                sd.contexts = list(j, "context").into_iter().filter_map(|c| c.as_str()).map(|c| (ct.to_string(), c.to_string())).collect();
+                sd.contexts = list(j, "context")
+                    .into_iter()
+                    .filter_map(|c| c.as_str())
+                    .map(|c| (ct.to_string(), c.to_string()))
+                    .collect();
             }
         }
         sd.link();
@@ -301,7 +377,10 @@ impl StructDef {
             let path = self.elements[i].path.clone();
             while let Some(&top) = stack.last() {
                 let tp = &self.elements[top].path;
-                if path.len() > tp.len() && path.starts_with(tp.as_str()) && path.as_bytes()[tp.len()] == b'.' {
+                if path.len() > tp.len()
+                    && path.starts_with(tp.as_str())
+                    && path.as_bytes()[tp.len()] == b'.'
+                {
                     break;
                 }
                 // same path: this may be a slice of the top
@@ -335,7 +414,11 @@ impl StructDef {
                 let mut target = b;
                 if let Some(sn) = self.elements[i].slice_name.clone() {
                     if let Some((head, _)) = sn.rsplit_once('/') {
-                        if let Some(&s) = self.elements[b].slices.iter().find(|&&s| self.elements[s].slice_name.as_deref() == Some(head)) {
+                        if let Some(&s) = self.elements[b]
+                            .slices
+                            .iter()
+                            .find(|&&s| self.elements[s].slice_name.as_deref() == Some(head))
+                        {
                             target = s;
                         }
                     }
@@ -369,7 +452,10 @@ impl StructDef {
         }
         if let Some(cr) = &e.content_reference {
             let target = cr.rsplit_once('#').map(|(_, t)| t).unwrap_or(cr);
-            if let Some(t) = self.find_by_id(target).or_else(|| self.find_by_path(target)) {
+            if let Some(t) = self
+                .find_by_id(target)
+                .or_else(|| self.find_by_path(target))
+            {
                 let te = &self.elements[t];
                 if !te.children.is_empty() {
                     return Some(&te.children);
@@ -382,14 +468,17 @@ impl StructDef {
     pub fn content_ref_target(&self, i: usize) -> Option<usize> {
         let cr = self.elements[i].content_reference.as_ref()?;
         let target = cr.rsplit_once('#').map(|(_, t)| t).unwrap_or(cr);
-        self.find_by_id(target).or_else(|| self.find_by_path(target))
+        self.find_by_id(target)
+            .or_else(|| self.find_by_path(target))
     }
 
     pub fn find_by_id(&self, id: &str) -> Option<usize> {
         self.elements.iter().position(|e| e.id == id)
     }
     pub fn find_by_path(&self, path: &str) -> Option<usize> {
-        self.elements.iter().position(|e| e.path == path && e.slice_name.is_none())
+        self.elements
+            .iter()
+            .position(|e| e.path == path && e.slice_name.is_none())
     }
 
     /// Find the child definition of `parent` matching a JSON/XML property name.
@@ -416,7 +505,13 @@ impl StructDef {
                         }
                     }
                     // choice with "*" types (R4 extension value[x] lists them all) or unknown
-                    if rest.chars().next().map(|c| c.is_ascii_uppercase()).unwrap_or(false) && e.types.is_empty() {
+                    if rest
+                        .chars()
+                        .next()
+                        .map(|c| c.is_ascii_uppercase())
+                        .unwrap_or(false)
+                        && e.types.is_empty()
+                    {
                         return Some((k, Some(lower_first(rest))));
                     }
                 }

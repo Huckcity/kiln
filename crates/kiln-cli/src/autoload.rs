@@ -20,7 +20,10 @@ fn registry() -> Vec<(&'static str, &'static str)> {
 pub fn package_for(url: &str) -> Option<&'static str> {
     let mut best: Option<(&str, &str)> = None;
     for (canon, pkg) in registry() {
-        if url.starts_with(canon) && url[canon.len()..].starts_with('/') && best.map(|b| canon.len() > b.0.len()).unwrap_or(true) {
+        if url.starts_with(canon)
+            && url[canon.len()..].starts_with('/')
+            && best.map(|b| canon.len() > b.0.len()).unwrap_or(true)
+        {
             best = Some((canon, pkg));
         }
     }
@@ -33,7 +36,16 @@ fn collect(j: &Json, out: &mut HashSet<String>) {
         JsonKind::Object(props) => {
             for (k, _, v) in props {
                 match (k.as_str(), &v.kind) {
-                    ("url" | "system" | "valueSet" | "profile" | "targetProfile" | "questionnaire" | "instantiatesCanonical", JsonKind::String(s)) => {
+                    (
+                        "url"
+                        | "system"
+                        | "valueSet"
+                        | "profile"
+                        | "targetProfile"
+                        | "questionnaire"
+                        | "instantiatesCanonical",
+                        JsonKind::String(s),
+                    ) => {
                         out.insert(s.clone());
                     }
                     ("profile", JsonKind::Array(a)) => {
@@ -57,7 +69,12 @@ fn collect(j: &Json, out: &mut HashSet<String>) {
 }
 
 /// Return a context with the IG packages needed by `text` loaded (or `base` if none are needed).
-pub fn augment(base: &Arc<Context>, text: &str, extra: &[String], cache: &PackageCache) -> Arc<Context> {
+pub fn augment(
+    base: &Arc<Context>,
+    text: &str,
+    extra: &[String],
+    cache: &PackageCache,
+) -> Arc<Context> {
     let mut urls: HashSet<String> = extra.iter().cloned().collect();
     if let Some(j) = kiln::context::parse_resource_text(text, "x", Some(base)) {
         collect(&j, &mut urls);

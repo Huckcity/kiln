@@ -28,7 +28,11 @@ fn main() {
     let mut trees: HashMap<String, Option<Arc<kiln::model::Tree>>> = HashMap::new();
     let (mut pass, mut fail, mut skipped) = (0, 0, 0);
     let mut by_group: Vec<(String, usize, usize)> = vec![];
-    for group in doc.root_element().children().filter(|n| n.has_tag_name("group")) {
+    for group in doc
+        .root_element()
+        .children()
+        .filter(|n| n.has_tag_name("group"))
+    {
         let gname = group.attribute("name").unwrap_or("").to_string();
         let (mut gp, mut gf) = (0, 0);
         for t in group.children().filter(|n| n.has_tag_name("test")) {
@@ -45,14 +49,24 @@ fn main() {
             let ex = t.children().find(|n| n.has_tag_name("expression")).unwrap();
             let expr_src = ex.text().unwrap_or("").to_string();
             let invalid = ex.attribute("invalid");
-            let outputs: Vec<(Option<String>, String)> = t.children().filter(|n| n.has_tag_name("output")).map(|o| (o.attribute("type").map(String::from), o.text().unwrap_or("").to_string())).collect();
+            let outputs: Vec<(Option<String>, String)> = t
+                .children()
+                .filter(|n| n.has_tag_name("output"))
+                .map(|o| {
+                    (
+                        o.attribute("type").map(String::from),
+                        o.text().unwrap_or("").to_string(),
+                    )
+                })
+                .collect();
             let input: Vec<Value> = match t.attribute("inputfile") {
                 Some(f) => {
                     let tree = trees
                         .entry(f.to_string())
                         .or_insert_with(|| {
                             let txt = std::fs::read_to_string(dir.join(f)).ok()?;
-                            let (tree, issues) = kiln::parse::parse(&ctx, &txt, &Default::default());
+                            let (tree, issues) =
+                                kiln::parse::parse(&ctx, &txt, &Default::default());
                             if !issues.is_empty() && verbose {
                                 eprintln!("parse issues in {f}: {}", issues[0].display());
                             }
@@ -75,21 +89,27 @@ fn main() {
             env.set_var("resource", input.clone());
             env.set_var("rootResource", input.clone());
             env.set_var("context", input.clone());
-            let result = fhirpath::parse(&expr_src).map_err(|e| e.to_string()).and_then(|e| {
-                let mut focus = input.clone();
-                if let Some(c) = t.attribute("context") {
-                    let ce = fhirpath::parse(c).map_err(|e| e.to_string())?;
-                    focus = fhirpath::evaluate(&ce, &input, &env).map_err(|e| e.0)?;
-                }
-                fhirpath::evaluate(&e, &focus, &env).map_err(|e| e.0)
-            });
+            let result = fhirpath::parse(&expr_src)
+                .map_err(|e| e.to_string())
+                .and_then(|e| {
+                    let mut focus = input.clone();
+                    if let Some(c) = t.attribute("context") {
+                        let ce = fhirpath::parse(c).map_err(|e| e.to_string())?;
+                        focus = fhirpath::evaluate(&ce, &input, &env).map_err(|e| e.0)?;
+                    }
+                    fhirpath::evaluate(&e, &focus, &env).map_err(|e| e.0)
+                });
             let predicate = t.attribute("predicate") == Some("true");
             let ok = match (&result, invalid) {
                 (Err(_), Some(_)) => true,
                 (Ok(_), Some(_)) => false,
                 (Err(_), None) => false,
                 (Ok(r), None) => {
-                    let r: Vec<Value> = if predicate { vec![Value::Bool(!r.is_empty())] } else { r.clone() };
+                    let r: Vec<Value> = if predicate {
+                        vec![Value::Bool(!r.is_empty())]
+                    } else {
+                        r.clone()
+                    };
                     let got: Vec<String> = r.iter().map(val_str).collect();
                     let want: Vec<String> = outputs
                         .iter()
@@ -119,7 +139,15 @@ fn main() {
                     Ok(r) => r.iter().map(val_str).collect::<Vec<_>>().join(", "),
                     Err(e) => format!("ERROR {e}"),
                 };
-                let want = if invalid.is_some() { format!("invalid({})", invalid.unwrap()) } else { outputs.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join(", ") };
+                let want = if let Some(inv) = invalid {
+                    format!("invalid({inv})")
+                } else {
+                    outputs
+                        .iter()
+                        .map(|o| o.1.clone())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                };
                 println!("FAIL {gname}/{name}: {expr_src}\n     want [{want}]\n     got  [{got}]");
             }
         }
@@ -132,5 +160,8 @@ fn main() {
             }
         }
     }
-    println!("FHIRPath tests: {pass} passed, {fail} failed, {skipped} skipped (custom mode); {:.1}%", 100.0 * pass as f64 / (pass + fail).max(1) as f64);
+    println!(
+        "FHIRPath tests: {pass} passed, {fail} failed, {skipped} skipped (custom mode); {:.1}%",
+        100.0 * pass as f64 / (pass + fail).max(1) as f64
+    );
 }

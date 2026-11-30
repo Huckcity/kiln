@@ -20,7 +20,9 @@ fn enc(s: &str) -> String {
     let mut o = String::new();
     for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => o.push(b as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                o.push(b as char)
+            }
             _ => o.push_str(&format!("%{b:02X}")),
         }
     }
@@ -45,7 +47,13 @@ impl TxClient {
                 }
             }
         }
-        TxClient { base: base.trim_end_matches('/').to_string(), cache: Mutex::new(cache), cache_file, offline: std::env::var("KILN_OFFLINE").is_ok(), stats: Mutex::new((0, 0)) }
+        TxClient {
+            base: base.trim_end_matches('/').to_string(),
+            cache: Mutex::new(cache),
+            cache_file,
+            offline: std::env::var("KILN_OFFLINE").is_ok(),
+            stats: Mutex::new((0, 0)),
+        }
     }
 
     fn url_for(&self, r: &TxRequest) -> String {
@@ -66,7 +74,15 @@ impl TxClient {
             }
         };
         if let Some(v) = &r.version {
-            q.push(format!("{}={}", if r.value_set.is_some() { "systemVersion" } else { "version" }, enc(v)));
+            q.push(format!(
+                "{}={}",
+                if r.value_set.is_some() {
+                    "systemVersion"
+                } else {
+                    "version"
+                },
+                enc(v)
+            ));
         }
         q.push(format!("code={}", enc(&r.code)));
         if let Some(d) = &r.display {
@@ -84,15 +100,25 @@ impl TxClient {
             return None;
         }
         self.stats.lock().unwrap().1 += 1;
-        let resp = ureq::get(url).header("Accept", "application/fhir+json").header("User-Agent", "kiln-fhir-validator").call();
+        let resp = ureq::get(url)
+            .header("Accept", "application/fhir+json")
+            .header("User-Agent", "kiln-fhir-validator")
+            .call();
         let body = match resp {
             Ok(mut r) => r.body_mut().read_to_string().ok(),
             Err(ureq::Error::StatusCode(code)) if (400..500).contains(&code) => None,
             Err(_) => return None, // network problem: don't cache
         };
-        self.cache.lock().unwrap().insert(url.to_string(), body.clone());
+        self.cache
+            .lock()
+            .unwrap()
+            .insert(url.to_string(), body.clone());
         if let Some(f) = &self.cache_file {
-            if let Ok(mut fh) = std::fs::OpenOptions::new().create(true).append(true).open(f) {
+            if let Ok(mut fh) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(f)
+            {
                 let mut line = String::from("{\"k\":");
                 kiln::json::write_json_string(&mut line, url);
                 line.push_str(",\"v\":");
@@ -109,7 +135,9 @@ impl TxClient {
 }
 
 fn param<'a>(p: &'a Json, name: &str) -> Option<&'a Json> {
-    kiln::context::list(p, "parameter").into_iter().find(|x| x.str_at("name") == Some(name))
+    kiln::context::list(p, "parameter")
+        .into_iter()
+        .find(|x| x.str_at("name") == Some(name))
 }
 
 impl Terminology for TxClient {
@@ -120,13 +148,25 @@ impl Terminology for TxClient {
         if j.str_at("resourceType") != Some("Parameters") {
             return None;
         }
-        let result = param(&j, "result").and_then(|p| p.get("valueBoolean")).and_then(|b| b.as_bool()).unwrap_or(false);
-        let message = param(&j, "message").and_then(|p| p.str_at("valueString")).map(String::from);
-        let display = param(&j, "display").and_then(|p| p.str_at("valueString")).map(String::from);
+        let result = param(&j, "result")
+            .and_then(|p| p.get("valueBoolean"))
+            .and_then(|b| b.as_bool())
+            .unwrap_or(false);
+        let message = param(&j, "message")
+            .and_then(|p| p.str_at("valueString"))
+            .map(String::from);
+        let display = param(&j, "display")
+            .and_then(|p| p.str_at("valueString"))
+            .map(String::from);
         let mut issues = Vec::new();
         if let Some(oo) = param(&j, "issues").and_then(|p| p.get("resource")) {
             for i in kiln::context::list(oo, "issue") {
-                let text = i.get("details").and_then(|d| d.str_at("text")).or(i.str_at("diagnostics")).unwrap_or("").to_string();
+                let text = i
+                    .get("details")
+                    .and_then(|d| d.str_at("text"))
+                    .or(i.str_at("diagnostics"))
+                    .unwrap_or("")
+                    .to_string();
                 if text.is_empty() {
                     continue;
                 }
@@ -139,17 +179,37 @@ impl Terminology for TxClient {
                     .map(|s| s.rsplit('.').next().unwrap_or("").to_string())
                     .unwrap_or_default();
                 // only report problems with the coding itself (value set membership is reported by the binding check)
-                let code = i.get("details").and_then(|d| kiln::context::list(d, "coding").first().and_then(|c| c.str_at("code"))).unwrap_or("");
+                let code = i
+                    .get("details")
+                    .and_then(|d| {
+                        kiln::context::list(d, "coding")
+                            .first()
+                            .and_then(|c| c.str_at("code"))
+                    })
+                    .unwrap_or("");
                 if req.value_set.is_none() && code == "not-in-vs" {
                     continue;
                 }
-                issues.push(TxIssue { severity: Severity::parse(i.str_at("severity").unwrap_or("error")), text, location: loc });
+                issues.push(TxIssue {
+                    severity: Severity::parse(i.str_at("severity").unwrap_or("error")),
+                    text,
+                    location: loc,
+                });
             }
         } else if !result {
             if let Some(m) = &message {
-                issues.push(TxIssue { severity: Severity::Error, text: m.clone(), location: "code".into() });
+                issues.push(TxIssue {
+                    severity: Severity::Error,
+                    text: m.clone(),
+                    location: "code".into(),
+                });
             }
         }
-        Some(TxResponse { result, display, message, issues })
+        Some(TxResponse {
+            result,
+            display,
+            message,
+            issues,
+        })
     }
 }

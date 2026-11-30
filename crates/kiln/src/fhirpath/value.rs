@@ -7,6 +7,8 @@ use rust_decimal::Decimal;
 use std::cmp::Ordering;
 use std::sync::Arc;
 
+type TimeParts = (u32, Option<u32>, Option<u32>, Option<String>, Option<i32>);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DTKind {
     Date,
@@ -65,14 +67,26 @@ impl DT {
             None => None,
         };
         let day = match parts.get(2) {
-            Some(d) => Some(num(d, 2).filter(|d| *d >= 1 && *d <= days_in_month(year, month.unwrap()))?),
+            Some(d) => {
+                Some(num(d, 2).filter(|d| *d >= 1 && *d <= days_in_month(year, month.unwrap()))?)
+            }
             None => None,
         };
-        Some(DT { kind: DTKind::Date, year, month, day, hour: None, minute: None, second: None, frac: None, tz: None })
+        Some(DT {
+            kind: DTKind::Date,
+            year,
+            month,
+            day,
+            hour: None,
+            minute: None,
+            second: None,
+            frac: None,
+            tz: None,
+        })
     }
 
     /// Parse time "hh(:mm(:ss(.fff)?)?)?" with optional timezone (for dateTime use).
-    fn parse_time_parts(s: &str, allow_tz: bool) -> Option<(u32, Option<u32>, Option<u32>, Option<String>, Option<i32>)> {
+    fn parse_time_parts(s: &str, allow_tz: bool) -> Option<TimeParts> {
         let (body, tz) = if allow_tz { split_tz(s)? } else { (s, None) };
         let parts: Vec<&str> = body.split(':').collect();
         if parts.is_empty() || parts.len() > 3 {
@@ -103,7 +117,17 @@ impl DT {
 
     pub fn parse_time(s: &str) -> Option<DT> {
         let (hour, minute, second, frac, _) = Self::parse_time_parts(s, false)?;
-        Some(DT { kind: DTKind::Time, year: 0, month: None, day: None, hour: Some(hour), minute, second, frac, tz: None })
+        Some(DT {
+            kind: DTKind::Time,
+            year: 0,
+            month: None,
+            day: None,
+            hour: Some(hour),
+            minute,
+            second,
+            frac,
+            tz: None,
+        })
     }
 
     pub fn parse_datetime(s: &str) -> Option<DT> {
@@ -179,11 +203,11 @@ impl DT {
 
     /// Convert to a sortable vector of components at full precision, adjusted to UTC when a tz exists.
     fn normalized(&self) -> DT {
-        let Some(tz) = self.tz else { return self.clone() };
-        if tz == 0 || self.minute.is_none() {
-            if self.hour.is_none() {
-                return self.clone();
-            }
+        let Some(tz) = self.tz else {
+            return self.clone();
+        };
+        if (tz == 0 || self.minute.is_none()) && self.hour.is_none() {
+            return self.clone();
         }
         let mut d = self.clone();
         // shift by -tz minutes
@@ -227,10 +251,18 @@ impl DT {
 
     /// Compare: Some(ordering) or None when precision makes the answer unknown.
     pub fn compare(&self, other: &DT) -> Option<Ordering> {
-        if self.tz.is_some() != other.tz.is_some() && self.hour.is_some() && other.hour.is_some() && self.kind != DTKind::Time {
+        if self.tz.is_some() != other.tz.is_some()
+            && self.hour.is_some()
+            && other.hour.is_some()
+            && self.kind != DTKind::Time
+        {
             return None;
         }
-        let (a, b) = if self.tz.is_some() && other.tz.is_some() { (self.normalized(), other.normalized()) } else { (self.clone(), other.clone()) };
+        let (a, b) = if self.tz.is_some() && other.tz.is_some() {
+            (self.normalized(), other.normalized())
+        } else {
+            (self.clone(), other.clone())
+        };
         let fields_a = a.fields();
         let fields_b = b.fields();
         let n = fields_a.len().min(fields_b.len());
@@ -466,15 +498,28 @@ pub fn node_system_value(n: &NodeRef) -> Option<Value> {
             let v = node.value.as_ref()?;
             Some(primitive_value(&node.type_code, v))
         }
-        Kind::Complex if node.type_code == "Quantity" || matches!(node.type_code.as_str(), "Age" | "Duration" | "Distance" | "Count" | "SimpleQuantity" | "MoneyQuantity") => {
+        Kind::Complex
+            if node.type_code == "Quantity"
+                || matches!(
+                    node.type_code.as_str(),
+                    "Age" | "Duration" | "Distance" | "Count" | "SimpleQuantity" | "MoneyQuantity"
+                ) =>
+        {
             let value = n.tree.child_value(n.id, "value")?;
-            let d = Decimal::from_str(value).ok().or_else(|| Decimal::from_scientific(value).ok())?;
+            let d = Decimal::from_str(value)
+                .ok()
+                .or_else(|| Decimal::from_scientific(value).ok())?;
             let code = n.tree.child_value(n.id, "code");
             let system = n.tree.child_value(n.id, "system");
             let unit = match (code, system) {
                 (Some(c), Some("http://unitsofmeasure.org")) => c.to_string(),
                 (Some(c), None) => c.to_string(),
-                _ => n.tree.child_value(n.id, "unit").or(code).unwrap_or("1").to_string(),
+                _ => n
+                    .tree
+                    .child_value(n.id, "unit")
+                    .or(code)
+                    .unwrap_or("1")
+                    .to_string(),
             };
             Some(Value::Quantity(d, unit))
         }
@@ -489,14 +534,26 @@ pub fn primitive_value(type_code: &str, v: &str) -> Value {
             "false" => Value::Bool(false),
             _ => Value::Str(v.to_string()),
         },
-        "integer" | "unsignedInt" | "positiveInt" => v.parse().map(Value::Int).unwrap_or_else(|_| Value::Str(v.to_string())),
-        "integer64" => v.parse().map(Value::Long).unwrap_or_else(|_| Value::Str(v.to_string())),
-        "decimal" => parse_decimal(v).map(Value::Dec).unwrap_or_else(|| Value::Str(v.to_string())),
-        "date" => DT::parse_date(v).map(Value::Date).unwrap_or_else(|| Value::Str(v.to_string())),
-        "dateTime" | "instant" => DT::parse_datetime(v)
-            .map(|d| if d.hour.is_none() && type_code == "dateTime" { Value::DateTime(d) } else { Value::DateTime(d) })
+        "integer" | "unsignedInt" | "positiveInt" => v
+            .parse()
+            .map(Value::Int)
+            .unwrap_or_else(|_| Value::Str(v.to_string())),
+        "integer64" => v
+            .parse()
+            .map(Value::Long)
+            .unwrap_or_else(|_| Value::Str(v.to_string())),
+        "decimal" => parse_decimal(v)
+            .map(Value::Dec)
             .unwrap_or_else(|| Value::Str(v.to_string())),
-        "time" => DT::parse_time(v).map(Value::Time).unwrap_or_else(|| Value::Str(v.to_string())),
+        "date" => DT::parse_date(v)
+            .map(Value::Date)
+            .unwrap_or_else(|| Value::Str(v.to_string())),
+        "dateTime" | "instant" => DT::parse_datetime(v)
+            .map(Value::DateTime)
+            .unwrap_or_else(|| Value::Str(v.to_string())),
+        "time" => DT::parse_time(v)
+            .map(Value::Time)
+            .unwrap_or_else(|| Value::Str(v.to_string())),
         _ => Value::Str(v.to_string()),
     }
 }
@@ -550,8 +607,13 @@ pub fn equals(a: &Value, b: &Value) -> Option<bool> {
         (Value::Node(_), _) | (_, Value::Node(_)) => Some(false),
         (Value::Bool(x), Value::Bool(y)) => Some(x == y),
         (Value::Str(x), Value::Str(y)) => Some(x == y),
-        (Value::Int(_) | Value::Long(_) | Value::Dec(_), Value::Int(_) | Value::Long(_) | Value::Dec(_)) => Some(dec_of(&sa)? == dec_of(&sb)?),
-        (Value::Date(x), Value::Date(y)) | (Value::DateTime(x), Value::DateTime(y)) | (Value::Time(x), Value::Time(y)) => x.compare(y).map(|o| o == Ordering::Equal),
+        (
+            Value::Int(_) | Value::Long(_) | Value::Dec(_),
+            Value::Int(_) | Value::Long(_) | Value::Dec(_),
+        ) => Some(dec_of(&sa)? == dec_of(&sb)?),
+        (Value::Date(x), Value::Date(y))
+        | (Value::DateTime(x), Value::DateTime(y))
+        | (Value::Time(x), Value::Time(y)) => x.compare(y).map(|o| o == Ordering::Equal),
         (Value::Date(x), Value::DateTime(y)) | (Value::DateTime(x), Value::Date(y)) => {
             let mut xx = x.clone();
             xx.kind = DTKind::DateTime;
@@ -559,30 +621,51 @@ pub fn equals(a: &Value, b: &Value) -> Option<bool> {
             yy.kind = DTKind::DateTime;
             xx.compare(&yy).map(|o| o == Ordering::Equal)
         }
-        (Value::Quantity(..), Value::Quantity(..)) => quantity_compare(&sa, &sb, false).map(|o| o == Ordering::Equal),
-        (Value::Obj(x), Value::Obj(y)) => Some(x.len() == y.len() && x.iter().zip(y.iter()).all(|((k1, v1), (k2, v2))| k1 == k2 && equals(v1, v2).unwrap_or(false))),
+        (Value::Quantity(..), Value::Quantity(..)) => {
+            quantity_compare(&sa, &sb, false).map(|o| o == Ordering::Equal)
+        }
+        (Value::Obj(x), Value::Obj(y)) => Some(
+            x.len() == y.len()
+                && x.iter()
+                    .zip(y.iter())
+                    .all(|((k1, v1), (k2, v2))| k1 == k2 && equals(v1, v2).unwrap_or(false)),
+        ),
         _ => Some(false),
     }
 }
 
 fn normalize_ws(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+    s.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
 
 /// Equivalence (~). Never empty.
 pub fn equivalent(a: &Value, b: &Value) -> bool {
-    let (Some(sa), Some(sb)) = (a.to_system(), b.to_system()) else { return false };
+    let (Some(sa), Some(sb)) = (a.to_system(), b.to_system()) else {
+        return false;
+    };
     match (&sa, &sb) {
         (Value::Node(x), Value::Node(y)) => nodes_equal(x, y, true),
         (Value::Str(x), Value::Str(y)) => normalize_ws(x) == normalize_ws(y),
-        (Value::Int(_) | Value::Long(_) | Value::Dec(_), Value::Int(_) | Value::Long(_) | Value::Dec(_)) => {
+        (
+            Value::Int(_) | Value::Long(_) | Value::Dec(_),
+            Value::Int(_) | Value::Long(_) | Value::Dec(_),
+        ) => {
             let (x, y) = (dec_of(&sa).unwrap(), dec_of(&sb).unwrap());
             let p = x.scale().min(y.scale());
             x.round_dp(p) == y.round_dp(p)
         }
-        (Value::Date(x), Value::Date(y)) | (Value::DateTime(x), Value::DateTime(y)) | (Value::Time(x), Value::Time(y)) => x.compare(y) == Some(Ordering::Equal),
-        (Value::Date(_), Value::DateTime(_)) | (Value::DateTime(_), Value::Date(_)) => equals(&sa, &sb).unwrap_or(false),
-        (Value::Quantity(..), Value::Quantity(..)) => quantity_compare(&sa, &sb, true).map(|o| o == Ordering::Equal).unwrap_or(false),
+        (Value::Date(x), Value::Date(y))
+        | (Value::DateTime(x), Value::DateTime(y))
+        | (Value::Time(x), Value::Time(y)) => x.compare(y) == Some(Ordering::Equal),
+        (Value::Date(_), Value::DateTime(_)) | (Value::DateTime(_), Value::Date(_)) => {
+            equals(&sa, &sb).unwrap_or(false)
+        }
+        (Value::Quantity(..), Value::Quantity(..)) => quantity_compare(&sa, &sb, true)
+            .map(|o| o == Ordering::Equal)
+            .unwrap_or(false),
         _ => equals(&sa, &sb).unwrap_or(false),
     }
 }
@@ -602,8 +685,16 @@ fn nodes_equal(x: &NodeRef, y: &NodeRef, equiv: bool) -> bool {
             _ => false,
         };
     }
-    let cx: Vec<_> = nx.children.iter().filter(|&&c| !(equiv && x.tree.node(c).name == "id")).collect();
-    let cy: Vec<_> = ny.children.iter().filter(|&&c| !(equiv && y.tree.node(c).name == "id")).collect();
+    let cx: Vec<_> = nx
+        .children
+        .iter()
+        .filter(|&&c| !(equiv && x.tree.node(c).name == "id"))
+        .collect();
+    let cy: Vec<_> = ny
+        .children
+        .iter()
+        .filter(|&&c| !(equiv && y.tree.node(c).name == "id"))
+        .collect();
     if cx.len() != cy.len() {
         return false;
     }
@@ -613,10 +704,19 @@ fn nodes_equal(x: &NodeRef, y: &NodeRef, equiv: bool) -> bool {
         if na.name != nb.name {
             return false;
         }
-        let ra = NodeRef { tree: x.tree.clone(), id: **a };
-        let rb = NodeRef { tree: y.tree.clone(), id: **b };
+        let ra = NodeRef {
+            tree: x.tree.clone(),
+            id: **a,
+        };
+        let rb = NodeRef {
+            tree: y.tree.clone(),
+            id: **b,
+        };
         let ok = if na.kind == Kind::Primitive && na.value.is_some() && nb.value.is_some() {
-            let (va, vb) = (node_system_value(&ra).unwrap(), node_system_value(&rb).unwrap());
+            let (va, vb) = (
+                node_system_value(&ra).unwrap(),
+                node_system_value(&rb).unwrap(),
+            );
             if equiv {
                 equivalent(&va, &vb)
             } else {
@@ -634,11 +734,19 @@ fn nodes_equal(x: &NodeRef, y: &NodeRef, equiv: bool) -> bool {
 
 /// Compare two system values for ordering (<, >). None = empty result; Err = type error.
 pub fn compare(a: &Value, b: &Value) -> Result<Option<Ordering>, String> {
-    let (sa, sb) = (a.to_system().ok_or("no value")?, b.to_system().ok_or("no value")?);
+    let (sa, sb) = (
+        a.to_system().ok_or("no value")?,
+        b.to_system().ok_or("no value")?,
+    );
     Ok(match (&sa, &sb) {
-        (Value::Int(_) | Value::Long(_) | Value::Dec(_), Value::Int(_) | Value::Long(_) | Value::Dec(_)) => Some(dec_of(&sa).unwrap().cmp(&dec_of(&sb).unwrap())),
+        (
+            Value::Int(_) | Value::Long(_) | Value::Dec(_),
+            Value::Int(_) | Value::Long(_) | Value::Dec(_),
+        ) => Some(dec_of(&sa).unwrap().cmp(&dec_of(&sb).unwrap())),
         (Value::Str(x), Value::Str(y)) => Some(x.cmp(y)),
-        (Value::Date(x), Value::Date(y)) | (Value::DateTime(x), Value::DateTime(y)) | (Value::Time(x), Value::Time(y)) => x.compare(y),
+        (Value::Date(x), Value::Date(y))
+        | (Value::DateTime(x), Value::DateTime(y))
+        | (Value::Time(x), Value::Time(y)) => x.compare(y),
         (Value::Date(x), Value::DateTime(y)) | (Value::DateTime(x), Value::Date(y)) => {
             let mut xx = x.clone();
             xx.kind = DTKind::DateTime;
@@ -647,13 +755,21 @@ pub fn compare(a: &Value, b: &Value) -> Result<Option<Ordering>, String> {
             xx.compare(&yy)
         }
         (Value::Quantity(..), Value::Quantity(..)) => quantity_compare(&sa, &sb, false),
-        _ => return Err(format!("Unable to compare values of type {} and {}", sa.type_name(), sb.type_name())),
+        _ => {
+            return Err(format!(
+                "Unable to compare values of type {} and {}",
+                sa.type_name(),
+                sb.type_name()
+            ))
+        }
     })
 }
 
 /// Compare quantities after unit conversion.
 pub fn quantity_compare(a: &Value, b: &Value, equiv: bool) -> Option<Ordering> {
-    let (Value::Quantity(va, ua), Value::Quantity(vb, ub)) = (a, b) else { return None };
+    let (Value::Quantity(va, ua), Value::Quantity(vb, ub)) = (a, b) else {
+        return None;
+    };
     if ua == ub {
         if equiv {
             let p = va.scale().min(vb.scale());
@@ -681,7 +797,9 @@ pub fn quantity_compare(a: &Value, b: &Value, equiv: bool) -> Option<Ordering> {
     let _ = (ca, cb);
     let ua2 = norm_cal(ua).map(String::from).unwrap_or_else(|| ua.clone());
     let ub2 = norm_cal(ub).map(String::from).unwrap_or_else(|| ub.clone());
-    if calendar_unit(ua).is_some() && norm_cal(ua).is_none() || calendar_unit(ub).is_some() && norm_cal(ub).is_none() {
+    if calendar_unit(ua).is_some() && norm_cal(ua).is_none()
+        || calendar_unit(ub).is_some() && norm_cal(ub).is_none()
+    {
         return None;
     }
     let (ca, fa) = crate::ucum::canonical(&ua2)?;

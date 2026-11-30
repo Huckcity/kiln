@@ -22,7 +22,11 @@ fn group_children(tree: &Tree, id: NodeId) -> Vec<(String, Vec<NodeId>)> {
 fn json_name(tree: &Tree, c: NodeId) -> String {
     let n = tree.node(c);
     if n.is_choice {
-        format!("{}{}", n.name, upper_first(n.type_code.rsplit('/').next().unwrap_or(&n.type_code)))
+        format!(
+            "{}{}",
+            n.name,
+            upper_first(n.type_code.rsplit('/').next().unwrap_or(&n.type_code))
+        )
     } else {
         n.name.clone()
     }
@@ -36,7 +40,10 @@ fn is_repeating(tree: &Tree, c: NodeId) -> bool {
     if n.kind == Kind::Resource {
         return false;
     }
-    n.def.as_ref().map(|(sd, i)| sd.elements[*i].is_repeating()).unwrap_or(false)
+    n.def
+        .as_ref()
+        .map(|(sd, i)| sd.elements[*i].is_repeating())
+        .unwrap_or(false)
 }
 
 fn prim_json(type_code: &str, v: &str) -> Json {
@@ -47,7 +54,10 @@ fn prim_json(type_code: &str, v: &str) -> Json {
             _ => JsonKind::String(v.to_string()),
         },
         "integer" | "decimal" | "unsignedInt" | "positiveInt" => {
-            if crate::json::parse(v).map(|j| matches!(j.kind, JsonKind::Number(_))).unwrap_or(false) {
+            if crate::json::parse(v)
+                .map(|j| matches!(j.kind, JsonKind::Number(_)))
+                .unwrap_or(false)
+            {
                 JsonKind::Number(v.to_string())
             } else {
                 JsonKind::String(v.to_string())
@@ -55,7 +65,10 @@ fn prim_json(type_code: &str, v: &str) -> Json {
         }
         _ => JsonKind::String(v.to_string()),
     };
-    Json { kind, pos: Pos::default() }
+    Json {
+        kind,
+        pos: Pos::default(),
+    }
 }
 
 pub fn to_json(tree: &Tree) -> Json {
@@ -66,28 +79,71 @@ fn node_json(tree: &Tree, id: NodeId) -> Json {
     let n = tree.node(id);
     let mut props: Vec<(String, Pos, Json)> = Vec::new();
     if n.kind == Kind::Resource {
-        props.push(("resourceType".into(), Pos::default(), Json::new(JsonKind::String(n.type_code.clone()))));
+        props.push((
+            "resourceType".into(),
+            Pos::default(),
+            Json::new(JsonKind::String(n.type_code.clone())),
+        ));
     }
     for (key, ids) in group_children(tree, id) {
         let first = tree.node(ids[0]);
         let rep = is_repeating(tree, ids[0]);
         if first.kind == Kind::Primitive {
-            let vals: Vec<Json> = ids.iter().map(|&c| tree.node(c).value.as_deref().map(|v| prim_json(&tree.node(c).type_code, v)).unwrap_or(Json::new(JsonKind::Null))).collect();
+            let vals: Vec<Json> = ids
+                .iter()
+                .map(|&c| {
+                    tree.node(c)
+                        .value
+                        .as_deref()
+                        .map(|v| prim_json(&tree.node(c).type_code, v))
+                        .unwrap_or(Json::new(JsonKind::Null))
+                })
+                .collect();
             let unds: Vec<Json> = ids
                 .iter()
-                .map(|&c| if tree.node(c).children.is_empty() { Json::new(JsonKind::Null) } else { node_json(tree, c) })
+                .map(|&c| {
+                    if tree.node(c).children.is_empty() {
+                        Json::new(JsonKind::Null)
+                    } else {
+                        node_json(tree, c)
+                    }
+                })
                 .collect();
             let any_val = ids.iter().any(|&c| tree.node(c).value.is_some());
             let any_und = ids.iter().any(|&c| !tree.node(c).children.is_empty());
             if any_val {
-                props.push((key.clone(), Pos::default(), if rep { Json::new(JsonKind::Array(vals)) } else { vals.into_iter().next().unwrap() }));
+                props.push((
+                    key.clone(),
+                    Pos::default(),
+                    if rep {
+                        Json::new(JsonKind::Array(vals))
+                    } else {
+                        vals.into_iter().next().unwrap()
+                    },
+                ));
             }
             if any_und {
-                props.push((format!("_{key}"), Pos::default(), if rep { Json::new(JsonKind::Array(unds)) } else { unds.into_iter().next().unwrap() }));
+                props.push((
+                    format!("_{key}"),
+                    Pos::default(),
+                    if rep {
+                        Json::new(JsonKind::Array(unds))
+                    } else {
+                        unds.into_iter().next().unwrap()
+                    },
+                ));
             }
         } else {
             let items: Vec<Json> = ids.iter().map(|&c| node_json(tree, c)).collect();
-            props.push((key, Pos::default(), if rep { Json::new(JsonKind::Array(items)) } else { items.into_iter().next().unwrap() }));
+            props.push((
+                key,
+                Pos::default(),
+                if rep {
+                    Json::new(JsonKind::Array(items))
+                } else {
+                    items.into_iter().next().unwrap()
+                },
+            ));
         }
     }
     Json::new(JsonKind::Object(props))
@@ -169,8 +225,15 @@ fn xml_single(tree: &Tree, c: NodeId, out: &mut String, d: usize) {
     let mut kids = Vec::new();
     for &g in &cn.children {
         let gn = tree.node(g);
-        if gn.kind == Kind::Primitive && (gn.name == "id" || (gn.name == "url" && cn.type_code == "Extension")) && gn.children.is_empty() {
-            attrs.push_str(&format!(" {}=\"{}\"", gn.name, xml_escape(gn.value.as_deref().unwrap_or(""), true)));
+        if gn.kind == Kind::Primitive
+            && (gn.name == "id" || (gn.name == "url" && cn.type_code == "Extension"))
+            && gn.children.is_empty()
+        {
+            attrs.push_str(&format!(
+                " {}=\"{}\"",
+                gn.name,
+                xml_escape(gn.value.as_deref().unwrap_or(""), true)
+            ));
         } else {
             kids.push(g);
         }

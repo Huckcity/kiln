@@ -34,7 +34,10 @@ impl std::fmt::Display for ParseError {
     }
 }
 
-const SYMS: &[&str] = &["<=", ">=", "!=", "!~", "(", ")", "[", "]", "{", "}", ".", ",", "+", "-", "*", "/", "&", "|", "=", "~", "<", ">", "$"];
+const SYMS: &[&str] = &[
+    "<=", ">=", "!=", "!~", "(", ")", "[", "]", "{", "}", ".", ",", "+", "-", "*", "/", "&", "|",
+    "=", "~", "<", ">", "$",
+];
 
 pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
     let b: Vec<char> = src.chars().collect();
@@ -58,7 +61,10 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                 i += 1;
             }
             if i + 1 >= b.len() {
-                return Err(ParseError { msg: "Unterminated comment".into(), pos: i });
+                return Err(ParseError {
+                    msg: "Unterminated comment".into(),
+                    pos: i,
+                });
             }
             i += 2;
             continue;
@@ -68,7 +74,10 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
             while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == '_') {
                 i += 1;
             }
-            out.push(Token { tok: Tok::Ident(b[start..i].iter().collect()), pos: start });
+            out.push(Token {
+                tok: Tok::Ident(b[start..i].iter().collect()),
+                pos: start,
+            });
             continue;
         }
         if c.is_ascii_digit() {
@@ -84,9 +93,15 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
             let text: String = b[start..i].iter().collect();
             if i < b.len() && b[i] == 'L' && !text.contains('.') {
                 i += 1;
-                out.push(Token { tok: Tok::Long(text), pos: start });
+                out.push(Token {
+                    tok: Tok::Long(text),
+                    pos: start,
+                });
             } else {
-                out.push(Token { tok: Tok::Num(text), pos: start });
+                out.push(Token {
+                    tok: Tok::Num(text),
+                    pos: start,
+                });
             }
             continue;
         }
@@ -96,7 +111,10 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
             let mut s = String::new();
             loop {
                 if i >= b.len() {
-                    return Err(ParseError { msg: "Unterminated string".into(), pos: start });
+                    return Err(ParseError {
+                        msg: "Unterminated string".into(),
+                        pos: start,
+                    });
                 }
                 let ch = b[i];
                 if ch == q {
@@ -106,7 +124,10 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                 if ch == '\\' {
                     i += 1;
                     if i >= b.len() {
-                        return Err(ParseError { msg: "Unterminated string".into(), pos: start });
+                        return Err(ParseError {
+                            msg: "Unterminated string".into(),
+                            pos: start,
+                        });
                     }
                     match b[i] {
                         '\'' => s.push('\''),
@@ -120,17 +141,31 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                         't' => s.push('\t'),
                         'u' => {
                             if i + 4 >= b.len() {
-                                return Err(ParseError { msg: "Bad unicode escape".into(), pos: i });
+                                return Err(ParseError {
+                                    msg: "Bad unicode escape".into(),
+                                    pos: i,
+                                });
                             }
                             let hex: String = b[i + 1..i + 5].iter().collect();
                             if !hex.chars().all(|c| c.is_ascii_hexdigit()) {
-                                return Err(ParseError { msg: "Bad unicode escape".into(), pos: i });
+                                return Err(ParseError {
+                                    msg: "Bad unicode escape".into(),
+                                    pos: i,
+                                });
                             }
-                            let cp = u32::from_str_radix(&hex, 16).map_err(|_| ParseError { msg: "Bad unicode escape".into(), pos: i })?;
+                            let cp = u32::from_str_radix(&hex, 16).map_err(|_| ParseError {
+                                msg: "Bad unicode escape".into(),
+                                pos: i,
+                            })?;
                             s.push(char::from_u32(cp).unwrap_or('\u{FFFD}'));
                             i += 4;
                         }
-                        other => return Err(ParseError { msg: format!("Invalid escape \\{other}"), pos: i }),
+                        other => {
+                            return Err(ParseError {
+                                msg: format!("Invalid escape \\{other}"),
+                                pos: i,
+                            })
+                        }
                     }
                     i += 1;
                     continue;
@@ -138,13 +173,23 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                 s.push(ch);
                 i += 1;
             }
-            out.push(Token { tok: if q == '\'' { Tok::Str(s) } else { Tok::Delimited(s) }, pos: start });
+            out.push(Token {
+                tok: if q == '\'' {
+                    Tok::Str(s)
+                } else {
+                    Tok::Delimited(s)
+                },
+                pos: start,
+            });
             continue;
         }
         if c == '@' {
             i += 1;
             let s0 = i;
-            while i < b.len() && (b[i].is_ascii_alphanumeric() || matches!(b[i], '-' | ':' | '.' | '+' | 'T' | 'Z')) {
+            while i < b.len()
+                && (b[i].is_ascii_alphanumeric()
+                    || matches!(b[i], '-' | ':' | '.' | '+' | 'T' | 'Z'))
+            {
                 // a '.' must be followed by a digit to be part of the literal
                 if b[i] == '.' && !(i + 1 < b.len() && b[i + 1].is_ascii_digit()) {
                     break;
@@ -152,7 +197,10 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                 // '+' / '-' only valid inside time zone after T
                 i += 1;
             }
-            out.push(Token { tok: Tok::DateTime(b[s0..i].iter().collect()), pos: start });
+            out.push(Token {
+                tok: Tok::DateTime(b[s0..i].iter().collect()),
+                pos: start,
+            });
             continue;
         }
         if c == '%' {
@@ -165,9 +213,15 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                     i += 1;
                 }
                 if i >= b.len() {
-                    return Err(ParseError { msg: "Unterminated constant".into(), pos: start });
+                    return Err(ParseError {
+                        msg: "Unterminated constant".into(),
+                        pos: start,
+                    });
                 }
-                out.push(Token { tok: Tok::Ext(b[s0..i].iter().collect()), pos: start });
+                out.push(Token {
+                    tok: Tok::Ext(b[s0..i].iter().collect()),
+                    pos: start,
+                });
                 i += 1;
             } else {
                 let s0 = i;
@@ -175,9 +229,15 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                     i += 1;
                 }
                 if i == s0 {
-                    return Err(ParseError { msg: "Expected constant name after %".into(), pos: start });
+                    return Err(ParseError {
+                        msg: "Expected constant name after %".into(),
+                        pos: start,
+                    });
                 }
-                out.push(Token { tok: Tok::Ext(b[s0..i].iter().collect()), pos: start });
+                out.push(Token {
+                    tok: Tok::Ext(b[s0..i].iter().collect()),
+                    pos: start,
+                });
             }
             continue;
         }
@@ -185,17 +245,26 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
         for s in SYMS {
             let sc: Vec<char> = s.chars().collect();
             if b[i..].starts_with(&sc) {
-                out.push(Token { tok: Tok::Sym(s), pos: start });
+                out.push(Token {
+                    tok: Tok::Sym(s),
+                    pos: start,
+                });
                 i += sc.len();
                 matched = true;
                 break;
             }
         }
         if !matched {
-            return Err(ParseError { msg: format!("Unexpected character '{c}'"), pos: i });
+            return Err(ParseError {
+                msg: format!("Unexpected character '{c}'"),
+                pos: i,
+            });
         }
     }
-    out.push(Token { tok: Tok::Eof, pos: b.len() });
+    out.push(Token {
+        tok: Tok::Eof,
+        pos: b.len(),
+    });
     Ok(out)
 }
 
@@ -290,7 +359,10 @@ const UNARY_PREC: u8 = 11;
 
 impl Parser {
     pub fn new(src: &str) -> Result<Parser, ParseError> {
-        Ok(Parser { toks: lex(src)?, i: 0 })
+        Ok(Parser {
+            toks: lex(src)?,
+            i: 0,
+        })
     }
     fn peek(&self) -> &Tok {
         &self.toks[self.i].tok
@@ -309,7 +381,10 @@ impl Parser {
         t
     }
     fn err<T>(&self, msg: impl Into<String>) -> Result<T, ParseError> {
-        Err(ParseError { msg: msg.into(), pos: self.pos() })
+        Err(ParseError {
+            msg: msg.into(),
+            pos: self.pos(),
+        })
     }
     fn expect_sym(&mut self, s: &str) -> Result<(), ParseError> {
         if self.peek() == &Tok::Sym(leak(s)) {
@@ -334,7 +409,10 @@ impl Parser {
     pub fn parse_all(mut self) -> Result<Expr, ParseError> {
         let e = self.expr(0)?;
         if self.peek() != &Tok::Eof {
-            return self.err(format!("Unexpected token {} after end of expression", self.describe()));
+            return self.err(format!(
+                "Unexpected token {} after end of expression",
+                self.describe()
+            ));
         }
         Ok(e)
     }
@@ -375,11 +453,18 @@ impl Parser {
         loop {
             // is / as
             if let Tok::Ident(s) = self.peek() {
-                if (s == "is" || s == "as") && IS_AS_PREC >= min_prec && !matches!(self.peek_at(1), Tok::Sym("(")) {
+                if (s == "is" || s == "as")
+                    && IS_AS_PREC >= min_prec
+                    && !matches!(self.peek_at(1), Tok::Sym("("))
+                {
                     let is = s == "is";
                     self.next();
                     let ts = self.type_spec()?;
-                    lhs = if is { Expr::Is(Box::new(lhs), ts) } else { Expr::As(Box::new(lhs), ts) };
+                    lhs = if is {
+                        Expr::Is(Box::new(lhs), ts)
+                    } else {
+                        Expr::As(Box::new(lhs), ts)
+                    };
                     continue;
                 }
             }
@@ -407,10 +492,16 @@ impl Parser {
                     Tok::Ident(s) | Tok::Delimited(s) => s,
                     _ => unreachable!(),
                 };
-                return Ok(TypeSpec { namespace: Some(first), name: second });
+                return Ok(TypeSpec {
+                    namespace: Some(first),
+                    name: second,
+                });
             }
         }
-        Ok(TypeSpec { namespace: None, name: first })
+        Ok(TypeSpec {
+            namespace: None,
+            name: first,
+        })
     }
 
     fn unary(&mut self) -> Result<Expr, ParseError> {
@@ -424,7 +515,9 @@ impl Parser {
                         Literal::Int(i) => return Ok(Expr::Lit(Literal::Int(-i))),
                         Literal::Long(i) => return Ok(Expr::Lit(Literal::Long(-i))),
                         Literal::Dec(d) => return Ok(Expr::Lit(Literal::Dec(-d))),
-                        Literal::Quantity(d, u) => return Ok(Expr::Lit(Literal::Quantity(-d, u.clone()))),
+                        Literal::Quantity(d, u) => {
+                            return Ok(Expr::Lit(Literal::Quantity(-d, u.clone())))
+                        }
                         _ => {}
                     }
                 }
@@ -482,7 +575,12 @@ impl Parser {
             match self.next() {
                 Tok::Sym(",") => continue,
                 Tok::Sym(")") => break,
-                _ => return Err(ParseError { msg: "Expected ',' or ')' in function arguments".into(), pos: self.toks[self.i.saturating_sub(1)].pos }),
+                _ => {
+                    return Err(ParseError {
+                        msg: "Expected ',' or ')' in function arguments".into(),
+                        pos: self.toks[self.i.saturating_sub(1)].pos,
+                    })
+                }
             }
         }
         Ok(args)
@@ -495,22 +593,43 @@ impl Parser {
                 // quantity?
                 let unit = self.unit_after_number();
                 if let Some(u) = unit {
-                    let d = Decimal::from_str(&n).map_err(|_| ParseError { msg: "Invalid number".into(), pos })?;
+                    let d = Decimal::from_str(&n).map_err(|_| ParseError {
+                        msg: "Invalid number".into(),
+                        pos,
+                    })?;
                     return Ok(Expr::Lit(Literal::Quantity(d, u)));
                 }
                 if n.contains('.') {
-                    Ok(Expr::Lit(Literal::Dec(Decimal::from_str(&n).map_err(|_| ParseError { msg: format!("Invalid decimal {n}"), pos })?)))
+                    Ok(Expr::Lit(Literal::Dec(Decimal::from_str(&n).map_err(
+                        |_| ParseError {
+                            msg: format!("Invalid decimal {n}"),
+                            pos,
+                        },
+                    )?)))
                 } else {
                     match n.parse::<i64>() {
                         Ok(i) if i <= i32::MAX as i64 => Ok(Expr::Lit(Literal::Int(i))),
                         Ok(i) => Ok(Expr::Lit(Literal::Int(i))),
-                        Err(_) => Ok(Expr::Lit(Literal::Dec(Decimal::from_str(&n).map_err(|_| ParseError { msg: format!("Invalid number {n}"), pos })?))),
+                        Err(_) => Ok(Expr::Lit(Literal::Dec(Decimal::from_str(&n).map_err(
+                            |_| ParseError {
+                                msg: format!("Invalid number {n}"),
+                                pos,
+                            },
+                        )?))),
                     }
                 }
             }
-            Tok::Long(n) => Ok(Expr::Lit(Literal::Long(n.parse().map_err(|_| ParseError { msg: format!("Invalid long {n}"), pos })?))),
+            Tok::Long(n) => Ok(Expr::Lit(Literal::Long(n.parse().map_err(|_| {
+                ParseError {
+                    msg: format!("Invalid long {n}"),
+                    pos,
+                }
+            })?))),
             Tok::Str(s) => Ok(Expr::Lit(Literal::Str(s))),
-            Tok::DateTime(s) => parse_date_literal(&s).map(Expr::Lit).ok_or(ParseError { msg: format!("Invalid date/time literal @{s}"), pos }),
+            Tok::DateTime(s) => parse_date_literal(&s).map(Expr::Lit).ok_or(ParseError {
+                msg: format!("Invalid date/time literal @{s}"),
+                pos,
+            }),
             Tok::Ext(name) => Ok(Expr::Var(name)),
             Tok::Sym("(") => {
                 let e = self.expr(0)?;
@@ -525,9 +644,14 @@ impl Parser {
                 Tok::Ident(s) if s == "this" => Ok(Expr::This),
                 Tok::Ident(s) if s == "index" => Ok(Expr::IndexVar),
                 Tok::Ident(s) if s == "total" => Ok(Expr::Total),
-                _ => Err(ParseError { msg: "Unknown special variable".into(), pos }),
+                _ => Err(ParseError {
+                    msg: "Unknown special variable".into(),
+                    pos,
+                }),
             },
-            Tok::Ident(s) if (s == "true" || s == "false") && self.peek() != &Tok::Sym("(") => Ok(Expr::Lit(Literal::Bool(s == "true"))),
+            Tok::Ident(s) if (s == "true" || s == "false") && self.peek() != &Tok::Sym("(") => {
+                Ok(Expr::Lit(Literal::Bool(s == "true")))
+            }
             Tok::Ident(s) | Tok::Delimited(s) => {
                 if self.peek() == &Tok::Sym("(") {
                     let args = self.args(&s)?;
@@ -536,8 +660,14 @@ impl Parser {
                     Ok(Expr::Ident(s))
                 }
             }
-            Tok::Eof => Err(ParseError { msg: "Unexpected end of expression".into(), pos }),
-            t => Err(ParseError { msg: format!("Unexpected token {:?}", t), pos }),
+            Tok::Eof => Err(ParseError {
+                msg: "Unexpected end of expression".into(),
+                pos,
+            }),
+            t => Err(ParseError {
+                msg: format!("Unexpected token {:?}", t),
+                pos,
+            }),
         }
     }
 
@@ -548,10 +678,27 @@ impl Parser {
                 Some(u)
             }
             Tok::Ident(w) => {
-                let cal = ["year", "years", "month", "months", "week", "weeks", "day", "days", "hour", "hours", "minute", "minutes", "second", "seconds", "millisecond", "milliseconds"];
+                let cal = [
+                    "year",
+                    "years",
+                    "month",
+                    "months",
+                    "week",
+                    "weeks",
+                    "day",
+                    "days",
+                    "hour",
+                    "hours",
+                    "minute",
+                    "minutes",
+                    "second",
+                    "seconds",
+                    "millisecond",
+                    "milliseconds",
+                ];
                 if cal.contains(&w.as_str()) {
                     self.next();
-                    Some(w.trim_end_matches('s').to_string() + if w.ends_with('s') && !cal_singular(&w) { "" } else { "" })
+                    Some(w.trim_end_matches('s').to_string())
                 } else {
                     None
                 }
@@ -559,10 +706,6 @@ impl Parser {
             _ => None,
         }
     }
-}
-
-fn cal_singular(_w: &str) -> bool {
-    false
 }
 
 fn func_or_typeop(base: Option<Expr>, name: String, args: Vec<Expr>) -> Expr {

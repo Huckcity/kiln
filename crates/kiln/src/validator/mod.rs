@@ -68,10 +68,20 @@ pub struct Validator {
 
 impl Validator {
     pub fn new(ctx: Arc<Context>) -> Validator {
-        Validator { ctx, opts: ValidationOptions::default(), exprs: ExprCache::default(), tx: None }
+        Validator {
+            ctx,
+            opts: ValidationOptions::default(),
+            exprs: ExprCache::default(),
+            tx: None,
+        }
     }
     pub fn with_options(ctx: Arc<Context>, opts: ValidationOptions) -> Validator {
-        Validator { ctx, opts, exprs: ExprCache::default(), tx: None }
+        Validator {
+            ctx,
+            opts,
+            exprs: ExprCache::default(),
+            tx: None,
+        }
     }
 
     /// Attach a terminology service.
@@ -86,7 +96,13 @@ impl Validator {
     }
 
     pub fn validate_text_with(&self, text: &str, profiles: &[String]) -> Outcome {
-        let (tree, mut issues) = crate::parse::parse(&self.ctx, text, &ParseOptions { allow_comments: self.opts.allow_comments });
+        let (tree, mut issues) = crate::parse::parse(
+            &self.ctx,
+            text,
+            &ParseOptions {
+                allow_comments: self.opts.allow_comments,
+            },
+        );
         if let Some(tree) = tree {
             let tree = Arc::new(tree);
             issues.extend(self.validate_tree(&tree, profiles));
@@ -118,7 +134,7 @@ pub fn finish(mut issues: Vec<Issue>, include_info: bool) -> Outcome {
     }
     let mut seen = HashSet::new();
     issues.retain(|i| seen.insert((i.severity, i.path.clone(), i.message.clone())));
-    issues.sort_by(|a, b| (a.line, a.col).cmp(&(b.line, b.col)));
+    issues.sort_by_key(|i| (i.line, i.col));
     Outcome { issues }
 }
 
@@ -142,13 +158,37 @@ pub(crate) fn sd_label(sd: &StructDef) -> String {
 
 impl<'v> VCtx<'v> {
     pub fn new(v: &'v Validator, tree: Arc<Tree>) -> VCtx<'v> {
-        VCtx { v, ctx: &v.ctx, tree, issues: Vec::new(), done: HashSet::new(), silent_depth: 0, depth: 0 }
+        VCtx {
+            v,
+            ctx: &v.ctx,
+            tree,
+            issues: Vec::new(),
+            done: HashSet::new(),
+            silent_depth: 0,
+            depth: 0,
+        }
     }
 
-    pub fn issue(&mut self, node: NodeId, sev: Severity, code: &'static str, rule: &'static str, msg: String) {
+    pub fn issue(
+        &mut self,
+        node: NodeId,
+        sev: Severity,
+        code: &'static str,
+        rule: &'static str,
+        msg: String,
+    ) {
         let n = self.tree.node(node);
         let path = jpath(&self.tree, node);
-        self.issues.push(Issue { severity: sev, code, message: msg, path, line: n.pos.line, col: n.pos.col, rule, source: None });
+        self.issues.push(Issue {
+            severity: sev,
+            code,
+            message: msg,
+            path,
+            line: n.pos.line,
+            col: n.pos.col,
+            rule,
+            source: None,
+        });
     }
 
     pub fn error(&mut self, node: NodeId, code: &'static str, rule: &'static str, msg: String) {
@@ -169,26 +209,52 @@ impl<'v> VCtx<'v> {
     fn validate_root(&mut self, profiles: &[String]) {
         let root = self.tree.root();
         let rt = self.tree.node(root).type_code.clone();
-        let Some(sd) = self.ctx.type_def(&rt) else { return };
+        let Some(sd) = self.ctx.type_def(&rt) else {
+            return;
+        };
         self.validate_resource(root, &sd);
         for p in profiles {
             match self.ctx.structure(p) {
                 Some(psd) => {
                     if psd.type_ != rt && rt == "Bundle" {
                         // apply to the matching entries
-                        let entries: Vec<NodeId> = self.tree.children_named(root, "entry").filter_map(|e| self.tree.child(e, "resource")).collect();
+                        let entries: Vec<NodeId> = self
+                            .tree
+                            .children_named(root, "entry")
+                            .filter_map(|e| self.tree.child(e, "resource"))
+                            .collect();
                         for r in entries {
-                            if self.tree.node(r).type_code == psd.type_ && self.once(r, format!("resource|{}", psd.url)) {
+                            if self.tree.node(r).type_code == psd.type_
+                                && self.once(r, format!("resource|{}", psd.url))
+                            {
                                 self.validate_element(r, &psd, 0);
                             }
                         }
-                    } else if psd.type_ != rt && !(psd.kind == "resource" && matches!(psd.type_.as_str(), "Resource" | "DomainResource")) {
-                        self.error(root, "invalid", "profile-wrong-type", format!("Profile {} is for type {}, not {}", sd_label(&psd), psd.type_, rt));
+                    } else if psd.type_ != rt
+                        && !(psd.kind == "resource"
+                            && matches!(psd.type_.as_str(), "Resource" | "DomainResource"))
+                    {
+                        self.error(
+                            root,
+                            "invalid",
+                            "profile-wrong-type",
+                            format!(
+                                "Profile {} is for type {}, not {}",
+                                sd_label(&psd),
+                                psd.type_,
+                                rt
+                            ),
+                        );
                     } else {
                         self.validate_element(root, &psd, 0);
                     }
                 }
-                None => self.error(root, "not-found", "profile-unknown", format!("Unable to resolve profile {p}")),
+                None => self.error(
+                    root,
+                    "not-found",
+                    "profile-unknown",
+                    format!("Unable to resolve profile {p}"),
+                ),
             }
         }
     }
@@ -201,7 +267,11 @@ impl<'v> VCtx<'v> {
         self.validate_element(node, sd, 0);
         // declared profiles
         if let Some(meta) = self.tree.child(node, "meta") {
-            let profs: Vec<(NodeId, String)> = self.tree.children_named(meta, "profile").filter_map(|p| self.tree.node(p).value.clone().map(|v| (p, v))).collect();
+            let profs: Vec<(NodeId, String)> = self
+                .tree
+                .children_named(meta, "profile")
+                .filter_map(|p| self.tree.node(p).value.clone().map(|v| (p, v)))
+                .collect();
             for (pn, url) in profs {
                 match self.ctx.structure(&url) {
                     Some(psd) => {
@@ -209,8 +279,21 @@ impl<'v> VCtx<'v> {
                             continue;
                         }
                         let rt = &self.tree.node(node).type_code;
-                        if psd.type_ != *rt && psd.type_ != "Resource" && psd.type_ != "DomainResource" {
-                            self.error(pn, "invalid", "profile-wrong-type", format!("Profile {} is for type {}, but the resource is a {}", sd_label(&psd), psd.type_, rt));
+                        if psd.type_ != *rt
+                            && psd.type_ != "Resource"
+                            && psd.type_ != "DomainResource"
+                        {
+                            self.error(
+                                pn,
+                                "invalid",
+                                "profile-wrong-type",
+                                format!(
+                                    "Profile {} is for type {}, but the resource is a {}",
+                                    sd_label(&psd),
+                                    psd.type_,
+                                    rt
+                                ),
+                            );
                             continue;
                         }
                         if self.once(node, format!("resource|{}", psd.url)) {
@@ -248,7 +331,12 @@ impl<'v> VCtx<'v> {
     }
 
     /// Where the children of `node` are defined.
-    fn children_context(&mut self, node: NodeId, sd: &Arc<StructDef>, ei: usize) -> Option<(Arc<StructDef>, usize)> {
+    fn children_context(
+        &mut self,
+        node: NodeId,
+        sd: &Arc<StructDef>,
+        ei: usize,
+    ) -> Option<(Arc<StructDef>, usize)> {
         let n = self.tree.node(node);
         let ed = &sd.elements[ei];
         if n.kind == Kind::Primitive {
@@ -269,10 +357,17 @@ impl<'v> VCtx<'v> {
         }
         let tc = n.type_code.clone();
         // type profile?
-        let tref = ed.types.iter().find(|t| t.code == tc || (ed.types.len() == 1));
+        let tref = ed
+            .types
+            .iter()
+            .find(|t| t.code == tc || (ed.types.len() == 1));
         if let Some(tr) = tref {
             if tr.profiles.len() > 1 && tc != "Reference" && tc != "Extension" {
-                let psds: Vec<Arc<StructDef>> = tr.profiles.iter().filter_map(|p| self.ctx.structure(p)).collect();
+                let psds: Vec<Arc<StructDef>> = tr
+                    .profiles
+                    .iter()
+                    .filter_map(|p| self.ctx.structure(p))
+                    .collect();
                 if !psds.is_empty() {
                     for psd in &psds {
                         if self.probe(node, psd, 0) {
@@ -303,7 +398,12 @@ impl<'v> VCtx<'v> {
                 }
                 let p = tr.profiles[0].clone();
                 if tc != "Extension" && self.once(node, format!("typeprof|{p}")) {
-                    self.error(node, "not-found", "type-profile-unknown", format!("Unable to find profile {p} for the type {tc}"));
+                    self.error(
+                        node,
+                        "not-found",
+                        "type-profile-unknown",
+                        format!("Unable to find profile {p} for the type {tc}"),
+                    );
                 }
             }
         }
@@ -313,7 +413,12 @@ impl<'v> VCtx<'v> {
         self.ctx.type_def(&tc).map(|t| (t, 0))
     }
 
-    fn extension_context(&mut self, node: NodeId, sd: &Arc<StructDef>, ei: usize) -> Option<(Arc<StructDef>, usize)> {
+    fn extension_context(
+        &mut self,
+        node: NodeId,
+        sd: &Arc<StructDef>,
+        ei: usize,
+    ) -> Option<(Arc<StructDef>, usize)> {
         let base = self.ctx.type_def("Extension")?;
         let Some(url) = self.tree.child_value(node, "url").map(String::from) else {
             return Some((base, 0));
@@ -322,7 +427,14 @@ impl<'v> VCtx<'v> {
         if !url.contains(':') && sd.type_ == "Extension" {
             return Some((base, 0));
         }
-        if self.v.opts.any_extensions || self.v.opts.allowed_extension_domains.iter().any(|d| url.starts_with(d.as_str())) {
+        if self.v.opts.any_extensions
+            || self
+                .v
+                .opts
+                .allowed_extension_domains
+                .iter()
+                .any(|d| url.starts_with(d.as_str()))
+        {
             if let Some(esd) = self.ctx.structure(&url) {
                 return Some((esd, 0));
             }
@@ -337,7 +449,12 @@ impl<'v> VCtx<'v> {
                 }
                 self.check_extension_context(node, &esd);
                 if self.tree.node(node).name == "modifierExtension" {
-                    let is_mod = esd.elements.iter().find(|e| e.path == "Extension").map(|e| e.is_modifier).unwrap_or(false);
+                    let is_mod = esd
+                        .elements
+                        .iter()
+                        .find(|e| e.path == "Extension")
+                        .map(|e| e.is_modifier)
+                        .unwrap_or(false);
                     if !is_mod {
                         self.error(node, "structure", "extension-not-modifier", format!("Extension {url} is not a modifier extension, but is used as a modifierExtension"));
                     }
@@ -346,17 +463,38 @@ impl<'v> VCtx<'v> {
                 }
                 if let Some(status) = esd.raw.str_at("status") {
                     if status == "retired" {
-                        self.warning(node, "business-rule", "extension-retired", format!("The extension {url} is retired"));
+                        self.warning(
+                            node,
+                            "business-rule",
+                            "extension-retired",
+                            format!("The extension {url} is retired"),
+                        );
                     }
                 }
                 Some((esd, 0))
             }
             None => {
                 if self.once(node, "ext-unknown".into()) {
-                    if url.starts_with("http://example.org") || url.starts_with("https://example.org") {
-                        self.warning(node, "structure", "extension-unknown", format!("The extension {url} could not be found so is not allowed here"));
+                    if url.starts_with("http://example.org")
+                        || url.starts_with("https://example.org")
+                    {
+                        self.warning(
+                            node,
+                            "structure",
+                            "extension-unknown",
+                            format!(
+                                "The extension {url} could not be found so is not allowed here"
+                            ),
+                        );
                     } else {
-                        self.error(node, "structure", "extension-unknown", format!("The extension {url} could not be found so is not allowed here"));
+                        self.error(
+                            node,
+                            "structure",
+                            "extension-unknown",
+                            format!(
+                                "The extension {url} could not be found so is not allowed here"
+                            ),
+                        );
                     }
                 }
                 Some((base, 0))
@@ -368,26 +506,46 @@ impl<'v> VCtx<'v> {
         if esd.contexts.is_empty() {
             return;
         }
-        let Some(parent) = self.tree.node(node).parent else { return };
+        let Some(parent) = self.tree.node(node).parent else {
+            return;
+        };
         let pn = self.tree.node(parent);
         // element path of the parent, without indexes: Patient.name / HumanName
         let parent_path = def_path(&self.tree, parent);
-        let parent_def_path = pn.def.as_ref().map(|(sd, i)| sd.elements[*i].path.clone()).unwrap_or_default();
-        let parent_ref_path = pn.def.as_ref().and_then(|(sd, i)| sd.content_ref_target(*i).map(|t| sd.elements[t].path.clone())).unwrap_or_default();
+        let parent_def_path = pn
+            .def
+            .as_ref()
+            .map(|(sd, i)| sd.elements[*i].path.clone())
+            .unwrap_or_default();
+        let parent_ref_path = pn
+            .def
+            .as_ref()
+            .and_then(|(sd, i)| {
+                sd.content_ref_target(*i)
+                    .map(|t| sd.elements[t].path.clone())
+            })
+            .unwrap_or_default();
         let parent_type = pn.type_code.clone();
-        let parent_url = if parent_type == "Extension" { self.tree.child_value(parent, "url").map(String::from) } else { None };
+        let parent_url = if parent_type == "Extension" {
+            self.tree.child_value(parent, "url").map(String::from)
+        } else {
+            None
+        };
         let mut ok = false;
         for (ctype, expr) in &esd.contexts {
             match ctype.as_str() {
                 "element" => {
                     let e = expr.as_str();
-                    if e == "Element" || e == "Base" || e == "*" {
-                        ok = true;
-                    } else if e == parent_path || e == parent_type || e == parent_def_path || (!parent_ref_path.is_empty() && e == parent_ref_path) {
-                        ok = true;
-                    } else if (e == "Resource" || e == "DomainResource") && pn.kind == Kind::Resource {
-                        ok = true;
-                    } else if is_subtype(self.ctx, &parent_type, e) {
+                    if e == "Element"
+                        || e == "Base"
+                        || e == "*"
+                        || e == parent_path
+                        || e == parent_type
+                        || e == parent_def_path
+                        || (!parent_ref_path.is_empty() && e == parent_ref_path)
+                        || ((e == "Resource" || e == "DomainResource") && pn.kind == Kind::Resource)
+                        || is_subtype(self.ctx, &parent_type, e)
+                    {
                         ok = true;
                     } else if let Some(stripped) = e.strip_suffix("[x]") {
                         if parent_path.starts_with(stripped) {
@@ -416,7 +574,11 @@ impl<'v> VCtx<'v> {
             }
         }
         if !ok {
-            let allowed: Vec<String> = esd.contexts.iter().map(|(t, e)| format!("{}:{}", &t[..1], e)).collect();
+            let allowed: Vec<String> = esd
+                .contexts
+                .iter()
+                .map(|(t, e)| format!("{}:{}", &t[..1], e))
+                .collect();
             self.error(
                 node,
                 "structure",
@@ -443,34 +605,61 @@ impl<'v> VCtx<'v> {
         }
         let n = self.tree.node(cur);
         let ty = segs[0];
-        n.type_code == ty || is_subtype(self.ctx, &n.type_code, ty) || (n.kind == Kind::Resource && matches!(ty, "Resource" | "DomainResource"))
+        n.type_code == ty
+            || is_subtype(self.ctx, &n.type_code, ty)
+            || (n.kind == Kind::Resource && matches!(ty, "Resource" | "DomainResource"))
     }
 
     fn validate_children(&mut self, node: NodeId, sd: &Arc<StructDef>, ei: usize) {
-        let Some(defs) = sd.children_of(ei).map(|d| d.to_vec()) else { return };
+        let Some(defs) = sd.children_of(ei).map(|d| d.to_vec()) else {
+            return;
+        };
         let kids: Vec<NodeId> = self.tree.node(node).children.clone();
         let mut claimed: HashSet<NodeId> = HashSet::new();
         for d in defs {
             let ed = &sd.elements[d];
             let bname = ed.base_name().to_string();
-            let matching: Vec<NodeId> = kids.iter().copied().filter(|&k| self.tree.node(k).name == bname).collect();
+            let matching: Vec<NodeId> = kids
+                .iter()
+                .copied()
+                .filter(|&k| self.tree.node(k).name == bname)
+                .collect();
             claimed.extend(matching.iter().copied());
             // cardinality
             let count = matching.len() as u32;
             let label = sd_label(sd);
             if count < ed.min && self.once(node, format!("min|{}|{}", ed.path, ed.min)) {
-                self.error(node, "structure", "cardinality-min", format!("{}: minimum required = {}, but only found {} (from {})", ed.path, ed.min, count, label));
+                self.error(
+                    node,
+                    "structure",
+                    "cardinality-min",
+                    format!(
+                        "{}: minimum required = {}, but only found {} (from {})",
+                        ed.path, ed.min, count, label
+                    ),
+                );
             }
-            if ed.max != crate::structure::UNBOUNDED && count > ed.max && self.once(node, format!("max|{}|{}", ed.path, ed.max)) {
+            if ed.max != crate::structure::UNBOUNDED
+                && count > ed.max
+                && self.once(node, format!("max|{}|{}", ed.path, ed.max))
+            {
                 let target = node;
                 let msg = if ed.max == 0 {
-                    format!("{}: max allowed = 0, but found {} (from {})", ed.path, count, label)
+                    format!(
+                        "{}: max allowed = 0, but found {} (from {})",
+                        ed.path, count, label
+                    )
                 } else {
-                    format!("{}: max allowed = {}, but found {} (from {})", ed.path, ed.max, count, label)
+                    format!(
+                        "{}: max allowed = {}, but found {} (from {})",
+                        ed.path, ed.max, count, label
+                    )
                 };
                 self.error(target, "structure", "cardinality-max", msg);
             }
-            if matching.is_empty() && (ed.slicing.is_none() || ed.slices.iter().all(|&sl| sd.elements[sl].min == 0)) {
+            if matching.is_empty()
+                && (ed.slicing.is_none() || ed.slices.iter().all(|&sl| sd.elements[sl].min == 0))
+            {
                 continue;
             }
             if ed.slicing.is_some() && !ed.slices.is_empty() {
@@ -490,13 +679,24 @@ impl<'v> VCtx<'v> {
         let n = self.tree.node(m);
         let tc = n.type_code.clone();
         // type allowed here?
-        if !ed.types.is_empty() && ed.content_reference.is_none() && (ed.is_choice() || ed.types.len() > 1) {
-            let allowed = ed.types.iter().any(|t| type_matches(self.ctx, &tc, &t.code));
+        if !ed.types.is_empty()
+            && ed.content_reference.is_none()
+            && (ed.is_choice() || ed.types.len() > 1)
+        {
+            let allowed = ed
+                .types
+                .iter()
+                .any(|t| type_matches(self.ctx, &tc, &t.code));
             if !allowed {
                 let list: Vec<&str> = ed.types.iter().map(|t| t.code.as_str()).collect();
                 let parent = self.tree.node(m).parent.unwrap_or(m);
                 let msg = if sd.type_ == "Extension" && ed.path == "Extension.value[x]" {
-                    format!("The Extension '{}' definition allows for the types [{}] but found type {}", sd.url, list.join(", "), tc)
+                    format!(
+                        "The Extension '{}' definition allows for the types [{}] but found type {}",
+                        sd.url,
+                        list.join(", "),
+                        tc
+                    )
                 } else {
                     format!("The type of element {} is not known - it could not be determined from the information available. Valid types at this point are {}", self.tree.node(m).src_name, list.join(", "))
                 };
@@ -511,21 +711,39 @@ impl<'v> VCtx<'v> {
             }
             // resource type restrictions + profiles from the holder definition
             let types: Vec<_> = ed.types.clone();
-            if !types.is_empty() && !types.iter().any(|t| t.code == "Resource" || t.code == rt || is_subtype(self.ctx, &rt, &t.code)) {
+            if !types.is_empty()
+                && !types.iter().any(|t| {
+                    t.code == "Resource" || t.code == rt || is_subtype(self.ctx, &rt, &t.code)
+                })
+            {
                 let list: Vec<&str> = types.iter().map(|t| t.code.as_str()).collect();
-                self.error(m, "structure", "resource-type-not-allowed", format!("The type '{}' is not allowed at this point (must be one of {})", rt, list.join(", ")));
+                self.error(
+                    m,
+                    "structure",
+                    "resource-type-not-allowed",
+                    format!(
+                        "The type '{}' is not allowed at this point (must be one of {})",
+                        rt,
+                        list.join(", ")
+                    ),
+                );
             }
             for t in types {
                 for p in &t.profiles {
                     match self.ctx.structure(p) {
                         Some(psd) => {
-                            if psd.type_ == rt || psd.type_ == "Resource" {
-                                if self.once(m, format!("resource|{}", psd.url)) {
-                                    self.validate_element(m, &psd, 0);
-                                }
+                            if (psd.type_ == rt || psd.type_ == "Resource")
+                                && self.once(m, format!("resource|{}", psd.url))
+                            {
+                                self.validate_element(m, &psd, 0);
                             }
                         }
-                        None => self.error(m, "not-found", "profile-unknown", format!("Unknown profile {p}")),
+                        None => self.error(
+                            m,
+                            "not-found",
+                            "profile-unknown",
+                            format!("Unknown profile {p}"),
+                        ),
                     }
                 }
             }
@@ -582,8 +800,23 @@ impl<'v> VCtx<'v> {
                     format!("Slice '{}:{}': a matching slice is required, but not found (from {}). Note that other slices are allowed in addition to this required slice", base.path, sname, sd_label(sd)),
                 );
             }
-            if se.max != crate::structure::UNBOUNDED && count > se.max && self.once(node, format!("slicemax|{}|{}", se.id, se.max)) {
-                self.error(node, "structure", "slice-max", format!("{}:{}: max allowed = {}, but found {} (from {})", base.path, sname, se.max, count, sd_label(sd)));
+            if se.max != crate::structure::UNBOUNDED
+                && count > se.max
+                && self.once(node, format!("slicemax|{}|{}", se.id, se.max))
+            {
+                self.error(
+                    node,
+                    "structure",
+                    "slice-max",
+                    format!(
+                        "{}:{}: max allowed = {}, but found {} (from {})",
+                        base.path,
+                        sname,
+                        se.max,
+                        count,
+                        sd_label(sd)
+                    ),
+                );
             }
         }
         for (i, &it) in items.iter().enumerate() {
@@ -600,7 +833,9 @@ impl<'v> VCtx<'v> {
                             "slice-closed",
                             format!("This element does not match any known slice defined in the profile {} and slicing is CLOSED", sd_label(sd)),
                         );
-                    } else if self.tree.node(it).name != "extension" && self.tree.node(it).name != "modifierExtension" {
+                    } else if self.tree.node(it).name != "extension"
+                        && self.tree.node(it).name != "modifierExtension"
+                    {
                         self.info(
                             it,
                             "informational",
@@ -617,7 +852,14 @@ impl<'v> VCtx<'v> {
         }
     }
 
-    fn matches_slice(&mut self, item: NodeId, sd: &Arc<StructDef>, base: usize, s: usize, discs: &[crate::structure::Discriminator]) -> bool {
+    fn matches_slice(
+        &mut self,
+        item: NodeId,
+        sd: &Arc<StructDef>,
+        base: usize,
+        s: usize,
+        discs: &[crate::structure::Discriminator],
+    ) -> bool {
         if discs.is_empty() {
             // no discriminator: match if the item validates against the slice
             return self.probe(item, sd, s);
@@ -650,7 +892,8 @@ impl<'v> VCtx<'v> {
                                 if let Some(vs) = &b.value_set {
                                     constraint_found = true;
                                     let exp = crate::terminology::expand(self.ctx, vs);
-                                    let any = values.iter().any(|v| self.value_in_expansion(v, &exp));
+                                    let any =
+                                        values.iter().any(|v| self.value_in_expansion(v, &exp));
                                     if !any {
                                         ok = false;
                                     }
@@ -669,7 +912,10 @@ impl<'v> VCtx<'v> {
                     ok
                 }
                 "exists" => {
-                    let (min, max) = targets.first().map(|(tsd, ti)| (tsd.elements[*ti].min, tsd.elements[*ti].max)).unwrap_or((0, 1));
+                    let (min, max) = targets
+                        .first()
+                        .map(|(tsd, ti)| (tsd.elements[*ti].min, tsd.elements[*ti].max))
+                        .unwrap_or((0, 1));
                     if min > 0 {
                         !values.is_empty()
                     } else if max == 0 {
@@ -679,40 +925,73 @@ impl<'v> VCtx<'v> {
                     }
                 }
                 "type" => {
-                    let want: Vec<String> = targets.first().map(|(tsd, ti)| tsd.elements[*ti].types.iter().map(|t| t.code.clone()).collect()).unwrap_or_default();
+                    let want: Vec<String> = targets
+                        .first()
+                        .map(|(tsd, ti)| {
+                            tsd.elements[*ti]
+                                .types
+                                .iter()
+                                .map(|t| t.code.clone())
+                                .collect()
+                        })
+                        .unwrap_or_default();
                     let want = if path.contains("ofType(") {
-                        let t = path.rsplit("ofType(").next().unwrap().trim_end_matches(')').to_string();
+                        let t = path
+                            .rsplit("ofType(")
+                            .next()
+                            .unwrap()
+                            .trim_end_matches(')')
+                            .to_string();
                         vec![t]
                     } else {
                         want
                     };
                     !values.is_empty()
                         && values.iter().all(|v| match v {
-                            Value::Node(n) => want.iter().any(|w| type_matches(self.ctx, &n.node().type_code, w)),
+                            Value::Node(n) => want
+                                .iter()
+                                .any(|w| type_matches(self.ctx, &n.node().type_code, w)),
                             _ => false,
                         })
                 }
                 "profile" if path.ends_with("resolve()") => {
                     let ref_path = path.trim_end_matches("resolve()").trim_end_matches('.');
-                    let ref_targets = if ref_path.is_empty() || ref_path == "$this" { vec![(sd.clone(), s)] } else { self.def_at_path(sd, s, ref_path) };
-                    let profiles: Vec<String> = ref_targets.iter().flat_map(|(tsd, ti)| tsd.elements[*ti].types.iter().flat_map(|t| t.target_profiles.clone()).collect::<Vec<_>>()).collect();
+                    let ref_targets = if ref_path.is_empty() || ref_path == "$this" {
+                        vec![(sd.clone(), s)]
+                    } else {
+                        self.def_at_path(sd, s, ref_path)
+                    };
+                    let profiles: Vec<String> = ref_targets
+                        .iter()
+                        .flat_map(|(tsd, ti)| {
+                            tsd.elements[*ti]
+                                .types
+                                .iter()
+                                .flat_map(|t| t.target_profiles.clone())
+                                .collect::<Vec<_>>()
+                        })
+                        .collect();
                     if profiles.is_empty() {
                         true
                     } else {
                         values.iter().any(|v| match v {
-                            Value::Node(n) => profiles.iter().any(|p| match self.ctx.structure(p) {
-                                Some(psd) => {
-                                    if psd.type_ != n.node().type_code && psd.type_ != "Resource" {
-                                        return false;
+                            Value::Node(n) => {
+                                profiles.iter().any(|p| match self.ctx.structure(p) {
+                                    Some(psd) => {
+                                        if psd.type_ != n.node().type_code
+                                            && psd.type_ != "Resource"
+                                        {
+                                            return false;
+                                        }
+                                        let mut sub = VCtx::new(self.v, n.tree.clone());
+                                        sub.silent_depth = 1;
+                                        sub.depth = self.depth + 5;
+                                        sub.validate_element(n.id, &psd, 0);
+                                        !sub.issues.iter().any(|i| i.severity.is_error())
                                     }
-                                    let mut sub = VCtx::new(self.v, n.tree.clone());
-                                    sub.silent_depth = 1;
-                                    sub.depth = self.depth + 5;
-                                    sub.validate_element(n.id, &psd, 0);
-                                    !sub.issues.iter().any(|i| i.severity.is_error())
-                                }
-                                None => false,
-                            }),
+                                    None => false,
+                                })
+                            }
                             _ => false,
                         })
                     }
@@ -720,10 +999,31 @@ impl<'v> VCtx<'v> {
                 "profile" => {
                     let profiles: Vec<String> = targets
                         .first()
-                        .map(|(tsd, ti)| tsd.elements[*ti].types.iter().flat_map(|t| if path.ends_with("resolve()") { t.target_profiles.clone() } else { t.profiles.clone() }).collect())
+                        .map(|(tsd, ti)| {
+                            tsd.elements[*ti]
+                                .types
+                                .iter()
+                                .flat_map(|t| {
+                                    if path.ends_with("resolve()") {
+                                        t.target_profiles.clone()
+                                    } else {
+                                        t.profiles.clone()
+                                    }
+                                })
+                                .collect()
+                        })
                         .unwrap_or_default();
                     let profiles = if profiles.is_empty() {
-                        targets.first().map(|(tsd, ti)| tsd.elements[*ti].types.iter().flat_map(|t| t.profiles.clone()).collect()).unwrap_or_default()
+                        targets
+                            .first()
+                            .map(|(tsd, ti)| {
+                                tsd.elements[*ti]
+                                    .types
+                                    .iter()
+                                    .flat_map(|t| t.profiles.clone())
+                                    .collect()
+                            })
+                            .unwrap_or_default()
                     } else {
                         profiles
                     };
@@ -731,20 +1031,29 @@ impl<'v> VCtx<'v> {
                         true
                     } else {
                         values.iter().any(|v| match v {
-                            Value::Node(n) => profiles.iter().any(|p| match self.ctx.structure(p) {
-                                Some(psd) => {
-                                    let nt = &n.node().type_code;
-                                    if psd.type_ != *nt && !(n.node().kind == Kind::Resource && matches!(psd.type_.as_str(), "Resource" | "DomainResource")) && !is_subtype(self.ctx, nt, &psd.type_) {
-                                        return false;
+                            Value::Node(n) => {
+                                profiles.iter().any(|p| match self.ctx.structure(p) {
+                                    Some(psd) => {
+                                        let nt = &n.node().type_code;
+                                        if psd.type_ != *nt
+                                            && !(n.node().kind == Kind::Resource
+                                                && matches!(
+                                                    psd.type_.as_str(),
+                                                    "Resource" | "DomainResource"
+                                                ))
+                                            && !is_subtype(self.ctx, nt, &psd.type_)
+                                        {
+                                            return false;
+                                        }
+                                        let mut sub = VCtx::new(self.v, n.tree.clone());
+                                        sub.silent_depth = 1;
+                                        sub.depth = self.depth + 5;
+                                        sub.validate_element(n.id, &psd, 0);
+                                        !sub.issues.iter().any(|i| i.severity.is_error())
                                     }
-                                    let mut sub = VCtx::new(self.v, n.tree.clone());
-                                    sub.silent_depth = 1;
-                                    sub.depth = self.depth + 5;
-                                    sub.validate_element(n.id, &psd, 0);
-                                    !sub.issues.iter().any(|i| i.severity.is_error())
-                                }
-                                None => false,
-                            }),
+                                    None => false,
+                                })
+                            }
                             _ => false,
                         })
                     }
@@ -760,10 +1069,20 @@ impl<'v> VCtx<'v> {
 
     /// Validate `item` against slice `s` and report whether there are errors located at or
     /// below the discriminator values (or, with no values, whether the slice needs them).
-    fn probe_restricted(&mut self, item: NodeId, values: &[Value], sd: &Arc<StructDef>, s: usize, path: &str) -> bool {
+    fn probe_restricted(
+        &mut self,
+        item: NodeId,
+        values: &[Value],
+        sd: &Arc<StructDef>,
+        s: usize,
+        path: &str,
+    ) -> bool {
         if values.is_empty() {
             let t = self.def_at_path(sd, s, path);
-            return t.first().map(|(tsd, ti)| tsd.elements[*ti].min == 0).unwrap_or(true);
+            return t
+                .first()
+                .map(|(tsd, ti)| tsd.elements[*ti].min == 0)
+                .unwrap_or(true);
         }
         let prefixes: Vec<String> = values
             .iter()
@@ -781,22 +1100,11 @@ impl<'v> VCtx<'v> {
         sub.validate_element(item, sd, s);
         !sub.issues.iter().any(|i| {
             i.severity.is_error()
-                && prefixes.iter().any(|p| i.path == *p || i.path.starts_with(&format!("{p}.")) || i.path.starts_with(&format!("{p}[")))
-        })
-    }
-
-    /// Check values against the slice by validating the slice's sub-tree for the discriminator path.
-    fn probe_values(&mut self, values: &[Value], sd: &Arc<StructDef>, s: usize, path: &str) -> bool {
-        if values.is_empty() {
-            // slice requires something at path?
-            let t = self.def_at_path(sd, s, path);
-            return t.first().map(|(tsd, ti)| tsd.elements[*ti].min == 0).unwrap_or(true);
-        }
-        let targets = self.def_at_path(sd, s, path);
-        let Some((tsd, ti)) = targets.first().cloned() else { return true };
-        values.iter().any(|v| match v {
-            Value::Node(n) if Arc::ptr_eq(&n.tree, &self.tree) => self.probe(n.id, &tsd, ti),
-            _ => false,
+                && prefixes.iter().any(|p| {
+                    i.path == *p
+                        || i.path.starts_with(&format!("{p}."))
+                        || i.path.starts_with(&format!("{p}["))
+                })
         })
     }
 
@@ -817,10 +1125,29 @@ impl<'v> VCtx<'v> {
         let codings: Vec<(Option<String>, String)> = match node.type_code.as_str() {
             "CodeableConcept" => t
                 .children_named(n.id, "coding")
-                .filter_map(|c| t.child_value(c, "code").map(|code| (t.child_value(c, "system").map(String::from), code.to_string())))
+                .filter_map(|c| {
+                    t.child_value(c, "code").map(|code| {
+                        (
+                            t.child_value(c, "system").map(String::from),
+                            code.to_string(),
+                        )
+                    })
+                })
                 .collect(),
-            "Coding" | "Quantity" => t.child_value(n.id, "code").map(|c| vec![(t.child_value(n.id, "system").map(String::from), c.to_string())]).unwrap_or_default(),
-            _ => node.value.clone().map(|c| vec![(None, c)]).unwrap_or_default(),
+            "Coding" | "Quantity" => t
+                .child_value(n.id, "code")
+                .map(|c| {
+                    vec![(
+                        t.child_value(n.id, "system").map(String::from),
+                        c.to_string(),
+                    )]
+                })
+                .unwrap_or_default(),
+            _ => node
+                .value
+                .clone()
+                .map(|c| vec![(None, c)])
+                .unwrap_or_default(),
         };
         codings.iter().any(|(sys, code)| match sys {
             Some(s) => matches!(exp.contains(s, code, self.ctx), Membership::Yes),
@@ -830,19 +1157,38 @@ impl<'v> VCtx<'v> {
 
     /// Evaluate a discriminator path on an instance element.
     fn instance_at_path(&mut self, item: NodeId, path: &str) -> Vec<Value> {
-        let start = vec![Value::Node(NodeRef { tree: self.tree.clone(), id: item })];
+        let start = vec![Value::Node(NodeRef {
+            tree: self.tree.clone(),
+            id: item,
+        })];
         if path == "$this" {
             return start;
         }
-        let Ok(expr) = self.v.exprs.get(path) else { return vec![] };
-        let hooks = VHooks { v: self.v, tree: self.tree.clone() };
+        let Ok(expr) = self.v.exprs.get(path) else {
+            return vec![];
+        };
+        let hooks = VHooks {
+            v: self.v,
+            tree: self.tree.clone(),
+        };
         let mut env = Env::new(Some(self.ctx), &hooks);
-        env.set_var("resource", vec![Value::Node(NodeRef { tree: self.tree.clone(), id: self.tree.resource_of(item) })]);
+        env.set_var(
+            "resource",
+            vec![Value::Node(NodeRef {
+                tree: self.tree.clone(),
+                id: self.tree.resource_of(item),
+            })],
+        );
         fhirpath::evaluate(&expr, &start, &env).unwrap_or_default()
     }
 
     /// Find the element definition(s) reached by a discriminator path from element `ei`.
-    pub fn def_at_path(&self, sd: &Arc<StructDef>, ei: usize, path: &str) -> Vec<(Arc<StructDef>, usize)> {
+    pub fn def_at_path(
+        &self,
+        sd: &Arc<StructDef>,
+        ei: usize,
+        path: &str,
+    ) -> Vec<(Arc<StructDef>, usize)> {
         let mut cur: Vec<(Arc<StructDef>, usize)> = vec![(sd.clone(), ei)];
         for seg in split_path(path) {
             let seg = seg.trim();
@@ -862,19 +1208,31 @@ impl<'v> VCtx<'v> {
                     }
                     continue;
                 }
-                if let Some(arg) = seg.strip_prefix("ofType(").and_then(|s| s.strip_suffix(')')) {
+                if let Some(arg) = seg
+                    .strip_prefix("ofType(")
+                    .and_then(|s| s.strip_suffix(')'))
+                {
                     // stay; for choice elements with type slices, pick the matching one
                     let e = &csd.elements[*ci];
-                    if let Some(&ts) = e.slices.iter().find(|&&x| csd.elements[x].types.iter().any(|t| t.code == arg)) {
+                    if let Some(&ts) = e
+                        .slices
+                        .iter()
+                        .find(|&&x| csd.elements[x].types.iter().any(|t| t.code == arg))
+                    {
                         next.push((csd.clone(), ts));
                     } else {
                         next.push((csd.clone(), *ci));
                     }
                     continue;
                 }
-                if let Some(arg) = seg.strip_prefix("extension(").and_then(|s| s.strip_suffix(')')) {
+                if let Some(arg) = seg
+                    .strip_prefix("extension(")
+                    .and_then(|s| s.strip_suffix(')'))
+                {
                     let url = arg.trim_matches(|c| c == '\'' || c == '"');
-                    let Some((xsd, xi)) = self.child_def(csd, *ci, "extension") else { continue };
+                    let Some((xsd, xi)) = self.child_def(csd, *ci, "extension") else {
+                        continue;
+                    };
                     let ext = &xsd.elements[xi];
                     let mut found = false;
                     for &sl in &ext.slices {
@@ -908,7 +1266,12 @@ impl<'v> VCtx<'v> {
     }
 
     /// Child definition by name, descending into the type definition (or type profile) if needed.
-    pub fn child_def(&self, sd: &Arc<StructDef>, ei: usize, name: &str) -> Option<(Arc<StructDef>, usize)> {
+    pub fn child_def(
+        &self,
+        sd: &Arc<StructDef>,
+        ei: usize,
+        name: &str,
+    ) -> Option<(Arc<StructDef>, usize)> {
         let e = &sd.elements[ei];
         let (csd, cei) = if !e.children.is_empty() {
             (sd.clone(), ei)
@@ -919,7 +1282,13 @@ impl<'v> VCtx<'v> {
             let mut found = None;
             for (pi, p) in t.profiles.iter().enumerate() {
                 if let Some(psd) = self.ctx.structure(p) {
-                    let ix = t.profile_elements.get(pi).cloned().flatten().and_then(|el| psd.find_by_id(&el)).unwrap_or(0);
+                    let ix = t
+                        .profile_elements
+                        .get(pi)
+                        .cloned()
+                        .flatten()
+                        .and_then(|el| psd.find_by_id(&el))
+                        .unwrap_or(0);
                     found = Some((psd, ix));
                     break;
                 }
@@ -941,8 +1310,17 @@ impl<'v> VCtx<'v> {
             let ke = &csd.elements[k];
             if ke.is_choice() {
                 if let Some(rest) = name.strip_prefix(ke.base_name()) {
-                    if ke.types.iter().any(|t| crate::structure::type_suffix_matches(&t.code, rest)) {
-                        if let Some(&ts) = ke.slices.iter().find(|&&x| csd.elements[x].types.iter().any(|t| crate::structure::type_suffix_matches(&t.code, rest))) {
+                    if ke
+                        .types
+                        .iter()
+                        .any(|t| crate::structure::type_suffix_matches(&t.code, rest))
+                    {
+                        if let Some(&ts) = ke.slices.iter().find(|&&x| {
+                            csd.elements[x]
+                                .types
+                                .iter()
+                                .any(|t| crate::structure::type_suffix_matches(&t.code, rest))
+                        }) {
                             return Some((csd.clone(), ts));
                         }
                         return Some((csd.clone(), k));
@@ -966,7 +1344,9 @@ impl<'v> VCtx<'v> {
         }
         // fixed / pattern
         if let Some((ty, fx)) = &ed.fixed {
-            if self.once(node, format!("fixed|{}|{}", sd.url, ed.id)) && !self.json_matches_node(fx, ty, node, true) {
+            if self.once(node, format!("fixed|{}|{}", sd.url, ed.id))
+                && !self.json_matches_node(fx, ty, node, true)
+            {
                 let desc = json_prim_text(fx).unwrap_or_else(|| fx.to_string_compact());
                 let actual = self.tree.node(node).value.clone();
                 match actual {
@@ -974,7 +1354,11 @@ impl<'v> VCtx<'v> {
                         node,
                         "value",
                         "fixed-value",
-                        format!("Value is '{a}' but is fixed to '{desc}' in the profile {}#{}", sd_label(sd), ed.id),
+                        format!(
+                            "Value is '{a}' but is fixed to '{desc}' in the profile {}#{}",
+                            sd_label(sd),
+                            ed.id
+                        ),
                     ),
                     _ => {
                         let extras = self.fixed_extras(fx, node);
@@ -990,7 +1374,9 @@ impl<'v> VCtx<'v> {
             }
         }
         if let Some((ty, pt)) = &ed.pattern {
-            if self.once(node, format!("pattern|{}|{}", sd.url, ed.id)) && !self.json_matches_node(pt, ty, node, false) {
+            if self.once(node, format!("pattern|{}|{}", sd.url, ed.id))
+                && !self.json_matches_node(pt, ty, node, false)
+            {
                 let desc = json_prim_text(pt).unwrap_or_else(|| pt.to_string_compact());
                 self.error(node, "value", "pattern-value", format!("The element does not match the pattern {desc} required by the profile {}#{}", sd_label(sd), ed.id));
             }
@@ -1006,10 +1392,11 @@ impl<'v> VCtx<'v> {
                     bundle::check_reference(self, node, ed);
                 }
             }
-            "Coding" | "CodeableConcept" | "Quantity" | "Identifier" | "Attachment" | "Narrative" | "Period" | "Range" | "Ratio" => {
-                if self.once(node, "dtcheck".into()) {
-                    resources::check_datatype(self, node);
-                }
+            "Coding" | "CodeableConcept" | "Quantity" | "Identifier" | "Attachment"
+            | "Narrative" | "Period" | "Range" | "Ratio"
+                if self.once(node, "dtcheck".into()) =>
+            {
+                resources::check_datatype(self, node);
             }
             _ => {}
         }
@@ -1022,7 +1409,9 @@ impl<'v> VCtx<'v> {
         }
         let constraints = ed.constraints.clone();
         for c in constraints {
-            let Some(expr) = c.expression.clone() else { continue };
+            let Some(expr) = c.expression.clone() else {
+                continue;
+            };
             if !self.once(node, format!("inv|{}|{}", c.key, expr)) {
                 continue;
             }
@@ -1043,7 +1432,10 @@ impl<'v> VCtx<'v> {
                 Ok(Some(true)) | Ok(None) => {}
                 Ok(Some(false)) => {
                     let src = c.source.clone().unwrap_or_else(|| sd.url.clone());
-                    let mut msg = format!("Constraint failed: {}: '{}' (defined in {})", c.key, c.human, src);
+                    let mut msg = format!(
+                        "Constraint failed: {}: '{}' (defined in {})",
+                        c.key, c.human, src
+                    );
                     if c.best_practice || c.key == "dom-6" {
                         msg.push_str(" (Best Practice Recommendation)");
                     }
@@ -1061,7 +1453,10 @@ impl<'v> VCtx<'v> {
     /// Evaluate an expression against a node as a boolean.
     pub fn eval_bool(&self, node: NodeId, expr: &str) -> Result<Option<bool>, String> {
         let e = self.v.exprs.get(expr)?;
-        let hooks = VHooks { v: self.v, tree: self.tree.clone() };
+        let hooks = VHooks {
+            v: self.v,
+            tree: self.tree.clone(),
+        };
         let mut env = Env::new(Some(self.ctx), &hooks);
         let res = self.tree.resource_of(node);
         let mut root = res;
@@ -1072,20 +1467,52 @@ impl<'v> VCtx<'v> {
             }
         }
         let tr = &self.tree;
-        env.set_var("resource", vec![Value::Node(NodeRef { tree: tr.clone(), id: res })]);
-        env.set_var("rootResource", vec![Value::Node(NodeRef { tree: tr.clone(), id: root })]);
-        env.set_var("context", vec![Value::Node(NodeRef { tree: tr.clone(), id: node })]);
-        let r = fhirpath::evaluate(&e, &vec![Value::Node(NodeRef { tree: tr.clone(), id: node })], &env).map_err(|e| e.0)?;
+        env.set_var(
+            "resource",
+            vec![Value::Node(NodeRef {
+                tree: tr.clone(),
+                id: res,
+            })],
+        );
+        env.set_var(
+            "rootResource",
+            vec![Value::Node(NodeRef {
+                tree: tr.clone(),
+                id: root,
+            })],
+        );
+        env.set_var(
+            "context",
+            vec![Value::Node(NodeRef {
+                tree: tr.clone(),
+                id: node,
+            })],
+        );
+        let r = fhirpath::evaluate(
+            &e,
+            &vec![Value::Node(NodeRef {
+                tree: tr.clone(),
+                id: node,
+            })],
+            &env,
+        )
+        .map_err(|e| e.0)?;
         fhirpath::to_bool(&r).map_err(|e| e.0)
     }
 
     /// Children present in the instance that a fixed complex value does not allow.
     fn fixed_extras(&self, j: &Json, node: NodeId) -> Vec<(NodeId, String)> {
-        let Some(props) = j.as_object() else { return vec![] };
+        let Some(props) = j.as_object() else {
+            return vec![];
+        };
         let mut out = Vec::new();
         for &c in &self.tree.node(node).children {
             let cn = self.tree.node(c);
-            if !props.iter().any(|(k, _, _)| k == &cn.name || k.strip_prefix('_') == Some(cn.name.as_str()) || (cn.is_choice && k.starts_with(cn.name.as_str()))) {
+            if !props.iter().any(|(k, _, _)| {
+                k == &cn.name
+                    || k.strip_prefix('_') == Some(cn.name.as_str())
+                    || (cn.is_choice && k.starts_with(cn.name.as_str()))
+            }) {
                 out.push((c, cn.name.clone()));
             }
         }
@@ -1136,7 +1563,11 @@ impl<'v> VCtx<'v> {
                     // no extra children
                     for &c in &n.children {
                         let cn = &self.tree.node(c).name;
-                        if !props.iter().any(|(k, _, _)| k == cn || k.strip_prefix('_') == Some(cn.as_str()) || (self.tree.node(c).is_choice && k.starts_with(cn.as_str()))) {
+                        if !props.iter().any(|(k, _, _)| {
+                            k == cn
+                                || k.strip_prefix('_') == Some(cn.as_str())
+                                || (self.tree.node(c).is_choice && k.starts_with(cn.as_str()))
+                        }) {
                             return false;
                         }
                     }
@@ -1144,7 +1575,9 @@ impl<'v> VCtx<'v> {
                 true
             }
             _ => {
-                let Some(want) = json_prim_text(j) else { return false };
+                let Some(want) = json_prim_text(j) else {
+                    return false;
+                };
                 match &n.value {
                     Some(v) => {
                         if v == &want {
@@ -1184,8 +1617,12 @@ pub(crate) fn is_subtype(ctx: &Context, t: &str, ancestor: &str) -> bool {
     }
     let mut cur = t.to_string();
     for _ in 0..10 {
-        let Some(sd) = ctx.type_def(&cur) else { return false };
-        let Some(b) = &sd.base_definition else { return false };
+        let Some(sd) = ctx.type_def(&cur) else {
+            return false;
+        };
+        let Some(b) = &sd.base_definition else {
+            return false;
+        };
         let bn = b.rsplit('/').next().unwrap_or("").to_string();
         if bn == ancestor {
             return true;
@@ -1196,7 +1633,10 @@ pub(crate) fn is_subtype(ctx: &Context, t: &str, ancestor: &str) -> bool {
 }
 
 pub(crate) fn type_matches(ctx: &Context, actual: &str, allowed: &str) -> bool {
-    actual == allowed || allowed == "*" || (allowed.contains('/') && allowed.rsplit('/').next() == Some(actual)) || (allowed == "Resource" && ctx.is_resource_type(actual))
+    actual == allowed
+        || allowed == "*"
+        || (allowed.contains('/') && allowed.rsplit('/').next() == Some(actual))
+        || (allowed == "Resource" && ctx.is_resource_type(actual))
 }
 
 fn split_path(p: &str) -> Vec<String> {
@@ -1252,7 +1692,7 @@ pub fn jpath(tree: &Tree, id: NodeId) -> String {
     let mut cur = Some(id);
     while let Some(c) = cur {
         let n = tree.node(c);
-        let mut s = if n.is_choice { format!("{}", n.name) } else { n.name.clone() };
+        let mut s = n.name.clone();
         if let Some(i) = n.index {
             s.push_str(&format!("[{i}]"));
         }
@@ -1288,11 +1728,16 @@ impl Hooks for VHooks<'_> {
             Value::Node(n) => {
                 let t = &n.tree;
                 match n.node().type_code.as_str() {
-                    "Coding" => (t.child_value(n.id, "system").map(String::from), t.child_value(n.id, "code")?.to_string()),
+                    "Coding" => (
+                        t.child_value(n.id, "system").map(String::from),
+                        t.child_value(n.id, "code")?.to_string(),
+                    ),
                     "CodeableConcept" => {
                         let mut any_unknown = false;
                         for c in t.children_named(n.id, "coding") {
-                            if let (Some(s), Some(code)) = (t.child_value(c, "system"), t.child_value(c, "code")) {
+                            if let (Some(s), Some(code)) =
+                                (t.child_value(c, "system"), t.child_value(c, "code"))
+                            {
                                 match exp.contains(s, code, &self.v.ctx) {
                                     Membership::Yes => return Some(true),
                                     Membership::Unknown(_) => any_unknown = true,

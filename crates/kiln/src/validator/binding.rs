@@ -12,8 +12,15 @@ pub(crate) fn vs_label(ctx: &crate::context::Context, url: &str) -> String {
     let (u, _) = url.split_once('|').unwrap_or((url, ""));
     match ctx.fetch(url).and_then(|e| e.json()) {
         Some(j) => {
-            let name = j.str_at("title").or(j.str_at("name")).unwrap_or(u).to_string();
-            let ver = j.str_at("version").map(|v| format!("|{v}")).unwrap_or_default();
+            let name = j
+                .str_at("title")
+                .or(j.str_at("name"))
+                .unwrap_or(u)
+                .to_string();
+            let ver = j
+                .str_at("version")
+                .map(|v| format!("|{v}"))
+                .unwrap_or_default();
             format!("'{}' ({}{})", name, u, ver)
         }
         None => format!("'{u}'"),
@@ -24,12 +31,35 @@ fn codings(v: &VCtx, node: NodeId) -> Vec<(NodeId, Option<String>, Option<String
     let t = &v.tree;
     let n = t.node(node);
     match n.type_code.as_str() {
-        "CodeableConcept" => t.children_named(node, "coding").map(|c| (c, t.child_value(c, "system").map(String::from), t.child_value(c, "code").map(String::from))).collect(),
-        "Coding" | "Quantity" | "Age" | "Duration" | "Distance" | "Count" | "SimpleQuantity" | "MoneyQuantity" => {
-            vec![(node, t.child_value(node, "system").map(String::from), t.child_value(node, "code").map(String::from))]
+        "CodeableConcept" => t
+            .children_named(node, "coding")
+            .map(|c| {
+                (
+                    c,
+                    t.child_value(c, "system").map(String::from),
+                    t.child_value(c, "code").map(String::from),
+                )
+            })
+            .collect(),
+        "Coding" | "Quantity" | "Age" | "Duration" | "Distance" | "Count" | "SimpleQuantity"
+        | "MoneyQuantity" => {
+            vec![(
+                node,
+                t.child_value(node, "system").map(String::from),
+                t.child_value(node, "code").map(String::from),
+            )]
         }
         "CodeableReference" => match t.child(node, "concept") {
-            Some(cc) => t.children_named(cc, "coding").map(|c| (c, t.child_value(c, "system").map(String::from), t.child_value(c, "code").map(String::from))).collect(),
+            Some(cc) => t
+                .children_named(cc, "coding")
+                .map(|c| {
+                    (
+                        c,
+                        t.child_value(c, "system").map(String::from),
+                        t.child_value(c, "code").map(String::from),
+                    )
+                })
+                .collect(),
             None => vec![],
         },
         _ if n.kind == Kind::Primitive => vec![(node, None, n.value.clone())],
@@ -37,7 +67,11 @@ fn codings(v: &VCtx, node: NodeId) -> Vec<(NodeId, Option<String>, Option<String
     }
 }
 
-fn plain_code_membership(exp: &terminology::Expansion, code: &str, ctx: &crate::context::Context) -> Membership {
+fn plain_code_membership(
+    exp: &terminology::Expansion,
+    code: &str,
+    ctx: &crate::context::Context,
+) -> Membership {
     if exp.codes.keys().any(|(_, c)| c == code) {
         return Membership::Yes;
     }
@@ -71,20 +105,43 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
     let tc = v.tree.node(node).type_code.clone();
     let coded = matches!(
         tc.as_str(),
-        "code" | "Coding" | "CodeableConcept" | "Quantity" | "string" | "uri" | "CodeableReference" | "Age" | "Duration" | "Distance" | "Count" | "SimpleQuantity" | "MoneyQuantity"
+        "code"
+            | "Coding"
+            | "CodeableConcept"
+            | "Quantity"
+            | "string"
+            | "uri"
+            | "CodeableReference"
+            | "Age"
+            | "Duration"
+            | "Distance"
+            | "Count"
+            | "SimpleQuantity"
+            | "MoneyQuantity"
     );
     if !coded || b.strength == "example" {
         return;
     }
-    let Some(vs_url) = b.value_set.clone() else { return };
+    let Some(vs_url) = b.value_set.clone() else {
+        return;
+    };
     if !v.once(node, format!("binding|{vs_url}|{}", b.strength)) {
         return;
     }
     // Quantity bindings only apply when a code is present
     let items = codings(v, node);
-    if v.ctx.fetch(&vs_url).filter(|e| e.rtype == "ValueSet").is_none() {
+    if v.ctx
+        .fetch(&vs_url)
+        .filter(|e| e.rtype == "ValueSet")
+        .is_none()
+    {
         if b.strength == "required" || b.strength == "extensible" {
-            v.warning(node, "not-found", "valueset-not-found", format!("ValueSet '{vs_url}' not found"));
+            v.warning(
+                node,
+                "not-found",
+                "valueset-not-found",
+                format!("ValueSet '{vs_url}' not found"),
+            );
         }
         return;
     }
@@ -94,7 +151,12 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
     let is_concept = matches!(tc.as_str(), "CodeableConcept" | "CodeableReference");
     if items.iter().all(|(_, _, c)| c.is_none()) {
         if is_concept && b.strength == "required" && !items.is_empty() {
-            v.error(node, "code-invalid", "binding-no-code", format!("No code provided, and a code is required from the value set {label}"));
+            v.error(
+                node,
+                "code-invalid",
+                "binding-no-code",
+                format!("No code provided, and a code is required from the value set {label}"),
+            );
         }
         return;
     }
@@ -133,7 +195,13 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
             let mut any_answer = false;
             for (_, sys, code) in &items {
                 let Some(code) = code else { continue };
-                let req = terminology::TxRequest { system: sys.clone(), version: None, code: code.clone(), display: None, value_set: Some(vs_url.clone()) };
+                let req = terminology::TxRequest {
+                    system: sys.clone(),
+                    version: None,
+                    code: code.clone(),
+                    display: None,
+                    value_set: Some(vs_url.clone()),
+                };
                 if let Some(resp) = tx.validate_code(&req) {
                     any_answer = true;
                     if resp.result {
@@ -161,7 +229,12 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
     match b.strength.as_str() {
         "required" => {
             if prim {
-                let vsv = v.ctx.fetch(&vs_url).and_then(|e| e.version.clone()).map(|x| format!("{}|{}", vs_url.split('|').next().unwrap(), x)).unwrap_or(vs_url.clone());
+                let vsv = v
+                    .ctx
+                    .fetch(&vs_url)
+                    .and_then(|e| e.version.clone())
+                    .map(|x| format!("{}|{}", vs_url.split('|').next().unwrap(), x))
+                    .unwrap_or(vs_url.clone());
                 v.error(node, "code-invalid", "binding-required-system", format!("The System URI could not be determined for the code '{codes}' in the ValueSet '{vsv}'"));
             }
             let msg = if prim {
@@ -183,7 +256,13 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
         }
         "preferred" => {
             let msg = format!("None of the codings provided are in the value set {label}, and a coding is recommended to come from this value set (codes = {codes})");
-            v.issue(node, Severity::Information, "code-invalid", "binding-preferred", msg);
+            v.issue(
+                node,
+                Severity::Information,
+                "code-invalid",
+                "binding-preferred",
+                msg,
+            );
         }
         _ => {}
     }
@@ -195,7 +274,15 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
             _ => true,
         });
         if !ok {
-            v.error(node, "code-invalid", "binding-max", format!("No code provided from the max value set {}", vs_label(v.ctx, mvs)));
+            v.error(
+                node,
+                "code-invalid",
+                "binding-max",
+                format!(
+                    "No code provided from the max value set {}",
+                    vs_label(v.ctx, mvs)
+                ),
+            );
         }
     }
 }

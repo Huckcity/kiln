@@ -11,9 +11,23 @@ pub(crate) fn check_resource(v: &mut VCtx, node: NodeId) {
     if let Some(idn) = v.tree.child(node, "id") {
         if let Some(id) = v.tree.node(idn).value.clone() {
             if id.len() > 64 {
-                v.error(idn, "invalid", "id-too-long", format!("Invalid Resource id: Too long ({} chars)", id.len()));
-            } else if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.') || id.is_empty() {
-                v.error(idn, "invalid", "id-invalid", format!("Invalid Resource id: Invalid Characters ('{id}')"));
+                v.error(
+                    idn,
+                    "invalid",
+                    "id-too-long",
+                    format!("Invalid Resource id: Too long ({} chars)", id.len()),
+                );
+            } else if !id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+                || id.is_empty()
+            {
+                v.error(
+                    idn,
+                    "invalid",
+                    "id-invalid",
+                    format!("Invalid Resource id: Invalid Characters ('{id}')"),
+                );
             }
         }
     }
@@ -35,7 +49,12 @@ fn check_codesystem(v: &mut VCtx, node: NodeId) {
     while let Some(c) = stack.pop() {
         if let Some(code) = t.child_value(c, "code") {
             if !seen.insert(code.to_string()) {
-                v.error(c, "invalid", "cs-duplicate-code", format!("The code '{code}' is defined more than once in the CodeSystem"));
+                v.error(
+                    c,
+                    "invalid",
+                    "cs-duplicate-code",
+                    format!("The code '{code}' is defined more than once in the CodeSystem"),
+                );
             }
         }
         stack.extend(t.children_named(c, "concept"));
@@ -44,16 +63,29 @@ fn check_codesystem(v: &mut VCtx, node: NodeId) {
 
 fn check_valueset(v: &mut VCtx, node: NodeId) {
     let t = v.tree.clone();
-    let Some(compose) = t.child(node, "compose") else { return };
-    for inc in t.children_named(compose, "include").chain(t.children_named(compose, "exclude")).collect::<Vec<_>>() {
-        let Some(sys) = t.child_value(inc, "system").map(String::from) else { continue };
+    let Some(compose) = t.child(node, "compose") else {
+        return;
+    };
+    for inc in t
+        .children_named(compose, "include")
+        .chain(t.children_named(compose, "exclude"))
+        .collect::<Vec<_>>()
+    {
+        let Some(sys) = t.child_value(inc, "system").map(String::from) else {
+            continue;
+        };
         let cs = terminology::code_system(v.ctx, &sys);
         match &cs {
             Some(cs) if cs.complete() => {
                 for c in t.children_named(inc, "concept").collect::<Vec<_>>() {
                     if let Some(code) = t.child_value(c, "code") {
                         if cs.lookup(code).is_none() {
-                            v.error(c, "code-invalid", "vs-unknown-code", format!("The code '{code}' is not valid in the system {sys}"));
+                            v.error(
+                                c,
+                                "code-invalid",
+                                "vs-unknown-code",
+                                format!("The code '{code}' is not valid in the system {sys}"),
+                            );
                         }
                     }
                 }
@@ -79,7 +111,13 @@ pub(crate) fn check_datatype(v: &mut VCtx, node: NodeId) {
             if let Some(s) = v.tree.child(node, "system") {
                 let val = v.tree.node(s).value.clone().unwrap_or_default();
                 if !val.is_empty() && !val.contains(':') {
-                    v.error(s, "invalid", "identifier-system-absolute", "Identifier.system must be an absolute reference, not a local reference".into());
+                    v.error(
+                        s,
+                        "invalid",
+                        "identifier-system-absolute",
+                        "Identifier.system must be an absolute reference, not a local reference"
+                            .into(),
+                    );
                 }
             }
         }
@@ -105,35 +143,63 @@ fn check_coding(v: &mut VCtx, node: NodeId) {
     let Some(sn) = system else {
         if code.is_some() {
             let tc = &t.node(node).type_code;
-            let prefix = if tc == "Coding" { "Coding has no system. " } else { "" };
+            let prefix = if tc == "Coding" {
+                "Coding has no system. "
+            } else {
+                ""
+            };
             v.warning(node, "invalid", "coding-no-system", format!("{prefix}A code with no system has no defined meaning, and it cannot be validated. A system should be provided"));
         }
         return;
     };
-    let Some(sys) = t.node(sn).value.clone() else { return };
+    let Some(sys) = t.node(sn).value.clone() else {
+        return;
+    };
     if !sys.contains(':') {
-        v.error(sn, "invalid", "coding-system-absolute", "Coding.system must be an absolute reference, not a local reference".into());
+        v.error(
+            sn,
+            "invalid",
+            "coding-system-absolute",
+            "Coding.system must be an absolute reference, not a local reference".into(),
+        );
         return;
     }
     if let Some(e) = v.ctx.fetch(&sys) {
         if e.rtype == "ValueSet" {
-            v.error(sn, "invalid", "coding-system-is-valueset", format!("The Coding references a value set, not a code system ('{sys}')"));
+            v.error(
+                sn,
+                "invalid",
+                "coding-system-is-valueset",
+                format!("The Coding references a value set, not a code system ('{sys}')"),
+            );
             return;
         }
     }
     let Some(code) = code else { return };
     if sys == terminology::UCUM {
         if let Err(m) = crate::ucum::validate(&code) {
-            v.error(node, "code-invalid", "ucum-invalid", format!("Error processing unit '{code}': {m}"));
+            v.error(
+                node,
+                "code-invalid",
+                "ucum-invalid",
+                format!("Error processing unit '{code}': {m}"),
+            );
         }
         return;
     }
     let version = t.child_value(node, "version").map(String::from);
-    let cs = terminology::code_system_version(v.ctx, &sys, version.as_deref()).or_else(|| terminology::code_system(v.ctx, &sys));
+    let cs = terminology::code_system_version(v.ctx, &sys, version.as_deref())
+        .or_else(|| terminology::code_system(v.ctx, &sys));
     match cs {
         None => {
             if let Some(tx) = v.v.tx.clone() {
-                let req = terminology::TxRequest { system: Some(sys.clone()), version: version.clone(), code: code.clone(), display: display.clone(), value_set: None };
+                let req = terminology::TxRequest {
+                    system: Some(sys.clone()),
+                    version: version.clone(),
+                    code: code.clone(),
+                    display: display.clone(),
+                    value_set: None,
+                };
                 if let Some(resp) = tx.validate_code(&req) {
                     report_tx_issues(v, node, &resp);
                     return;
@@ -152,14 +218,28 @@ fn check_coding(v: &mut VCtx, node: NodeId) {
             match cs.lookup(&code) {
                 None => {
                     if cs.complete() {
-                        let ver = cs.version.clone().map(|v| format!(" version '{v}'")).unwrap_or_default();
+                        let ver = cs
+                            .version
+                            .clone()
+                            .map(|v| format!(" version '{v}'"))
+                            .unwrap_or_default();
                         let cn = t.child(node, "code").unwrap_or(node);
-                        v.error(cn, "code-invalid", "code-unknown", format!("Unknown code '{code}' in the CodeSystem '{sys}'{ver}"));
+                        v.error(
+                            cn,
+                            "code-invalid",
+                            "code-unknown",
+                            format!("Unknown code '{code}' in the CodeSystem '{sys}'{ver}"),
+                        );
                     }
                 }
                 Some(con) => {
                     if let Some(d) = display {
-                        let norm = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+                        let norm = |s: &str| {
+                            s.split_whitespace()
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                                .to_lowercase()
+                        };
                         let mut valid: Vec<String> = con.display.iter().cloned().collect();
                         valid.extend(con.designations.iter().cloned());
                         if !valid.is_empty() && !valid.iter().any(|x| norm(x) == norm(&d)) {
@@ -180,7 +260,14 @@ fn check_coding(v: &mut VCtx, node: NodeId) {
                     if con.inactive {
                         v.warning(node, "business-rule", "code-inactive", format!("The concept '{code}' has a status of inactive and its use should be reviewed"));
                     } else if con.deprecated {
-                        v.warning(node, "business-rule", "code-deprecated", format!("The concept '{code}' is deprecated and its use should be reviewed"));
+                        v.warning(
+                            node,
+                            "business-rule",
+                            "code-deprecated",
+                            format!(
+                                "The concept '{code}' is deprecated and its use should be reviewed"
+                            ),
+                        );
                     }
                 }
             }
@@ -196,12 +283,33 @@ pub(crate) fn report_tx_issues(v: &mut VCtx, node: NodeId, resp: &terminology::T
             "code" | "display" | "system" | "version" => t.child(node, &i.location).unwrap_or(node),
             _ => node,
         };
-        let mut sev = if i.location == "display" && i.severity.is_error() { v.v.opts.wrong_display } else { i.severity };
-        if i.text.starts_with("A definition for CodeSystem") || i.text.contains("could not be found, so the code cannot be validated") {
+        let mut sev = if i.location == "display" && i.severity.is_error() {
+            v.v.opts.wrong_display
+        } else {
+            i.severity
+        };
+        if i.text.starts_with("A definition for CodeSystem")
+            || i.text
+                .contains("could not be found, so the code cannot be validated")
+        {
             sev = Severity::Warning;
         }
-        let rule = if i.location == "display" { "tx-display" } else { "tx-code" };
-        v.issue(target, sev, if sev.is_error() { "code-invalid" } else { "informational" }, rule, i.text.clone());
+        let rule = if i.location == "display" {
+            "tx-display"
+        } else {
+            "tx-code"
+        };
+        v.issue(
+            target,
+            sev,
+            if sev.is_error() {
+                "code-invalid"
+            } else {
+                "informational"
+            },
+            rule,
+            i.text.clone(),
+        );
     }
 }
 
@@ -214,7 +322,12 @@ fn check_quantity(v: &mut VCtx, node: NodeId) {
             match crate::ucum::validate(c) {
                 Err(m) => {
                     let cn = t.child(node, "code").unwrap_or(node);
-                    v.error(cn, "code-invalid", "ucum-invalid", format!("Error processing unit '{c}': {m}"));
+                    v.error(
+                        cn,
+                        "code-invalid",
+                        "ucum-invalid",
+                        format!("Error processing unit '{c}': {m}"),
+                    );
                 }
                 Ok(()) => {
                     if c.contains('{') && v.v.opts.best_practice.is_some() {

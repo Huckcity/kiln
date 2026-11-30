@@ -14,7 +14,10 @@ fn main() {
         ctx.load_package_path(Path::new(p)).unwrap();
     }
     let v = Validator::new(Arc::new(ctx));
-    let mut files: Vec<_> = std::fs::read_dir(&args[1]).unwrap().map(|e| e.unwrap().path()).collect();
+    let mut files: Vec<_> = std::fs::read_dir(&args[1])
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
     files.sort();
     let mut by_rule: BTreeMap<String, usize> = BTreeMap::new();
     let (mut n, mut clean, mut errs) = (0, 0, 0);
@@ -39,7 +42,11 @@ fn main() {
         for i in o.issues.iter().filter(|i| i.severity.is_error()) {
             *by_rule.entry(i.rule.to_string()).or_default() += 1;
             if verbose {
-                println!("{}: {}", f.file_name().unwrap().to_string_lossy(), i.display());
+                println!(
+                    "{}: {}",
+                    f.file_name().unwrap().to_string_lossy(),
+                    i.display()
+                );
             }
         }
     }
@@ -47,5 +54,8 @@ fn main() {
     for (r, c) in &by_rule {
         println!("{c:6} {r}");
     }
-    println!("{n} files, {clean} without errors, {errs} errors, {:.1} ms/file", dt.as_secs_f64() * 1000.0 / n as f64);
+    println!(
+        "{n} files, {clean} without errors, {errs} errors, {:.1} ms/file",
+        dt.as_secs_f64() * 1000.0 / n as f64
+    );
 }

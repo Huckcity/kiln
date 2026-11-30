@@ -92,17 +92,44 @@ fn handle(mut stream: TcpStream, v: &Validator) -> std::io::Result<()> {
                 ("kind", s("instance")),
                 ("fhirVersion", s(&v.ctx.fhir_version)),
                 ("format", arr(vec![s("json"), s("xml")])),
-                ("software", obj(vec![("name", s("Kiln")), ("version", s(env!("CARGO_PKG_VERSION")))])),
+                (
+                    "software",
+                    obj(vec![
+                        ("name", s("Kiln")),
+                        ("version", s(env!("CARGO_PKG_VERSION"))),
+                    ]),
+                ),
                 (
                     "rest",
-                    arr(vec![obj(vec![("mode", s("server")), ("operation", arr(vec![obj(vec![("name", s("validate")), ("definition", s("http://hl7.org/fhir/OperationDefinition/Resource-validate"))])]))])]),
+                    arr(vec![obj(vec![
+                        ("mode", s("server")),
+                        (
+                            "operation",
+                            arr(vec![obj(vec![
+                                ("name", s("validate")),
+                                (
+                                    "definition",
+                                    s("http://hl7.org/fhir/OperationDefinition/Resource-validate"),
+                                ),
+                            ])]),
+                        ),
+                    ])]),
                 ),
             ]);
-            respond(&mut stream, 200, "application/fhir+json", &cs.to_string_pretty())
+            respond(
+                &mut stream,
+                200,
+                "application/fhir+json",
+                &cs.to_string_pretty(),
+            )
         }
         ("POST", p) if p.ends_with("/$validate") => {
             let text = String::from_utf8_lossy(&body).to_string();
-            let mut profiles: Vec<String> = query.split('&').filter_map(|kv| kv.strip_prefix("profile=")).map(url_decode).collect();
+            let mut profiles: Vec<String> = query
+                .split('&')
+                .filter_map(|kv| kv.strip_prefix("profile="))
+                .map(url_decode)
+                .collect();
             let mut resource_text = text.clone();
             // Parameters wrapper
             if let Ok(j) = kiln::json::parse(&text) {
@@ -115,7 +142,8 @@ fn handle(mut stream: TcpStream, v: &Validator) -> std::io::Result<()> {
                                 }
                             }
                             Some("profile") => {
-                                if let Some(u) = p.str_at("valueUri").or(p.str_at("valueCanonical")) {
+                                if let Some(u) = p.str_at("valueUri").or(p.str_at("valueCanonical"))
+                                {
                                     profiles.push(u.to_string());
                                 }
                             }
@@ -128,15 +156,43 @@ fn handle(mut stream: TcpStream, v: &Validator) -> std::io::Result<()> {
             all.extend(profiles);
             let out = v.validate_text_with(&resource_text, &all);
             let status = 200;
-            respond(&mut stream, status, "application/fhir+json", &out.to_json().to_string_pretty())
+            respond(
+                &mut stream,
+                status,
+                "application/fhir+json",
+                &out.to_json().to_string_pretty(),
+            )
         }
-        ("GET", "/") => respond(&mut stream, 200, "text/plain", "Kiln FHIR validator. POST a resource to /$validate\n"),
+        ("GET", "/") => respond(
+            &mut stream,
+            200,
+            "text/plain",
+            "Kiln FHIR validator. POST a resource to /$validate\n",
+        ),
         _ => {
             let oo: Json = obj(vec![
                 ("resourceType", s("OperationOutcome")),
-                ("issue", arr(vec![obj(vec![("severity", s("error")), ("code", s("not-supported")), ("details", obj(vec![("text", s(&format!("{method} {path} is not supported")))]))])])),
+                (
+                    "issue",
+                    arr(vec![obj(vec![
+                        ("severity", s("error")),
+                        ("code", s("not-supported")),
+                        (
+                            "details",
+                            obj(vec![(
+                                "text",
+                                s(&format!("{method} {path} is not supported")),
+                            )]),
+                        ),
+                    ])]),
+                ),
             ]);
-            respond(&mut stream, 404, "application/fhir+json", &oo.to_string_pretty())
+            respond(
+                &mut stream,
+                404,
+                "application/fhir+json",
+                &oo.to_string_pretty(),
+            )
         }
     }
 }

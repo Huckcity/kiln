@@ -1,0 +1,1 @@
+{"resourceType":"Patient","id":"p1","text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Jo Bloggs</div>"},"name":[{"family":"Bloggs","given":["Jo"]}],"gender":"female","birthDate":"1990-05-01"}

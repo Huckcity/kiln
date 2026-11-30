@@ -35,7 +35,11 @@ impl Kiln {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Kiln {
         kiln::fhirpath::eval::set_now_provider(now_secs);
-        Kiln { ctx: Some(Context::new()), validator: None, opts: ValidationOptions::default() }
+        Kiln {
+            ctx: Some(Context::new()),
+            validator: None,
+            opts: ValidationOptions::default(),
+        }
     }
 
     fn ctx_mut(&mut self) -> &mut Context {
@@ -57,19 +61,28 @@ impl Kiln {
     /// Load an npm package (.tgz bytes). Returns "name#version".
     #[wasm_bindgen(js_name = loadPackage)]
     pub fn load_package(&mut self, bytes: &[u8]) -> Result<String, JsValue> {
-        self.ctx_mut().load_package_tgz(bytes).map(|(n, v)| format!("{n}#{v}")).map_err(|e| JsValue::from_str(&e))
+        self.ctx_mut()
+            .load_package_tgz(bytes)
+            .map(|(n, v)| format!("{n}#{v}"))
+            .map_err(|e| JsValue::from_str(&e))
     }
 
     /// Load a conformance resource (StructureDefinition, ValueSet, ...) as JSON or XML text.
     #[wasm_bindgen(js_name = addResource)]
     pub fn add_resource(&mut self, text: &str, name: &str) -> Result<(), JsValue> {
-        self.ctx_mut().add_file_text(text, name, "local").map_err(|e| JsValue::from_str(&e))
+        self.ctx_mut()
+            .add_file_text(text, name, "local")
+            .map_err(|e| JsValue::from_str(&e))
     }
 
     /// Show best-practice recommendations as warnings.
     #[wasm_bindgen(js_name = setBestPractice)]
     pub fn set_best_practice(&mut self, on: bool) {
-        self.opts.best_practice = if on { Some(kiln::Severity::Warning) } else { None };
+        self.opts.best_practice = if on {
+            Some(kiln::Severity::Warning)
+        } else {
+            None
+        };
         if let Some(v) = self.validator.as_mut() {
             v.opts.best_practice = self.opts.best_practice;
         }
@@ -88,7 +101,9 @@ impl Kiln {
             }
             let Some(u) = &e.url else { continue };
             if let Some(j) = e.json() {
-                if j.str_at("derivation") == Some("constraint") && j.str_at("type") != Some("Extension") {
+                if j.str_at("derivation") == Some("constraint")
+                    && j.str_at("type") != Some("Extension")
+                {
                     out.push(s(u));
                 }
             }
@@ -99,7 +114,16 @@ impl Kiln {
     /// Validate a resource. `profiles` is a JSON array of profile URLs. Returns JSON:
     /// {"issues":[{severity, code, message, path, line, col, rule}], "ms": n, "valid": bool}
     pub fn validate(&mut self, text: &str, profiles: &str) -> String {
-        let profs: Vec<String> = kiln::json::parse(profiles).ok().and_then(|j| j.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())).unwrap_or_default();
+        let profs: Vec<String> = kiln::json::parse(profiles)
+            .ok()
+            .and_then(|j| {
+                j.as_array().map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                })
+            })
+            .unwrap_or_default();
         let t0 = perf_now();
         let out = self.validator().validate_text_with(text, &profs);
         let ms = perf_now() - t0;
@@ -118,7 +142,13 @@ impl Kiln {
                 ])
             })
             .collect();
-        obj(vec![("issues", arr(issues)), ("ms", num(ms)), ("valid", Json::new(JsonKind::Bool(out.is_valid()))), ("outcome", out.to_json())]).to_string_compact()
+        obj(vec![
+            ("issues", arr(issues)),
+            ("ms", num(ms)),
+            ("valid", Json::new(JsonKind::Bool(out.is_valid()))),
+            ("outcome", out.to_json()),
+        ])
+        .to_string_compact()
     }
 
     /// Evaluate FHIRPath against a resource. Returns JSON {"result":[...]} or {"error": "..."}.
@@ -130,13 +160,27 @@ impl Kiln {
         } else {
             let (tree, issues) = kiln::parse::parse(&ctx, text, &Default::default());
             match tree {
-                Some(t) => vec![kiln::fhirpath::Value::Node(kiln::fhirpath::NodeRef { tree: Arc::new(t), id: 0 })],
-                None => return obj(vec![("error", s(&issues.first().map(|i| i.message.clone()).unwrap_or_else(|| "cannot parse resource".into())))]).to_string_compact(),
+                Some(t) => vec![kiln::fhirpath::Value::Node(kiln::fhirpath::NodeRef {
+                    tree: Arc::new(t),
+                    id: 0,
+                })],
+                None => {
+                    return obj(vec![(
+                        "error",
+                        s(&issues
+                            .first()
+                            .map(|i| i.message.clone())
+                            .unwrap_or_else(|| "cannot parse resource".into())),
+                    )])
+                    .to_string_compact()
+                }
             }
         };
         let e = match kiln::fhirpath::parse(expr) {
             Ok(e) => e,
-            Err(e) => return obj(vec![("error", s(&format!("Syntax error: {e}")))]).to_string_compact(),
+            Err(e) => {
+                return obj(vec![("error", s(&format!("Syntax error: {e}")))]).to_string_compact()
+            }
         };
         let hooks = kiln::fhirpath::NoHooks;
         let mut env = kiln::fhirpath::Env::new(Some(&ctx), &hooks);
@@ -148,12 +192,23 @@ impl Kiln {
                 let items: Vec<Json> = r
                     .iter()
                     .map(|v| match v {
-                        kiln::fhirpath::Value::Node(n) if n.node().kind != kiln::model::Kind::Primitive => {
+                        kiln::fhirpath::Value::Node(n)
+                            if n.node().kind != kiln::model::Kind::Primitive =>
+                        {
                             let mut sub = kiln::model::Tree::new(kiln::model::Format::Json);
                             copy_subtree(&n.tree, &mut sub, n.id, None);
-                            obj(vec![("type", s(&v.type_name())), ("value", kiln::compose::to_json(&sub))])
+                            obj(vec![
+                                ("type", s(&v.type_name())),
+                                ("value", kiln::compose::to_json(&sub)),
+                            ])
                         }
-                        _ => obj(vec![("type", s(&v.type_name())), ("value", s(&kiln::fhirpath::value::value_to_string(v).unwrap_or_default()))]),
+                        _ => obj(vec![
+                            ("type", s(&v.type_name())),
+                            (
+                                "value",
+                                s(&kiln::fhirpath::value::value_to_string(v).unwrap_or_default()),
+                            ),
+                        ]),
                     })
                     .collect();
                 obj(vec![("result", arr(items))]).to_string_compact()
@@ -174,7 +229,13 @@ impl Kiln {
                     kiln::compose::to_json(&t).to_string_pretty()
                 }
             }
-            None => format!("Cannot convert: {}", issues.first().map(|i| i.message.clone()).unwrap_or_default()),
+            None => format!(
+                "Cannot convert: {}",
+                issues
+                    .first()
+                    .map(|i| i.message.clone())
+                    .unwrap_or_default()
+            ),
         }
     }
 }
@@ -185,7 +246,12 @@ impl Default for Kiln {
     }
 }
 
-fn copy_subtree(t: &kiln::model::Tree, sub: &mut kiln::model::Tree, id: usize, parent: Option<usize>) {
+fn copy_subtree(
+    t: &kiln::model::Tree,
+    sub: &mut kiln::model::Tree,
+    id: usize,
+    parent: Option<usize>,
+) {
     let mut n = t.node(id).clone();
     n.children = vec![];
     n.parent = parent;
