@@ -12,3 +12,4 @@
 .playwright-mcp
 /bench/out*
 /bench/final
+/bench/kiln-tx-cache
