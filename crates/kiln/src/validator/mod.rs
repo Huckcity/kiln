@@ -1386,6 +1386,24 @@ impl<'v> VCtx<'v> {
         }
         self.check_invariants(node, sd, ei);
         let tc = self.tree.node(node).type_code.clone();
+        if tc == "canonical" {
+            let targets: Vec<String> = ed.types.iter().filter(|t| t.code == "canonical").flat_map(|t| t.target_profiles.clone()).collect();
+            if !targets.is_empty() {
+                if let Some(url) = self.tree.node(node).value.clone() {
+                    if let Some(e) = self.ctx.fetch(&url) {
+                        let names: Vec<String> = targets.iter().map(|t| t.rsplit('/').next().unwrap_or("").to_string()).collect();
+                        if !names.iter().any(|n| *n == e.rtype || n == "Resource") && self.once(node, "canonical-type".into()) {
+                            self.error(
+                                node,
+                                "structure",
+                                "canonical-type",
+                                format!("Canonical URL '{url}' refers to a resource that has the wrong type. Found {} expecting one of [{}]", e.rtype, names.join(", ")),
+                            );
+                        }
+                    }
+                }
+            }
+        }
         match tc.as_str() {
             "Reference" => {
                 if self.once(node, format!("ref|{}|{}", sd.url, ed.id)) {
@@ -1428,6 +1446,7 @@ impl<'v> VCtx<'v> {
             if skip_invariant(&c.key, &expr) {
                 continue;
             }
+            let expr = invariant_erratum(&c.key, &expr).unwrap_or(expr);
             match self.eval_bool(node, &expr) {
                 Ok(Some(true)) | Ok(None) => {}
                 Ok(Some(false)) => {
@@ -1595,6 +1614,14 @@ impl<'v> VCtx<'v> {
                 }
             }
         }
+    }
+}
+
+/// Corrected expressions for invariants that are known to be wrong in published definitions.
+fn invariant_erratum(key: &str, expr: &str) -> Option<String> {
+    match (key, expr) {
+        ("que-12", "enableWhen.count() > 2 implies enableBehavior.exists()") => Some("enableWhen.count() > 1 implies enableBehavior.exists()".into()),
+        _ => None,
     }
 }
 

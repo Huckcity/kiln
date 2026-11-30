@@ -134,6 +134,7 @@ pub(crate) fn check_response(v: &mut VCtx, node: NodeId) {
         qr: node,
         in_progress,
         all: &all,
+        q: &q,
     };
     validate_items(v, &mut cx, &qitems, node, false);
 }
@@ -142,6 +143,7 @@ struct QCtx<'a> {
     qr: NodeId,
     in_progress: bool,
     all: &'a [QItem<'a>],
+    q: &'a Json,
 }
 
 fn subtree_json(v: &VCtx, node: NodeId) -> Json {
@@ -195,6 +197,7 @@ fn validate_items(
             .filter(|&ri| t.child_value(ri, "linkId") == Some(link.as_str()))
             .collect();
         let enabled = is_enabled(v, cx, qi, parent);
+        let _ = cx.all;
         if matches.is_empty() {
             if qi.required() && !cx.in_progress && enabled && qi.ty() != "display" {
                 if qi.ty() == "group" {
@@ -265,6 +268,9 @@ fn validate_item(v: &mut VCtx, cx: &mut QCtx, qi: &QItem, ri: NodeId) {
     }
     match ty {
         "group" => {
+            if qi.required() && !cx.in_progress && t.child(ri, "item").is_none() {
+                v.error(ri, "required", "qr-group-empty", "No sub-items found for required group".into());
+            }
             if !answers.is_empty() {
                 v.error(
                     ri,
@@ -345,6 +351,16 @@ fn validate_item(v: &mut VCtx, cx: &mut QCtx, qi: &QItem, ri: NodeId) {
             "quantity" => &["Quantity"],
             _ => &[],
         };
+        if ty == "choice" && vt == "string" && !constraint_allows_string(qi) && (qi.j.get("answerConstraint").is_some() || !list(qi.j, "answerOption").iter().any(|o| o.get("valueString").is_some())) {
+            let ac = qi.j.str_at("answerConstraint").unwrap_or("optionsOnly");
+            v.error(
+                a,
+                "structure",
+                "qr-answer-constraint",
+                format!("The answer to the item {} is a string, but answerConstraint is '{ac}', so the answer has to be one of the options the questionnaire specifies", qi.link_id()),
+            );
+            continue;
+        }
         if !allowed.is_empty() && !allowed.contains(&vt.as_str()) {
             let want = match ty {
                 "string" | "text" => "string",
@@ -363,12 +379,37 @@ fn validate_item(v: &mut VCtx, cx: &mut QCtx, qi: &QItem, ri: NodeId) {
             );
             continue;
         }
-        check_options(v, qi, a, val);
+        check_options(v, cx, qi, a, val);
         check_limits(v, qi, val);
+        if vt == "Attachment" {
+            check_attachment(v, qi, a, val);
+        }
         // nested items under answers
         let kids = qi.items();
         if !kids.is_empty() {
             validate_items(v, cx, &kids, a, true);
+        }
+    }
+    // exclusive options
+    if answers.len() > 1 {
+        for &a in &answers {
+            let Some(val) = t.children_named(a, "value").next() else { continue };
+            if t.node(val).type_code != "Coding" {
+                continue;
+            }
+            let (sys, code) = (t.child_value(val, "system"), t.child_value(val, "code"));
+            let exclusive = list(qi.j, "answerOption").iter().any(|o| {
+                o.get("valueCoding").map(|c| c.str_at("system") == sys && c.str_at("code") == code).unwrap_or(false)
+                    && list(o, "extension").iter().any(|x| x.str_at("url") == Some("http://hl7.org/fhir/StructureDefinition/questionnaire-optionExclusive") && x.get("valueBoolean").and_then(|b| b.as_bool()) == Some(true))
+            });
+            if exclusive {
+                v.error(
+                    a,
+                    "business-rule",
+                    "qr-exclusive",
+                    format!("Selected answer {}#{} is an exclusive option - can't select anything else at the same time", sys.unwrap_or(""), code.unwrap_or("")),
+                );
+            }
         }
     }
     // items directly under a question item
@@ -384,7 +425,30 @@ fn constraint_allows_string(qi: &QItem) -> bool {
     )
 }
 
-fn check_options(v: &mut VCtx, qi: &QItem, answer: NodeId, val: NodeId) {
+fn check_attachment(v: &mut VCtx, qi: &QItem, answer: NodeId, val: NodeId) {
+    let t = v.tree.clone();
+    if let Some(ct) = t.child_value(val, "contentType") {
+        let allowed: Vec<&str> = list(qi.j, "extension").into_iter().filter(|x| x.str_at("url") == Some("http://hl7.org/fhir/StructureDefinition/mimeType")).filter_map(|x| x.str_at("valueCode")).collect();
+        if !allowed.is_empty() && !allowed.contains(&ct) {
+            v.error(answer, "structure", "qr-attachment-type", format!("The mime type {ct} is not valid for this answer (allowed = {})", allowed.join(", ")));
+        }
+    }
+    let actual = t.child_value(val, "data").map(|d| {
+        use base64::Engine as _;
+        let compact: String = d.chars().filter(|c| !c.is_whitespace()).collect();
+        base64::engine::general_purpose::STANDARD.decode(compact.as_bytes()).map(|b| b.len()).unwrap_or(0)
+    });
+    if let Some(max) = list(qi.j, "extension").into_iter().find(|x| x.str_at("url") == Some("http://hl7.org/fhir/StructureDefinition/maxSize")).and_then(|x| x.get("valueDecimal").and_then(super::json_prim_text)) {
+        let size = actual.or_else(|| t.child_value(val, "size").and_then(|s| s.parse().ok()));
+        if let (Some(size), Ok(m)) = (size, max.parse::<f64>()) {
+            if size as f64 > m {
+                v.error(answer, "structure", "qr-attachment-size", format!("The attachment is too large (allowed = {max}, found = {size})"));
+            }
+        }
+    }
+}
+
+fn check_options(v: &mut VCtx, cx: &QCtx, qi: &QItem, answer: NodeId, val: NodeId) {
     let t = v.tree.clone();
     let vt = t.node(val).type_code.clone();
     let options = list(qi.j, "answerOption");
@@ -397,9 +461,10 @@ fn check_options(v: &mut VCtx, qi: &QItem, answer: NodeId, val: NodeId) {
             return;
         };
         let exp = if let Some(id) = vs.strip_prefix('#') {
-            // contained in the questionnaire: look up in the context by id is not possible; best effort
-            let _ = id;
-            return;
+            match list(cx.q, "contained").into_iter().find(|c| c.str_at("id") == Some(id) && c.str_at("resourceType") == Some("ValueSet")) {
+                Some(vsj) => std::sync::Arc::new(terminology::expand_json(v.ctx, vsj)),
+                None => return,
+            }
         } else {
             terminology::expand(v.ctx, vs)
         };
@@ -479,7 +544,8 @@ fn check_options(v: &mut VCtx, qi: &QItem, answer: NodeId, val: NodeId) {
             ),
             _ => "The value is not in the list of allowed values".into(),
         };
-        v.error(answer, "structure", "qr-option", msg);
+        let target = if vt == "Coding" { answer } else { val };
+        v.error(target, "structure", "qr-option", msg);
     }
 }
 
@@ -491,7 +557,7 @@ fn check_limits(v: &mut VCtx, qi: &QItem, val: NodeId) {
         let bt = super::json_prim_text(b)?;
         match vt {
             "integer" | "decimal" => Some(parse_decimal(a)?.cmp(&parse_decimal(&bt)?)),
-            "date" | "dateTime" => DT::parse_datetime(a)?.compare(&DT::parse_datetime(&bt)?),
+            "date" | "dateTime" => DT::parse_datetime(a)?.compare(&DT::parse_datetime(&bt)?).or_else(|| Some(a.cmp(bt.as_str()))),
             "time" => DT::parse_time(a)?.compare(&DT::parse_time(&bt)?),
             _ => None,
         }
@@ -560,6 +626,8 @@ fn check_limits(v: &mut VCtx, qi: &QItem, val: NodeId) {
         let qu = t.child_value(val, "code").map(String::from);
         let qs = t.child_value(val, "system").map(String::from);
         for (url, is_min) in [
+            ("http://hl7.org/fhir/StructureDefinition/minValue", true),
+            ("http://hl7.org/fhir/StructureDefinition/maxValue", false),
             ("http://hl7.org/fhir/StructureDefinition/minQuantity", true),
             ("http://hl7.org/fhir/StructureDefinition/maxQuantity", false),
         ] {
@@ -634,13 +702,13 @@ fn check_limits(v: &mut VCtx, qi: &QItem, val: NodeId) {
 }
 
 /// Evaluate enableWhen for a questionnaire item.
-fn is_enabled(v: &VCtx, cx: &QCtx, qi: &QItem, _parent: NodeId) -> bool {
+fn is_enabled(v: &VCtx, cx: &QCtx, qi: &QItem, parent: NodeId) -> bool {
     let conds = list(qi.j, "enableWhen");
     if conds.is_empty() {
         return true;
     }
     let behavior = qi.j.str_at("enableBehavior").unwrap_or("all");
-    let results: Vec<bool> = conds.iter().map(|c| eval_condition(v, cx, c)).collect();
+    let results: Vec<bool> = conds.iter().map(|c| eval_condition(v, cx, c, parent)).collect();
     if behavior == "any" {
         results.iter().any(|b| *b)
     } else {
@@ -673,12 +741,25 @@ fn answers_for(v: &VCtx, root: NodeId, link: &str) -> Vec<NodeId> {
     out
 }
 
-fn eval_condition(v: &VCtx, cx: &QCtx, c: &Json) -> bool {
+fn eval_condition(v: &VCtx, cx: &QCtx, c: &Json, scope: NodeId) -> bool {
     let Some(q) = c.str_at("question") else {
         return true;
     };
     let op = c.str_at("operator").unwrap_or("=");
-    let answers = answers_for(v, cx.qr, q);
+    let answers = {
+        // nearest enclosing scope that has an answer for the question
+        let mut sc = scope;
+        loop {
+            let found = answers_for(v, sc, q);
+            if !found.is_empty() || sc == cx.qr {
+                break found;
+            }
+            match v.tree.node(sc).parent {
+                Some(p) => sc = p,
+                None => break found,
+            }
+        }
+    };
     let Some(aval) = c.as_object().and_then(|o| {
         o.iter()
             .find(|(k, _, _)| k.starts_with("answer") && k.len() > 6)
