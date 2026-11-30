@@ -10,9 +10,12 @@ WebAssembly build and browser app, GitHub Action.
 - Container: `ghcr.io/huckcity/kiln` (amd64 + arm64, public, distroless, `serve` on 8080, `/packages` volume),
   built by the `image` job from the release's musl binaries (`docker/Dockerfile`).
 - crates.io: `kiln-fhir` (library) and `kiln-fhir-cli` (binary `kiln`; `kiln-cli` is taken). The `crates`
-  job publishes when the repo secret `CARGO_REGISTRY_TOKEN` exists; until then it skips with a notice.
+  job publishes by crates.io trusted publishing (OIDC, `rust-lang/crates-io-auth-action`) when the repo
+  variable `PUBLISH_CRATES` is `true`. The first version has to be published by hand (crates.io rule).
 - npm: `kiln-fhir` (WebAssembly build + R4 core/terminology bundles, `createValidator()`, `npx kiln-fhir`),
-  source in `npm/`. The `npm` job publishes when the repo secret `NPM_TOKEN` exists.
+  source in `npm/`. The `npm` job publishes by npm trusted
+  publishing (OIDC, `--provenance`) when the repo variable `PUBLISH_NPM` is `true`; trust is configured with
+  `npm trust github kiln-fhir --file release.yml --repo Huckcity/kiln --allow-publish` after the first manual publish.
 - GitHub Action: `Huckcity/kiln-action@v1` (separate repo, as the Marketplace requires; keep its
   action.yml identical to this repo's). Listing on the Marketplace needs the owner to tick "Publish this
   Action to the GitHub Marketplace" on its release and accept the Marketplace agreement.

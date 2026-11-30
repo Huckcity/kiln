@@ -110,46 +110,47 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
+  # crates.io and npm publish through trusted publishing (OIDC): no tokens are stored.
+  # Each registry trusts this workflow file; set the repo variables PUBLISH_CRATES / PUBLISH_NPM
+  # to "true" once the trusted publisher is configured on the registry.
   crates:
     needs: build
-    runs-on: ubuntu-latest
-    env:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-        if: env.CARGO_REGISTRY_TOKEN != ''
-      - uses: dtolnay/rust-toolchain@stable
-        if: env.CARGO_REGISTRY_TOKEN != ''
-      - name: Publish kiln-fhir and kiln-fhir-cli to crates.io
-        if: env.CARGO_REGISTRY_TOKEN != ''
-        run: |
-          cargo publish --locked -p kiln-fhir
-          cargo publish --locked -p kiln-fhir-cli
-      - if: env.CARGO_REGISTRY_TOKEN == ''
-        run: echo "::notice::CARGO_REGISTRY_TOKEN is not set; skipping crates.io"
-
-  npm:
-    needs: build
+    if: vars.PUBLISH_CRATES == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        if: env.NODE_AUTH_TOKEN != ''
       - uses: dtolnay/rust-toolchain@stable
-        if: env.NODE_AUTH_TOKEN != ''
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - name: Publish kiln-fhir and kiln-fhir-cli to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          cargo publish --locked -p kiln-fhir
+          cargo publish --locked -p kiln-fhir-cli
+
+  npm:
+    needs: build
+    if: vars.PUBLISH_NPM == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
       - uses: actions/setup-node@v4
-        if: env.NODE_AUTH_TOKEN != ''
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - name: npm with trusted publishing support
+        run: npm install -g npm@latest
       - name: Build the package
-        if: env.NODE_AUTH_TOKEN != ''
         run: |
           cargo build -p kiln-wasm --target wasm32-unknown-unknown --profile release-wasm
           WBG=$(cargo metadata --format-version 1 | python3 -c "import json,sys; print([p['version'] for p in json.load(sys.stdin)['packages'] if p['name']=='wasm-bindgen'][0])")
@@ -162,10 +163,6 @@ jobs:
           cp LICENSE npm/
           cd npm && npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
       - name: Smoke test
-        if: env.NODE_AUTH_TOKEN != ''
         run: cd npm && node bin/kiln-fhir.js ../web/examples/patient-valid.json
       - name: Publish
-        if: env.NODE_AUTH_TOKEN != ''
         run: cd npm && npm publish --provenance --access public
-      - if: env.NODE_AUTH_TOKEN == ''
-        run: echo "::notice::NPM_TOKEN is not set; skipping npm"
