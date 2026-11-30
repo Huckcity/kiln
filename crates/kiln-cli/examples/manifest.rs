@@ -2,6 +2,8 @@
 //! and compare Kiln's outcomes with the reference Java validator's expected outcomes.
 //!
 //! Usage: manifest <fhir-test-cases/validator> [--version 4.0] [--filter text] [--out dir] [-v]
+//!   [--write-outcomes dir]   write Kiln's OperationOutcome for each base step whose verdict
+//!                            matches the reference, as <dir>/kiln/<id>-base.json plus index.tsv
 use kiln::json::Json;
 use kiln::outcome::{Issue, Severity};
 use kiln::validator::{ValidationOptions, Validator};
@@ -178,6 +180,8 @@ fn main() {
     let filter = arg("--filter");
     let out_dir = arg("--out").map(PathBuf::from);
     let verbose = args.iter().any(|a| a == "-v");
+    let write_outcomes = arg("--write-outcomes").map(PathBuf::from);
+    let mut outcome_index: Vec<String> = Vec::new();
     let tx: Option<Arc<kiln_cli::tx::TxClient>> = arg("--tx").map(|u| {
         Arc::new(kiln_cli::tx::TxClient::new(
             &u,
@@ -342,7 +346,7 @@ fn main() {
                     v.validate_text(&text)
                 }));
                 kiln_ms += t1.elapsed().as_secs_f64() * 1000.0;
-                let got = match outcome {
+                let got = match &outcome {
                     Ok(o) => issues_to_exp(&o.issues),
                     Err(_) => vec![Exp {
                         sev: Severity::Fatal,
@@ -351,6 +355,16 @@ fn main() {
                     }],
                 };
                 let r = compare(&expected, &got);
+                if let (Some(wd), Ok(o)) = (&write_outcomes, &outcome) {
+                    if r.verdict && setup_errors.is_empty() {
+                        let fname = java_rel.rsplit('/').next().unwrap_or(java_rel);
+                        let kdir = wd.join("kiln");
+                        std::fs::create_dir_all(&kdir).unwrap();
+                        std::fs::write(kdir.join(fname), o.to_json().to_string_pretty() + "\n")
+                            .unwrap();
+                        outcome_index.push(format!("{version}\t{sname}\t{name}\tkiln/{fname}"));
+                    }
+                }
                 total.add(&r);
                 by_suite.entry(sname.clone()).or_default().add(&r);
                 // .NET validator (Brian Postlethwaite) on the same expected outcomes
@@ -480,6 +494,14 @@ fn main() {
         ));
     }
     println!("{report}");
+    if let Some(wd) = &write_outcomes {
+        std::fs::create_dir_all(wd).unwrap();
+        std::fs::write(
+            wd.join(format!("index-{version}.tsv")),
+            outcome_index.join("\n") + "\n",
+        )
+        .unwrap();
+    }
     if let Some(od) = out_dir {
         std::fs::create_dir_all(&od).unwrap();
         std::fs::write(od.join(format!("manifest-{version}.md")), &report).unwrap();

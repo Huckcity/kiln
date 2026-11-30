@@ -27,6 +27,22 @@ inputs:
     description: Kiln release to use (tag), or "latest"
     required: false
     default: latest
+  licence-key:
+    description: Kiln Pro licence key (pass a secret, e.g. secrets.KILN_LICENSE). Needed for the inputs below
+    required: false
+    default: ""
+  report:
+    description: "Kiln Pro: CI reports to write, space separated, as format:file (junit, sarif or html), e.g. \"sarif:kiln.sarif junit:kiln.xml\""
+    required: false
+    default: ""
+  baseline:
+    description: "Kiln Pro: a baseline file; issues recorded in it are ignored, so only new ones fail the build"
+    required: false
+    default: ""
+  fail-on:
+    description: "Kiln Pro: fail on error (default) or warning"
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -62,11 +78,19 @@ runs:
         FILES: ${{ inputs.files }}
         FV: ${{ inputs.fhir-version }}
         EXTRA: ${{ inputs.args }}
+        KILN_LICENSE: ${{ inputs.licence-key }}
+        REPORTS: ${{ inputs.report }}
+        BASELINE: ${{ inputs.baseline }}
+        FAIL_ON: ${{ inputs.fail-on }}
       run: |
         set -euo pipefail
         cmd=(kiln validate --fhir "$FV")
         for ig in $IGS; do cmd+=(--ig "$ig"); done
         for p in $PROFILES; do cmd+=(--profile "$p"); done
+        for r in $REPORTS; do cmd+=(--report "$r"); done
+        if [ -n "$BASELINE" ]; then cmd+=(--baseline "$BASELINE"); fi
+        if [ -n "$FAIL_ON" ]; then cmd+=(--fail-on "$FAIL_ON"); fi
+        if [ -z "$KILN_LICENSE" ]; then unset KILN_LICENSE; fi
         # shellcheck disable=SC2206
         extra=($EXTRA)
         # shellcheck disable=SC2206
