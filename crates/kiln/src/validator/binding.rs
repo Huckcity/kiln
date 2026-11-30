@@ -123,6 +123,10 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, sd: &Arc<StructDef>, ei: usize) 
     let prim = v.tree.node(node).kind == Kind::Primitive;
     match b.strength.as_str() {
         "required" => {
+            if prim {
+                let vsv = v.ctx.fetch(&vs_url).and_then(|e| e.version.clone()).map(|x| format!("{}|{}", vs_url.split('|').next().unwrap(), x)).unwrap_or(vs_url.clone());
+                v.error(node, "code-invalid", "binding-required-system", format!("The System URI could not be determined for the code '{codes}' in the ValueSet '{vsv}'"));
+            }
             let msg = if prim {
                 format!("The value provided ('{codes}') was not found in the value set {label}, and a code is required from this value set  (error message = Unknown code '{codes}')")
             } else if is_concept {

@@ -6,6 +6,7 @@
 mod binding;
 mod bundle;
 mod primitive;
+mod questionnaire;
 mod resources;
 mod xhtml;
 
@@ -165,7 +166,15 @@ impl<'v> VCtx<'v> {
         for p in profiles {
             match self.ctx.structure(p) {
                 Some(psd) => {
-                    if psd.type_ != rt && !(psd.kind == "resource" && matches!(psd.type_.as_str(), "Resource" | "DomainResource")) {
+                    if psd.type_ != rt && rt == "Bundle" {
+                        // apply to the matching entries
+                        let entries: Vec<NodeId> = self.tree.children_named(root, "entry").filter_map(|e| self.tree.child(e, "resource")).collect();
+                        for r in entries {
+                            if self.tree.node(r).type_code == psd.type_ && self.once(r, format!("resource|{}", psd.url)) {
+                                self.validate_element(r, &psd, 0);
+                            }
+                        }
+                    } else if psd.type_ != rt && !(psd.kind == "resource" && matches!(psd.type_.as_str(), "Resource" | "DomainResource")) {
                         self.error(root, "invalid", "profile-wrong-type", format!("Profile {} is for type {}, not {}", sd_label(&psd), psd.type_, rt));
                     } else {
                         self.validate_element(root, &psd, 0);
@@ -254,9 +263,33 @@ impl<'v> VCtx<'v> {
         // type profile?
         let tref = ed.types.iter().find(|t| t.code == tc || (ed.types.len() == 1));
         if let Some(tr) = tref {
+            if tr.profiles.len() > 1 && tc != "Reference" && tc != "Extension" {
+                let psds: Vec<Arc<StructDef>> = tr.profiles.iter().filter_map(|p| self.ctx.structure(p)).collect();
+                if !psds.is_empty() {
+                    for psd in &psds {
+                        if self.probe(node, psd, 0) {
+                            return Some((psd.clone(), 0));
+                        }
+                    }
+                    if self.once(node, "multiprof".into()) {
+                        let names: Vec<String> = psds.iter().map(|p| p.url.clone()).collect();
+                        self.error(node, "structure", "type-profile-none", format!("Unable to find a match for the specified profile among choices: {}", names.join(", ")));
+                        for psd in psds.iter().skip(1) {
+                            self.local_checks(node, psd, 0);
+                            self.validate_children(node, psd, 0);
+                        }
+                    }
+                    return Some((psds[0].clone(), 0));
+                }
+            }
             if !tr.profiles.is_empty() && tc != "Reference" {
-                for p in &tr.profiles {
+                for (pi, p) in tr.profiles.iter().enumerate() {
                     if let Some(psd) = self.ctx.structure(p) {
+                        if let Some(Some(el)) = tr.profile_elements.get(pi) {
+                            if let Some(ix) = psd.find_by_id(el) {
+                                return Some((psd, ix));
+                            }
+                        }
                         return Some((psd, 0));
                     }
                 }
@@ -332,6 +365,7 @@ impl<'v> VCtx<'v> {
         // element path of the parent, without indexes: Patient.name / HumanName
         let parent_path = def_path(&self.tree, parent);
         let parent_def_path = pn.def.as_ref().map(|(sd, i)| sd.elements[*i].path.clone()).unwrap_or_default();
+        let parent_ref_path = pn.def.as_ref().and_then(|(sd, i)| sd.content_ref_target(*i).map(|t| sd.elements[t].path.clone())).unwrap_or_default();
         let parent_type = pn.type_code.clone();
         let parent_url = if parent_type == "Extension" { self.tree.child_value(parent, "url").map(String::from) } else { None };
         let mut ok = false;
@@ -341,7 +375,7 @@ impl<'v> VCtx<'v> {
                     let e = expr.as_str();
                     if e == "Element" || e == "Base" || e == "*" {
                         ok = true;
-                    } else if e == parent_path || e == parent_type || e == parent_def_path {
+                    } else if e == parent_path || e == parent_type || e == parent_def_path || (!parent_ref_path.is_empty() && e == parent_ref_path) {
                         ok = true;
                     } else if (e == "Resource" || e == "DomainResource") && pn.kind == Kind::Resource {
                         ok = true;
@@ -420,7 +454,7 @@ impl<'v> VCtx<'v> {
                 self.error(node, "structure", "cardinality-min", format!("{}: minimum required = {}, but only found {} (from {})", ed.path, ed.min, count, label));
             }
             if ed.max != crate::structure::UNBOUNDED && count > ed.max && self.once(node, format!("max|{}|{}", ed.path, ed.max)) {
-                let target = if ed.max == 0 && !matching.is_empty() { matching[0] } else { node };
+                let target = node;
                 let msg = if ed.max == 0 {
                     format!("{}: max allowed = 0, but found {} (from {})", ed.path, count, label)
                 } else {
@@ -428,7 +462,7 @@ impl<'v> VCtx<'v> {
                 };
                 self.error(target, "structure", "cardinality-max", msg);
             }
-            if matching.is_empty() {
+            if matching.is_empty() && (ed.slicing.is_none() || ed.slices.iter().all(|&sl| sd.elements[sl].min == 0)) {
                 continue;
             }
             if ed.slicing.is_some() && !ed.slices.is_empty() {
@@ -614,8 +648,9 @@ impl<'v> VCtx<'v> {
                         }
                     }
                     if !constraint_found {
-                        // pattern on a sub-element of the discriminator path (e.g. coding pattern on CodeableConcept)
-                        ok = self.probe_values(&values, sd, s, path);
+                        // the constraint sits below the discriminator path (nested slices / patterns):
+                        // validate the item against the slice and look only at errors under the values
+                        ok = self.probe_restricted(item, &values, sd, s, path);
                     }
                     ok
                 }
@@ -642,6 +677,31 @@ impl<'v> VCtx<'v> {
                             Value::Node(n) => want.iter().any(|w| type_matches(self.ctx, &n.node().type_code, w)),
                             _ => false,
                         })
+                }
+                "profile" if path.ends_with("resolve()") => {
+                    let ref_path = path.trim_end_matches("resolve()").trim_end_matches('.');
+                    let ref_targets = if ref_path.is_empty() || ref_path == "$this" { vec![(sd.clone(), s)] } else { self.def_at_path(sd, s, ref_path) };
+                    let profiles: Vec<String> = ref_targets.iter().flat_map(|(tsd, ti)| tsd.elements[*ti].types.iter().flat_map(|t| t.target_profiles.clone()).collect::<Vec<_>>()).collect();
+                    if profiles.is_empty() {
+                        true
+                    } else {
+                        values.iter().any(|v| match v {
+                            Value::Node(n) => profiles.iter().any(|p| match self.ctx.structure(p) {
+                                Some(psd) => {
+                                    if psd.type_ != n.node().type_code && psd.type_ != "Resource" {
+                                        return false;
+                                    }
+                                    let mut sub = VCtx::new(self.v, n.tree.clone());
+                                    sub.silent_depth = 1;
+                                    sub.depth = self.depth + 5;
+                                    sub.validate_element(n.id, &psd, 0);
+                                    !sub.issues.iter().any(|i| i.severity.is_error())
+                                }
+                                None => false,
+                            }),
+                            _ => false,
+                        })
+                    }
                 }
                 "profile" => {
                     let profiles: Vec<String> = targets
@@ -678,6 +738,33 @@ impl<'v> VCtx<'v> {
             }
         }
         true
+    }
+
+    /// Validate `item` against slice `s` and report whether there are errors located at or
+    /// below the discriminator values (or, with no values, whether the slice needs them).
+    fn probe_restricted(&mut self, item: NodeId, values: &[Value], sd: &Arc<StructDef>, s: usize, path: &str) -> bool {
+        if values.is_empty() {
+            let t = self.def_at_path(sd, s, path);
+            return t.first().map(|(tsd, ti)| tsd.elements[*ti].min == 0).unwrap_or(true);
+        }
+        let prefixes: Vec<String> = values
+            .iter()
+            .filter_map(|v| match v {
+                Value::Node(n) if Arc::ptr_eq(&n.tree, &self.tree) => Some(jpath(&self.tree, n.id)),
+                _ => None,
+            })
+            .collect();
+        if prefixes.is_empty() {
+            return true;
+        }
+        let mut sub = VCtx::new(self.v, self.tree.clone());
+        sub.silent_depth = 1;
+        sub.depth = self.depth + 3;
+        sub.validate_element(item, sd, s);
+        !sub.issues.iter().any(|i| {
+            i.severity.is_error()
+                && prefixes.iter().any(|p| i.path == *p || i.path.starts_with(&format!("{p}.")) || i.path.starts_with(&format!("{p}[")))
+        })
     }
 
     /// Check values against the slice by validating the slice's sub-tree for the discriminator path.
@@ -811,8 +898,18 @@ impl<'v> VCtx<'v> {
             (sd.clone(), t)
         } else {
             let t = e.types.first()?;
-            let tsd = t.profiles.iter().find_map(|p| self.ctx.structure(p)).or_else(|| self.ctx.type_def(&t.code))?;
-            (tsd, 0)
+            let mut found = None;
+            for (pi, p) in t.profiles.iter().enumerate() {
+                if let Some(psd) = self.ctx.structure(p) {
+                    let ix = t.profile_elements.get(pi).cloned().flatten().and_then(|el| psd.find_by_id(&el)).unwrap_or(0);
+                    found = Some((psd, ix));
+                    break;
+                }
+            }
+            match found {
+                Some(f) => f,
+                None => (self.ctx.type_def(&t.code)?, 0),
+            }
         };
         let kids = csd.children_of(cei)?;
         for &k in kids {
@@ -851,7 +948,7 @@ impl<'v> VCtx<'v> {
         }
         // fixed / pattern
         if let Some((ty, fx)) = &ed.fixed {
-            if self.once(node, format!("fixed|{}", ed.id)) && !self.json_matches_node(fx, ty, node, true) {
+            if self.once(node, format!("fixed|{}|{}", sd.url, ed.id)) && !self.json_matches_node(fx, ty, node, true) {
                 let desc = json_prim_text(fx).unwrap_or_else(|| fx.to_string_compact());
                 let actual = self.tree.node(node).value.clone();
                 match actual {
@@ -861,12 +958,21 @@ impl<'v> VCtx<'v> {
                         "fixed-value",
                         format!("Value is '{a}' but is fixed to '{desc}' in the profile {}#{}", sd_label(sd), ed.id),
                     ),
-                    _ => self.error(node, "value", "fixed-value", format!("The element does not match the fixed value {desc} required by the profile {}#{}", sd_label(sd), ed.id)),
+                    _ => {
+                        let extras = self.fixed_extras(fx, node);
+                        if extras.is_empty() {
+                            self.error(node, "value", "fixed-value", format!("The element does not match the fixed value {desc} required by the profile {}#{}", sd_label(sd), ed.id));
+                        } else {
+                            for (c, name) in extras {
+                                self.error(c, "value", "fixed-value", format!("The element {name} is present in the instance but not allowed in the applicable fixed value specified in profile"));
+                            }
+                        }
+                    }
                 }
             }
         }
         if let Some((ty, pt)) = &ed.pattern {
-            if self.once(node, format!("pattern|{}", ed.id)) && !self.json_matches_node(pt, ty, node, false) {
+            if self.once(node, format!("pattern|{}|{}", sd.url, ed.id)) && !self.json_matches_node(pt, ty, node, false) {
                 let desc = json_prim_text(pt).unwrap_or_else(|| pt.to_string_compact());
                 self.error(node, "value", "pattern-value", format!("The element does not match the pattern {desc} required by the profile {}#{}", sd_label(sd), ed.id));
             }
@@ -878,7 +984,7 @@ impl<'v> VCtx<'v> {
         let tc = self.tree.node(node).type_code.clone();
         match tc.as_str() {
             "Reference" => {
-                if self.once(node, format!("ref|{}", ed.id)) {
+                if self.once(node, format!("ref|{}|{}", sd.url, ed.id)) {
                     bundle::check_reference(self, node, ed);
                 }
             }
@@ -953,6 +1059,19 @@ impl<'v> VCtx<'v> {
         env.set_var("context", vec![Value::Node(NodeRef { tree: tr.clone(), id: node })]);
         let r = fhirpath::evaluate(&e, &vec![Value::Node(NodeRef { tree: tr.clone(), id: node })], &env).map_err(|e| e.0)?;
         fhirpath::to_bool(&r).map_err(|e| e.0)
+    }
+
+    /// Children present in the instance that a fixed complex value does not allow.
+    fn fixed_extras(&self, j: &Json, node: NodeId) -> Vec<(NodeId, String)> {
+        let Some(props) = j.as_object() else { return vec![] };
+        let mut out = Vec::new();
+        for &c in &self.tree.node(node).children {
+            let cn = self.tree.node(c);
+            if !props.iter().any(|(k, _, _)| k == &cn.name || k.strip_prefix('_') == Some(cn.name.as_str()) || (cn.is_choice && k.starts_with(cn.name.as_str()))) {
+                out.push((c, cn.name.clone()));
+            }
+        }
+        out
     }
 
     /// Does the instance node match a fixed (exact) or pattern value?

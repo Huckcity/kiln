@@ -11,6 +11,8 @@ pub const UNBOUNDED: u32 = u32::MAX;
 pub struct TypeRef {
     pub code: String,
     pub profiles: Vec<String>,
+    /// elementdefinition-profile-element: the element within each profile that applies
+    pub profile_elements: Vec<Option<String>>,
     pub target_profiles: Vec<String>,
     pub aggregation: Vec<String>,
 }
@@ -160,9 +162,19 @@ pub fn parse_elemdef(e: &Json) -> ElemDef {
                     }
                 }
             }
+            let profiles: Vec<String> = list(t, "profile").into_iter().filter_map(|p| p.as_str().map(String::from)).collect();
+            let unds = list(t, "_profile");
+            let profile_elements = (0..profiles.len())
+                .map(|i| {
+                    unds.get(i).and_then(|u| {
+                        ext_values(u, "http://hl7.org/fhir/StructureDefinition/elementdefinition-profile-element").first().and_then(|x| x.str_at("valueString")).map(String::from)
+                    })
+                })
+                .collect();
             TypeRef {
                 code,
-                profiles: list(t, "profile").into_iter().filter_map(|p| p.as_str().map(String::from)).collect(),
+                profile_elements,
+                profiles,
                 target_profiles: list(t, "targetProfile").into_iter().filter_map(|p| p.as_str().map(String::from)).collect(),
                 aggregation: list(t, "aggregation").into_iter().filter_map(|p| p.as_str().map(String::from)).collect(),
             }

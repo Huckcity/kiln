@@ -18,6 +18,8 @@ pub(crate) fn check_resource(v: &mut VCtx, node: NodeId) {
         "Bundle" => super::bundle::check_bundle(v, node),
         "CodeSystem" => check_codesystem(v, node),
         "ValueSet" => check_valueset(v, node),
+        "Questionnaire" => super::questionnaire::check_questionnaire(v, node),
+        "QuestionnaireResponse" => super::questionnaire::check_response(v, node),
         _ => {}
     }
 }
