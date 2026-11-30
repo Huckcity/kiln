@@ -121,7 +121,7 @@ fn main() {
     let term_ver = vers.and_then(|v| v.str_at("terminology")).unwrap_or("latest").to_string();
     let ext_ver = vers.and_then(|v| v.str_at("extensions")).unwrap_or("latest").to_string();
     let rsuffix = if version.starts_with('5') { "r5" } else if version.starts_with("4.3") { "r4b" } else { "r4" };
-    for spec in [format!("hl7.terminology.{rsuffix}#{term_ver}"), format!("hl7.fhir.uv.extensions.{rsuffix}#{ext_ver}")] {
+    for spec in [format!("hl7.terminology.{rsuffix}#{term_ver}"), format!("hl7.fhir.uv.extensions.{rsuffix}#{ext_ver}"), format!("hl7.fhir.uv.tools.{rsuffix}")] {
         if let Err(e) = cache.load(&mut base, &spec) {
             eprintln!("warning: {spec}: {e}");
         }
@@ -210,8 +210,6 @@ fn main() {
                     opts.wrong_display = Severity::Warning;
                 }
                 opts.allow_comments = t.get("allow-comments").and_then(|b| b.as_bool()).unwrap_or(false);
-                let ctx = Arc::new(ctx);
-                let v = Validator::with_options(ctx.clone(), opts);
                 let text = match std::fs::read_to_string(dir.join(&file)) {
                     Ok(t) => t,
                     Err(_) => {
@@ -219,6 +217,10 @@ fn main() {
                         continue;
                     }
                 };
+                let ctx = Arc::new(ctx);
+                let extra: Vec<String> = t.get("profile").and_then(|p| p.str_at("source")).filter(|s| s.starts_with("http")).map(|s| vec![s.to_string()]).unwrap_or_default();
+                let ctx = if std::env::var("KILN_NO_AUTOLOAD").is_ok() { ctx } else { kiln_cli::autoload::augment(&ctx, &text, &extra, &cache) };
+                let v = Validator::with_options(ctx.clone(), opts);
                 let t1 = std::time::Instant::now();
                 let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| v.validate_text(&text)));
                 kiln_ms += t1.elapsed().as_secs_f64() * 1000.0;

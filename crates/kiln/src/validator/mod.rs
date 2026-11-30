@@ -486,7 +486,13 @@ impl<'v> VCtx<'v> {
             let allowed = ed.types.iter().any(|t| type_matches(self.ctx, &tc, &t.code));
             if !allowed {
                 let list: Vec<&str> = ed.types.iter().map(|t| t.code.as_str()).collect();
-                self.error(m, "structure", "type-not-allowed", format!("The type '{}' is not allowed at this point (must be one of {})", tc, list.join(", ")));
+                let parent = self.tree.node(m).parent.unwrap_or(m);
+                let msg = if sd.type_ == "Extension" && ed.path == "Extension.value[x]" {
+                    format!("The Extension '{}' definition allows for the types [{}] but found type {}", sd.url, list.join(", "), tc)
+                } else {
+                    format!("The type of element {} is not known - it could not be determined from the information available. Valid types at this point are {}", self.tree.node(m).src_name, list.join(", "))
+                };
+                self.error(parent, "structure", "type-not-allowed", msg);
                 return;
             }
         }
@@ -719,6 +725,10 @@ impl<'v> VCtx<'v> {
                         values.iter().any(|v| match v {
                             Value::Node(n) => profiles.iter().any(|p| match self.ctx.structure(p) {
                                 Some(psd) => {
+                                    let nt = &n.node().type_code;
+                                    if psd.type_ != *nt && !(n.node().kind == Kind::Resource && matches!(psd.type_.as_str(), "Resource" | "DomainResource")) && !is_subtype(self.ctx, nt, &psd.type_) {
+                                        return false;
+                                    }
                                     let mut sub = VCtx::new(self.v, n.tree.clone());
                                     sub.silent_depth = 1;
                                     sub.depth = self.depth + 5;

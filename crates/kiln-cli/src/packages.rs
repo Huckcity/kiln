@@ -107,6 +107,11 @@ impl PackageCache {
                 if dep.contains(".r5") && ctx.fhir_version.starts_with('4') || dep.ends_with(".r4b") && ctx.fhir_version.starts_with("4.0") {
                     continue;
                 }
+                // shared infrastructure packages: one version only (the first loaded wins)
+                let family = dep.trim_end_matches(".r4").trim_end_matches(".r4b").trim_end_matches(".r5");
+                if matches!(family, "hl7.terminology" | "hl7.fhir.uv.extensions" | "hl7.fhir.uv.tools") && ctx.all_packages().iter().any(|(n, _)| n.trim_end_matches(".r4").trim_end_matches(".r4b").trim_end_matches(".r5") == family) {
+                    continue;
+                }
                 let spec = format!("{dep}#{}", dv.as_str().unwrap_or("latest"));
                 if let Err(e) = self.load(ctx, &spec) {
                     if self.verbose {

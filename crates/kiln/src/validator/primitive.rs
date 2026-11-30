@@ -22,6 +22,7 @@ fn regexes() -> &'static HashMap<&'static str, Regex> {
             ("id", r"[A-Za-z0-9\-\.]{1,64}".into()),
             ("oid", r"urn:oid:[0-2](\.(0|[1-9][0-9]*))+".into()),
             ("uuid", r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}".into()),
+            ("uuid-ci", r"(?i)urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}".into()),
             ("code", r"[^\s]+( [^\s]+)*".into()),
             ("decimal", r"-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?".into()),
             ("integer", r"-?([0]|([1-9][0-9]*))".into()),
@@ -192,7 +193,7 @@ fn check_uri(v: &mut VCtx, node: NodeId, tc: &str, val: &str) {
         }
     }
     if val.starts_with("urn:uuid:") && tc != "uuid" {
-        let re = &regexes()["uuid"];
+        let re = &regexes()["uuid-ci"];
         if !re.is_match(val) {
             v.error(node, "invalid", "uri-uuid", format!("URI values cannot start with urn:uuid: unless they are valid UUIDs ('{val}')"));
         }

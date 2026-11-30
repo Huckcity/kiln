@@ -53,10 +53,12 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, text: &str) {
         return;
     }
     let mut ids: Vec<String> = Vec::new();
+    let mut illegal = false;
     for n in doc.descendants().filter(|n| n.is_element()) {
         let name = n.tag_name().name();
         if !ELEMENTS.contains(&name) {
-            v.error(node, "invalid", "xhtml-element", format!("Illegal element name in the XHTML ('{name}')"));
+            illegal = true;
+            v.error(node, "invalid", "xhtml-element", format!("Invalid element name in the XHTML ('{name}')"));
         }
         for a in n.attributes() {
             let an = a.name();
@@ -64,7 +66,8 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, text: &str) {
                 continue;
             }
             if !ATTRS.contains(&an) {
-                v.error(node, "invalid", "xhtml-attribute", format!("Illegal attribute name in the XHTML ('{an}' on '{name}')"));
+                illegal = true;
+                v.error(node, "invalid", "xhtml-attribute", format!("Invalid attribute name in the XHTML ('{an}' on '{name}')"));
             }
             if (an == "href" || an == "src") && a.value().trim_start().to_lowercase().starts_with("javascript:") {
                 v.error(node, "invalid", "xhtml-script", "Javascript URLs are not allowed in the XHTML".into());
@@ -73,6 +76,14 @@ pub(crate) fn check(v: &mut VCtx, node: NodeId, text: &str) {
         if let Some(id) = n.attribute("id").or(n.attribute("name")) {
             ids.push(id.to_string());
         }
+    }
+    if illegal {
+        v.error(
+            node,
+            "invariant",
+            "invariant",
+            "Constraint failed: txt-1: 'The narrative SHALL contain only the basic html formatting elements and attributes described in chapters 7-11 (except section 4 of chapter 9) and 15 of the HTML 4.0 standard, <a> elements (either name or href), images and internally contained style attributes' (defined in http://hl7.org/fhir/StructureDefinition/Narrative)".into(),
+        );
     }
     let text_content: String = doc.descendants().filter(|n| n.is_text()).map(|n| n.text().unwrap_or("")).collect();
     let has_img = doc.descendants().any(|n| n.is_element() && n.tag_name().name() == "img");

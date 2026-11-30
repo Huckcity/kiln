@@ -28,16 +28,13 @@ pub(crate) fn ref_type_id(r: &str) -> Option<(String, String)> {
 pub(crate) fn enclosing_entry(v: &VCtx, node: NodeId) -> Option<(NodeId, NodeId)> {
     let t = &v.tree;
     let mut cur = Some(node);
-    let mut last_entry = None;
     while let Some(c) = cur {
         let n = t.node(c);
         if n.name == "entry" && n.parent.map(|p| t.node(p).type_code == "Bundle").unwrap_or(false) {
-            last_entry = Some(c);
             return Some((n.parent.unwrap(), c));
         }
         cur = n.parent;
     }
-    let _ = last_entry;
     None
 }
 
@@ -120,10 +117,11 @@ pub(crate) fn check_reference(v: &mut VCtx, node: NodeId, ed: &ElemDef) {
             if v.tree.child_value(entry, "fullUrl").is_none() {
                 v.error(node, "structure", "ref-bundle-nofullurl", "Relative Reference appears inside Bundle whose entry is missing a fullUrl".into());
             }
-        } else if r.starts_with("urn:uuid:") || r.starts_with("urn:oid:") {
-            if resolved.is_none() {
-                let bt = enclosing_entry(v, node).and_then(|(b, _)| v.tree.child_value(b, "type").map(String::from)).unwrap_or_default();
-                if matches!(bt.as_str(), "document" | "message" | "transaction" | "batch" | "collection" | "searchset") {
+        }
+        // a relative reference inside a RESTful bundle must resolve to an entry
+        if !r.starts_with('#') && !is_absolute(&r) && resolved.is_none() {
+            if let Some(fu) = v.tree.child_value(entry, "fullUrl") {
+                if fu.starts_with("http") && ref_type_id(fu).is_some() {
                     v.error(node, "not-found", "ref-bundle-unresolved", format!("Bundled or contained reference not found within the bundle/resource {r}"));
                 }
             }
