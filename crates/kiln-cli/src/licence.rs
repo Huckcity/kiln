@@ -12,7 +12,7 @@ use std::path::PathBuf;
 /// The public half of the signing key. The private half is only in the licence service.
 pub const PUBLIC_KEY: &str = "Tj3hhbjdM1JRq09ETNmTdB8UfFm7KIyMae2dBrKJbb8";
 const PREFIX: &str = "KLN1";
-pub const BUY_URL: &str = "https://huckcity.github.io/kiln/pro/";
+pub const BUY_URL: &str = "https://kilnfhir.com/pro/";
 /// The licence service (refunded-key list). KILN_LICENCE_SERVICE overrides it; an empty value turns it off.
 pub const SERVICE_URL: &str = "https://kiln.algd.store";
 

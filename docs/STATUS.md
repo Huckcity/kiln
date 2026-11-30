@@ -45,7 +45,7 @@ SARIF/JUnit/HTML reports, baselines, `--fail-on` and a commercial licence. Keys:
 Ed25519, public key in `crates/kiln-cli/src/licence.rs`, signing key `KILN_LICENCE_SIGNING_KEY` in the
 secrets store. Licence service: private repo Huckcity/kiln-licence (Cloudflare Worker), proven end to end
 in the ALGD Tests sandbox (payment link plink_1UhStERCupACf0ZE82yxAR2d, £149): pay → claim → install →
-Pro features → refund → revoked. **Live since 30 Nov 2026** (Adam approved): ALGD shared account `acct_1UKO7rISCz7PyaP9`, product `prod_VivC00mos9iOj6`, price `price_1UhTLgISCz7PyaP9tfnkdRA4` (£149 one-time), payment link `plink_1UhTLiISCz7PyaP9Wol5ytN9`, webhook `we_1UhTLvISCz7PyaP98cE9elg7` → https://kiln.algd.store/api/stripe; service health at https://kiln.algd.store/api/health. Keys are not emailed yet (no sending domain).
+Pro features → refund → revoked. **Live since 30 Nov 2026** (Adam approved): ALGD shared account `acct_1UKO7rISCz7PyaP9`, product `prod_VivC00mos9iOj6`, price `price_1UhTLgISCz7PyaP9tfnkdRA4` (£149 one-time), payment link `plink_1UhTLiISCz7PyaP9Wol5ytN9`, webhook `we_1UhTLvISCz7PyaP98cE9elg7` → https://kiln.algd.store/api/stripe; service health at https://kiln.algd.store/api/health. Keys are emailed from licence@kilnfhir.com (Cloudflare Email Sending) and resent from https://kiln.algd.store/lost; support@ / hello@ / licence@kilnfhir.com forward to adam@algd.store. Site: https://kilnfhir.com (GitHub Pages custom domain, registered 30 Nov 2026 via Cloudflare Registrar, auto-renew).
 
 ## Where the remaining disagreements are
 
@@ -57,7 +57,7 @@ Pro features → refund → revoked. **Live since 30 Nov 2026** (Adam approved):
 
 ## Next steps
 
-1. A Kiln domain (and Cloudflare Email Sending) so licence keys are emailed and the lost-key form works.
+1. Watch the first sales: Stripe events → claim → email (new domain mail may land in spam for a day or two: Fastmail's URIBL_ZRD new-domain rule).
 2. FHIRPath static type checker (also enables SearchParameter/invariant expression checks in the `sd` suite).
 3. StructureDefinition authoring checks; Measure/MeasureReport rules.
 4. R5-specific rules and an R4B run.

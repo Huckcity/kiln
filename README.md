@@ -2,7 +2,7 @@
 
 **A fast, standalone FHIR validator.** Kiln checks FHIR R4 and R5 resources against the specification, implementation guide profiles and terminology. It's a single binary with no JVM; it starts in about 30 ms and validates a typical resource in a few milliseconds. The same engine runs in the browser as WebAssembly.
 
-- **Try it in the browser:** https://huckcity.github.io/kiln/ (nothing to install; validation runs locally in the page)
+- **Try it in the browser:** https://kilnfhir.com/ (nothing to install; validation runs locally in the page)
 - **Download:** [releases](https://github.com/Huckcity/kiln/releases) for Linux (x86-64, ARM64, static), macOS (Apple silicon, Intel) and Windows
 
 ```console
@@ -139,7 +139,7 @@ curl -X POST --data-binary @patient.json -H 'Content-Type: application/fhir+json
 
 ### In the browser
 
-The [web app](https://huckcity.github.io/kiln/) validates, evaluates FHIRPath and converts formats with the R4 definitions loaded. You can add your own StructureDefinitions or IG packages (`.tgz`). `crates/kiln-wasm` is the WebAssembly binding it uses: `new Kiln()`, `loadPackage(bytes)`, `validate(text, profilesJson)`, `fhirpath(expr, text)`, `convert(text, "xml")`.
+The [web app](https://kilnfhir.com/) validates, evaluates FHIRPath and converts formats with the R4 definitions loaded. You can add your own StructureDefinitions or IG packages (`.tgz`). `crates/kiln-wasm` is the WebAssembly binding it uses: `new Kiln()`, `loadPackage(bytes)`, `validate(text, profilesJson)`, `fhirpath(expr, text)`, `convert(text, "xml")`.
 
 ### As a library
 
@@ -192,7 +192,7 @@ The test cases and packages are downloaded, not committed. The repository's own 
 
 ## Kiln Pro
 
-Everything above is free. [Kiln Pro](https://huckcity.github.io/kiln/pro/) (£149 per developer, paid once) adds what teams need when Kiln runs in their pipelines and ships inside their products:
+Everything above is free. [Kiln Pro](https://kilnfhir.com/pro/) (£149 per developer, paid once) adds what teams need when Kiln runs in their pipelines and ships inside their products:
 
 - `--report sarif:<file>` for GitHub code scanning, `--report junit:<file>` for GitLab, Jenkins and Azure DevOps, `--report html:<file>` for a report you can attach to a build
 - `--write-baseline` and `--baseline`, so a build fails only on issues that weren't there before; `--fail-on warning`
@@ -207,4 +207,4 @@ Keys are Ed25519-signed and checked offline; nothing phones home.
 
 ## Licence and credits
 
-Kiln is licensed under the GNU Affero General Public License v3.0 or later. A commercial licence is available as part of [Kiln Pro](https://huckcity.github.io/kiln/pro/). Commits before the switch to the AGPL (30 November 2026) were published under the MIT licence. It includes a table derived from the UCUM specification: *this product includes all or a portion of the UCUM table, UCUM codes, and UCUM definitions or is derived from it, subject to a license from Regenstrief Institute, Inc. and The UCUM Organization* ([terms](https://ucum.org/trac/wiki/TermsOfUse)). The canonical-to-package table comes from the [FHIR IG registry](https://github.com/FHIR/ig-registry). FHIR® is the registered trademark of Health Level Seven International; Kiln is not affiliated with or endorsed by HL7.
+Kiln is licensed under the GNU Affero General Public License v3.0 or later. A commercial licence is available as part of [Kiln Pro](https://kilnfhir.com/pro/). Commits before the switch to the AGPL (30 November 2026) were published under the MIT licence. It includes a table derived from the UCUM specification: *this product includes all or a portion of the UCUM table, UCUM codes, and UCUM definitions or is derived from it, subject to a license from Regenstrief Institute, Inc. and The UCUM Organization* ([terms](https://ucum.org/trac/wiki/TermsOfUse)). The canonical-to-package table comes from the [FHIR IG registry](https://github.com/FHIR/ig-registry). FHIR® is the registered trademark of Health Level Seven International; Kiln is not affiliated with or endorsed by HL7.
