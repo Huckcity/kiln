@@ -300,7 +300,7 @@ fn main() {
                     .filter(|s| s.starts_with("http"))
                     .map(|s| vec![s.to_string()])
                     .unwrap_or_default();
-                let ctx = if std::env::var("KILN_NO_AUTOLOAD").is_ok() {
+                let ctx = if !args.iter().any(|a| a == "--auto-ig") {
                     ctx
                 } else {
                     kiln_cli::autoload::augment(&ctx, &text, &extra, &cache)

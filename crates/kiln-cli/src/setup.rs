@@ -20,7 +20,9 @@ VALIDATE / SERVE OPTIONS:
   --version-fhir, -fv <4.0|4.3|5.0>  FHIR version (default 4.0)
   --ig, -ig <id#version|file.tgz|dir> Load an implementation guide package (repeatable)
   --load <file|dir>                  Load conformance resources from files (repeatable)
-  --profile <url>                    Also validate against this profile (repeatable)
+    --profile <url>                    Also validate against this profile (repeatable)
+  --auto-ig                          Download the implementation guides that declared profiles
+                                     and extensions come from (found via the FHIR IG registry)
   --output <text|json|outcome>       Output format (default text)
   --level <error|warning|information>  Minimum severity to print (default information)
   --best-practice <ignore|warning|error>
@@ -46,6 +48,7 @@ pub struct Opts {
     pub quiet: bool,
     pub port: u16,
     pub tx: Option<String>,
+    pub auto_ig: bool,
 }
 
 pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
@@ -62,6 +65,7 @@ pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
         quiet: false,
         port: 8080,
         tx: Some("default".into()),
+        auto_ig: false,
     };
     let mut i = 0;
     while i < args.len() {
@@ -101,6 +105,7 @@ pub fn parse_opts(args: &[String]) -> Result<Opts, String> {
             "--port" => o.port = val()?.parse().map_err(|_| "bad port")?,
             "--tx" | "-tx" => o.tx = Some(val()?),
             "--no-tx" => o.tx = None,
+            "--auto-ig" => o.auto_ig = true,
             "--allow-comments" => o.vopts.allow_comments = true,
             s if s.starts_with('-') => return Err(format!("unknown option {s}")),
             _ => o.files.push(a.to_string()),

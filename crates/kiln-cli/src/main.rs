@@ -72,6 +72,19 @@ fn cmd_validate(args: &[String]) -> ExitCode {
                     }
                     let name = files[i].to_string_lossy().to_string();
                     let r = match std::fs::read_to_string(&files[i]) {
+                        Ok(text) if o.auto_ig => {
+                            let ctx2 = kiln_cli::autoload::augment(
+                                &v.ctx,
+                                &text,
+                                &o.profiles,
+                                &PackageCache::new(),
+                            );
+                            let mut v2 = Validator::with_options(ctx2, o.vopts.clone());
+                            if let Some(tx) = v.tx.clone() {
+                                v2 = v2.with_terminology(tx);
+                            }
+                            Some((name, v2.validate_text(&text)))
+                        }
                         Ok(text) => Some((name, v.validate_text(&text))),
                         Err(e) => {
                             eprintln!("error: {name}: {e}");

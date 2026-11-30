@@ -1208,6 +1208,11 @@ impl<'v> VCtx<'v> {
         sub.silent_depth = 1;
         sub.depth = self.depth + 3;
         sub.validate_element(node, sd, ei);
+        if std::env::var("KILN_DEBUG_PROBE").is_ok() {
+            for i in sub.issues.iter().filter(|i| i.severity.is_error()) {
+                eprintln!("probe {}: {}", sd.url, i.display());
+            }
+        }
         !sub.issues.iter().any(|i| i.severity.is_error())
     }
 
