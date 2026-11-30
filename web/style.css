@@ -136,6 +136,11 @@ main { padding: 0 clamp(1rem, 4vw, 3rem) 3rem; }
   max-height: 62vh;
 }
 
+/* intro */
+.intro { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4rem 2rem; align-items: baseline; margin: .2rem 0 1.1rem; }
+.intro-title { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1; margin: 0; letter-spacing: -0.025em; white-space: nowrap; }
+.intro-lede { margin: 0; color: #33434a; }
+
 /* about */
 .about {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 3rem;
@@ -147,12 +152,26 @@ main { padding: 0 clamp(1rem, 4vw, 3rem) 3rem; }
   font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; background: var(--slate); color: var(--code);
   padding: .8rem 1rem; border-radius: var(--radius-sm); overflow-x: auto; margin: 0 0 .8rem;
 }
+.cheats { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid #ccd6d0; }
+.cheats h2 { font-size: 1.2rem; margin: 0 0 .4rem; letter-spacing: -0.01em; }
+.cheats > p { margin: 0 0 1rem; color: #33434a; }
+.cheats table { border-collapse: collapse; width: 100%; background: #fff; border-radius: var(--radius-sm); overflow: hidden; }
+.cheats th, .cheats td { text-align: left; padding: .6rem 1rem; border-bottom: 1px solid #e3e9e5; vertical-align: top; }
+.cheats th { background: var(--porcelain-deep); font-weight: 600; }
+.cheats td:first-child { width: 55%; }
+.cheats tbody tr { cursor: pointer; }
+.cheats tbody tr:hover td { background: #f4f8f5; }
+.cheats code, .about code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .86em; overflow-wrap: anywhere; }
+.foot-links { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: 0 0 1rem; font-size: .95rem; }
+.foot-links a { color: var(--ink); }
 .foot { padding: 1.5rem clamp(1rem, 4vw, 3rem) 2.5rem; color: var(--muted); font-size: .85rem; }
 .foot p { margin: 0; max-width: 60rem; }
 
 @media (max-width: 900px) {
   .workbench { grid-template-columns: minmax(0, 1fr); }
   .about { grid-template-columns: minmax(0, 1fr); }
+  .intro { grid-template-columns: minmax(0, 1fr); }
+  .cheats td:first-child { width: auto; }
   .top { flex-wrap: wrap; gap: 1rem; }
   .gh { margin-left: 0; }
   .editor { min-height: 20rem; }

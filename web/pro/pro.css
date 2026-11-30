@@ -39,3 +39,12 @@ code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .88em;
 }
 .sample-fig { margin: 0; }
 .sample-fig figcaption { color: var(--muted); font-size: .88rem; margin-top: .6rem; }
+.vs-head { padding: 1.5rem 0 1rem; }
+.vs-head h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05; margin: 0 0 1rem; letter-spacing: -0.03em; }
+.compare > p { color: #33434a; margin: 0 0 1rem; }
+.compare .note { color: var(--muted); font-size: .95rem; margin: 1rem 0 0; }
+.vs .compare table { max-width: none; }
+.vs .compare td:nth-child(n+2) { width: auto; }
+.vs .compare td:first-child { width: 34%; }
+.vs code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .86em; }
+.vs .lede, .vs .faq { max-width: none; }

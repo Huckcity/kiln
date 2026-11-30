@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln and the HL7 FHIR validator compared: speed, memory and agreement | Kiln</title>
+<meta name="description" content="How Kiln compares with HL7's reference FHIR validator (validator_cli.jar) on the 2,912 official R4 examples: 93.7% same verdict, 4.2 s against 435 s, 1.3 GB against 6.2 GB. What each one does that the other doesn't.">
+<link rel="canonical" href="https://kilnfhir.com/vs-hl7-validator/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Kiln">
+<meta property="og:url" content="https://kilnfhir.com/vs-hl7-validator/">
+<meta property="og:title" content="Kiln and the HL7 FHIR validator compared">
+<meta property="og:description" content="Same verdict on 93.7% of the official R4 examples, about 100 times faster, a fifth of the memory. Measured on one machine, with the method published.">
+<meta property="og:image" content="https://kilnfhir.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../pro/pro.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 L27 29 H5 Z' fill='%231D4E9E'/%3E%3Cpath d='M16 3 L27 29 H16 Z' fill='%237FAF95'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="../" aria-label="Kiln home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L27 29 H5 Z" fill="var(--cobalt)"/><path d="M16 3 L27 29 H16 Z" fill="var(--celadon)"/></svg>
+    <span>Kiln</span>
+  </a>
+  <nav class="links"><a href="../">Validator</a><a href="../fhirpath/">FHIRPath</a><a href="../pro/">Kiln Pro</a><a href="https://github.com/Huckcity/kiln">Source</a></nav>
+</header>
+
+<main class="pro vs">
+  <section class="vs-head">
+    <h1>Kiln and the HL7 FHIR validator</h1>
+    <p class="lede">HL7's validator (<code>validator_cli.jar</code>, part of the HAPI FHIR core libraries) is the reference implementation of FHIR validation. Kiln is an independent validator written in Rust and scored against the reference's own test suite. Here is how they compare, measured on one machine, with the method published so you can rerun it.</p>
+  </section>
+
+  <section class="compare">
+    <h2>On the 2,912 official R4 examples</h2>
+    <p>Both validators checked every example resource in the FHIR R4 specification: HL7 validator 7.0.8 on Java 25, and Kiln 0.1, on a Ryzen 7 5800X with 16 threads, warm package caches and no terminology server.</p>
+    <table>
+      <thead><tr><th></th><th>Kiln</th><th>HL7 validator</th></tr></thead>
+      <tbody>
+        <tr><td>All 2,912 examples (200 MB)</td><td><strong>4.2 s</strong></td><td>435 s</td></tr>
+        <tr><td>Peak memory for the whole run</td><td><strong>1.3 GB</strong></td><td>6.2 GB</td></tr>
+        <tr><td>One resource, start to finish</td><td><strong>0.02–0.07 s</strong></td><td>8.9 s</td></tr>
+        <tr><td>Memory for one resource</td><td><strong>37 MB</strong></td><td>1.4 GB</td></tr>
+        <tr><td>Same valid/invalid verdict, per file</td><td>93.7%</td><td>(reference)</td></tr>
+        <tr><td>Same number of errors, per file</td><td>86.5%</td><td>(reference)</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Most of the remaining disagreement is configuration, not rules. Without a terminology server the HL7 validator reports codes from systems it can't load (currencies, some HL7 code systems) as errors, where Kiln reports that it couldn't check them. In a few files Kiln is stricter: it rejects UCUM units in the specification's own examples that aren't valid UCUM (<code>drop</code>, <code>mEq</code>, <code>ea</code>, <code>mcg</code>).</p>
+  </section>
+
+  <section class="compare">
+    <h2>On HL7's validator test suite</h2>
+    <p>The <a href="https://github.com/FHIR/fhir-test-cases">fhir-test-cases</a> repository holds the tests HL7 runs against its own validator, each with the outcome the reference produces. Kiln runs every R4 and R5 test whose input is FHIR JSON or XML.</p>
+    <table>
+      <thead><tr><th>Test steps</th><th>Kiln, same verdict as the reference</th></tr></thead>
+      <tbody>
+        <tr><td>898 R4 steps, offline</td><td>83.1%</td></tr>
+        <tr><td>898 R4 steps, with tx.fhir.org</td><td>84.9%</td></tr>
+        <tr><td>478 R5 steps, offline</td><td>76.2%</td></tr>
+        <tr><td>1,110 official R4 FHIRPath tests</td><td>95.5% passed</td></tr>
+      </tbody>
+    </table>
+    <p class="note">The test suite deliberately exercises edge cases, so these numbers are lower than agreement on everyday resources (above). The <a href="https://github.com/Huckcity/kiln#how-kiln-is-judged">per-suite tables</a> show where Kiln differs.</p>
+  </section>
+
+  <section class="compare">
+    <h2>What each one does</h2>
+    <table>
+      <thead><tr><th></th><th>Kiln</th><th>HL7 validator</th></tr></thead>
+      <tbody>
+        <tr><td>Runs as</td><td>One native binary, a container, WebAssembly in the browser or Node.js</td><td>A Java application (needs a JVM)</td></tr>
+        <tr><td>Base specification, profiles, slicing, invariants</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>Implementation guide packages, snapshot generation</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>Terminology server for SNOMED CT, LOINC and others</td><td>Yes (tx.fhir.org by default)</td><td>Yes (tx.fhir.org by default)</td></tr>
+        <tr><td>FHIR versions</td><td>R4 (measured), R5</td><td>DSTU2 to R6</td></tr>
+        <tr><td>In the browser, offline</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Digital signatures, logical models such as C-CDA</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Licence</td><td>AGPL-3.0, or a commercial licence with Kiln Pro</td><td>Apache 2.0</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="faq">
+    <h2>Which one to use</h2>
+    <h3>When the HL7 validator is the right choice</h3>
+    <p>When you need the reference answer: certification and testing programmes (ONC's Inferno test kits build on it), publishing an implementation guide, FHIR versions other than R4 and R5, signature checks, and C-CDA or other logical models. If a result matters legally, check it with the reference.</p>
+    <h3>When Kiln is the better fit</h3>
+    <p>When validation has to be fast or small: in CI on every commit, inside a service that validates each request, in a container with little memory, at the edge, in a browser-based tool, or in a JavaScript application through the <a href="https://github.com/Huckcity/kiln/tree/main/npm">npm package</a>. A typical resource validates in milliseconds, so you can validate everything rather than a sample.</p>
+    <h3>Can I run both?</h3>
+    <p>Yes. A practical split is Kiln on every commit and request, where speed decides whether validation happens at all, and the HL7 validator before a release or a connectathon. Both read the same FHIR package cache (<code>~/.fhir/packages</code>), so implementation guides download once.</p>
+    <h3>How do I reproduce these numbers?</h3>
+    <p>The commands, the corpus and the comparison scripts are in the <a href="https://github.com/Huckcity/kiln#reproduce-the-numbers">Kiln repository</a>. The HL7 validator is a free download from <a href="https://github.com/hapifhir/org.hl7.fhir.core/releases">its releases page</a>.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <nav class="foot-links" aria-label="Pages">
+    <a href="../">FHIR validator</a>
+    <a href="../fhirpath/">FHIRPath tester</a>
+    <a href="../convert/">FHIR XML and JSON converter</a>
+    <a href="./" aria-current="page">Kiln and the HL7 validator</a>
+    <a href="../pro/">Kiln Pro</a>
+    <a href="https://github.com/Huckcity/kiln">Source and downloads</a>
+  </nav>
+  <p>FHIR® is the registered trademark of Health Level Seven International. Kiln is not affiliated with or endorsed by HL7. Measurements are Kiln's own; HL7 hasn't reviewed them.</p>
+</footer>
+</body>
+</html>

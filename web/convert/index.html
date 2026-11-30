@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FHIR XML to JSON converter (and JSON to XML) online | Kiln</title>
+<meta name="description" content="Convert FHIR R4 resources between XML and JSON in your browser. Matches the official JSON for all 1,135 R4 XML examples. Free, nothing uploaded.">
+<link rel="canonical" href="https://kilnfhir.com/convert/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kiln">
+<meta property="og:url" content="https://kilnfhir.com/convert/">
+<meta property="og:title" content="FHIR XML to JSON converter (and JSON to XML) online | Kiln">
+<meta property="og:description" content="Convert FHIR R4 resources between XML and JSON in your browser. Matches the official JSON for all 1,135 R4 XML examples. Free, nothing uploaded.">
+<meta property="og:image" content="https://kilnfhir.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 L27 29 H5 Z' fill='%231D4E9E'/%3E%3Cpath d='M16 3 L27 29 H16 Z' fill='%237FAF95'/%3E%3C/svg%3E">
+</head>
+<body data-mode="convert">
+<header class="top">
+  <a class="mark" href="../" aria-label="Kiln home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L27 29 H5 Z" fill="var(--cobalt)"/><path d="M16 3 L27 29 H16 Z" fill="var(--celadon)"/></svg>
+    <span>Kiln</span>
+  </a>
+  <nav class="modes" role="tablist" aria-label="Tool">
+    <button role="tab" aria-selected="true" data-mode="validate">Validate</button>
+    <button role="tab" aria-selected="false" data-mode="fhirpath">FHIRPath</button>
+    <button role="tab" aria-selected="false" data-mode="convert">Convert</button>
+  </nav>
+  <a class="gh" href="../pro/">Kiln Pro</a>
+  <a class="gh2" href="https://github.com/Huckcity/kiln">Source on GitHub</a>
+</header>
+
+<main>
+  <div class="intro">
+    <h1 class="intro-title">FHIR XML and JSON converter</h1>
+    <p class="intro-lede">Paste a resource in either format and get the other one, following the specification's rules for primitives, extensions and narrative. It runs in your browser, so nothing is uploaded.</p>
+  </div>
+  <section class="workbench" aria-label="Validator">
+    <div class="pane source">
+      <div class="bar">
+        <label class="field">Example
+          <select id="example">
+            <option value="">Your own resource</option>
+            <option value="observation-broken.json">Observation with problems</option>
+            <option value="patient-valid.json">Patient, valid</option>
+            <option value="bundle-document.json">Document bundle</option>
+            <option value="questionnaire-response.xml" selected>QuestionnaireResponse (XML)</option>
+          </select>
+        </label>
+        <label class="field" id="profile-field">Profile
+          <select id="profile"><option value="">Base specification only</option></select>
+        </label>
+        <label class="file">Load definitions or a package
+          <input type="file" id="defs" multiple accept=".json,.xml,.tgz">
+        </label>
+      </div>
+      <div class="editor" id="editor">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="FHIR resource, JSON or XML"></textarea>
+      </div>
+      <div class="fp" id="fp-row" hidden>
+        <label for="fp-expr">Expression</label>
+        <input id="fp-expr" value="Patient.name.where(use = 'official').given.first()" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="pane result" aria-live="polite">
+      <div class="tile" id="tile" data-state="loading">
+        <div class="glaze" aria-hidden="true"></div>
+        <div class="tile-text">
+          <p class="verdict" id="verdict">Warming the kiln…</p>
+          <p class="counts" id="counts">Loading the FHIR R4 definitions</p>
+        </div>
+      </div>
+      <ol class="issues" id="issues"></ol>
+      <pre class="output" id="output" hidden></pre>
+    </div>
+  </section>
+
+  <section class="about">
+    <div class="col">
+      <h2>What it converts</h2>
+      <p>Any FHIR R4 resource between the JSON and XML formats, in either direction, including primitive extensions and ids (the <code>_element</code> form in JSON), XHTML narrative, contained resources and Bundles. The output follows the element order of the specification.</p>
+    </div>
+    <div class="col">
+      <h2>How it is measured</h2>
+      <p>Every one of the 1,135 XML examples in the FHIR R4 specification converts to JSON identical to the official JSON version (comparing everything except <code>meta</code>, where the two publications differ, and narrative whitespace). The conversion runs in your browser; the resource never leaves your machine.</p>
+    </div>
+    <div class="col">
+      <h2>Outside the browser</h2>
+<pre class="cmd">kiln convert patient.xml patient.json
+kiln convert bundle.json bundle.xml</pre>
+      <p>The <a href="https://github.com/Huckcity/kiln/releases">command line</a> converts whole files, and the <a href="https://github.com/Huckcity/kiln/tree/main/npm">npm package</a> has <code>convert(resource, "xml")</code>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <nav class="foot-links" aria-label="Pages">
+    <a href="../">FHIR validator</a>
+    <a href="../fhirpath/">FHIRPath tester</a>
+    <a href="../convert/">FHIR XML and JSON converter</a>
+    <a href="../vs-hl7-validator/">Kiln and the HL7 validator</a>
+    <a href="../pro/">Kiln Pro</a>
+    <a href="https://github.com/Huckcity/kiln">Source and downloads</a>
+  </nav>
+  <p>Kiln is open source under the AGPL; <a href="../pro/">Kiln Pro</a> adds CI reports and a commercial licence. FHIR® is the registered trademark of Health Level Seven International. Kiln is not affiliated with or endorsed by HL7.</p>
+</footer>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import init, { Kiln } from "./pkg/kiln_wasm.js";
 
 const $ = (id) => document.getElementById(id);
+const asset = (p) => new URL(p, import.meta.url);
 const src = $("src"), gutter = $("gutter"), tile = $("tile"), verdict = $("verdict"), counts = $("counts");
 const issuesEl = $("issues"), output = $("output"), exampleSel = $("example"), profileSel = $("profile");
 let kiln = null;
@@ -137,7 +138,7 @@ function schedule() {
 
 async function loadExample(name) {
   if (!name) return;
-  const r = await fetch(`examples/${name}`);
+  const r = await fetch(asset(`examples/${name}`));
   src.value = await r.text();
   if (mode === "fhirpath") {
     const first = src.value.match(/"resourceType"\s*:\s*"(\w+)"|<(\w+) xmlns/);
@@ -159,7 +160,7 @@ function refreshProfiles() {
 async function boot() {
   await init();
   kiln = new Kiln();
-  const [core, tx] = await Promise.all([fetch("data/r4-core.tgz"), fetch("data/r4-terminology.tgz")]);
+  const [core, tx] = await Promise.all([fetch(asset("data/r4-core.tgz")), fetch(asset("data/r4-terminology.tgz"))]);
   kiln.loadPackage(new Uint8Array(await core.arrayBuffer()));
   kiln.loadPackage(new Uint8Array(await tx.arrayBuffer()));
   refreshProfiles();
@@ -206,5 +207,21 @@ document.querySelectorAll(".modes button").forEach((b) =>
   })
 );
 
+document.querySelectorAll(".cheats tbody tr").forEach((tr) => {
+  const expr = tr.querySelector("code")?.textContent;
+  if (!expr) return;
+  tr.tabIndex = 0;
+  const use = async () => {
+    const want = expr.startsWith("Bundle") ? "bundle-document.json" : expr.startsWith("Observation") ? "observation-broken.json" : "patient-valid.json";
+    if (exampleSel.value !== want) { exampleSel.value = want; await loadExample(want); }
+    $("fp-expr").value = expr;
+    run();
+    $("fp-expr").scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  tr.addEventListener("click", use);
+  tr.addEventListener("keydown", (e) => { if (e.key === "Enter") use(); });
+});
+const startMode = document.body.dataset.mode;
+if (startMode && startMode !== "validate") document.querySelector(`.modes button[data-mode="${startMode}"]`)?.click();
 renderGutter([]);
 boot().catch((err) => setTile("invalid", "Kiln could not start", String(err)));

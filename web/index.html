@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kiln — FHIR validator in your browser</title>
-<meta name="description" content="Validate FHIR R4 resources against the specification, profiles and terminology. Kiln runs entirely in your browser as WebAssembly, and as a fast command-line tool and server.">
+<title>FHIR Validator Online: validate FHIR R4 resources in your browser | Kiln</title>
+<meta name="description" content="Free online FHIR validator: check FHIR R4 JSON or XML against the specification, profiles and terminology, in your browser. Agrees with the HL7 validator on 93.7% of the official examples. Also a fast CLI, server and npm package.">
+<link rel="canonical" href="https://kilnfhir.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kiln">
+<meta property="og:url" content="https://kilnfhir.com/">
+<meta property="og:title" content="FHIR Validator Online: validate FHIR R4 resources in your browser | Kiln">
+<meta property="og:description" content="Check FHIR R4 JSON or XML against the specification, profiles and terminology, in your browser. Nothing is uploaded.">
+<meta property="og:image" content="https://kilnfhir.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -27,6 +35,10 @@
 </header>
 
 <main>
+  <div class="intro">
+    <h1 class="intro-title">FHIR validator</h1>
+    <p class="intro-lede">Paste a FHIR R4 resource in JSON or XML and see every problem, with its line and FHIRPath location. It checks against the specification, profiles and terminology, and runs in your browser, so nothing is uploaded.</p>
+  </div>
   <section class="workbench" aria-label="Validator">
     <div class="pane source">
       <div class="bar">
@@ -77,7 +89,7 @@
     </div>
     <div class="col">
       <h2>How it is measured</h2>
-      <p>Kiln is scored against HL7's own validator test suite. On 898 R4 test steps it reaches the same valid/invalid verdict as the reference Java validator in <strong>83.1%</strong> of steps (84.9% with a terminology server) and passes <strong>95.5%</strong> of the official R4 FHIRPath tests. The full tables are in the <a href="https://github.com/Huckcity/kiln#how-kiln-is-judged">README</a>.</p>
+      <p>Kiln is scored against HL7's own validator test suite. On 898 R4 test steps it reaches the same valid/invalid verdict as the reference Java validator in <strong>83.1%</strong> of steps (84.9% with a terminology server). On all 2,912 examples in the R4 specification it agrees with the HL7 validator on <strong>93.7%</strong> of files, about 100 times faster. <a href="vs-hl7-validator/">Kiln and the HL7 validator compared</a>.</p>
     </div>
     <div class="col">
       <h2>On the command line</h2>
@@ -90,6 +102,14 @@ kiln serve --port 8080</pre>
 </main>
 
 <footer class="foot">
+  <nav class="foot-links" aria-label="Pages">
+    <a href="./">FHIR validator</a>
+    <a href="fhirpath/">FHIRPath tester</a>
+    <a href="convert/">FHIR XML and JSON converter</a>
+    <a href="vs-hl7-validator/">Kiln and the HL7 validator</a>
+    <a href="pro/">Kiln Pro</a>
+    <a href="https://github.com/Huckcity/kiln">Source and downloads</a>
+  </nav>
   <p>Kiln is open source under the AGPL; <a href="pro/">Kiln Pro</a> adds CI reports and a commercial licence. FHIR® is the registered trademark of Health Level Seven International. Kiln is not affiliated with or endorsed by HL7.</p>
 </footer>
 <script type="module" src="app.js"></script>
