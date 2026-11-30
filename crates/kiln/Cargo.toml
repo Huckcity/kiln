@@ -1,0 +1,18 @@
+[package]
+name = "kiln-fhir"
+description = "Fast, standalone FHIR validator and FHIRPath engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "kiln"
+
+[dependencies]
+roxmltree = "0.21"
+regex = "1"
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tar = { version = "0.4", default-features = false }
+base64 = "0.22"
