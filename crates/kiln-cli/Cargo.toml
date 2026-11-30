@@ -6,9 +6,14 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[lib]
+name = "kiln_cli"
+path = "src/lib.rs"
+
 [[bin]]
 name = "kiln"
 path = "src/main.rs"
 
 [dependencies]
 kiln-fhir = { path = "../kiln" }
+ureq = "3"

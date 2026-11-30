@@ -6,3 +6,4 @@
 /bench/out
 /web/pkg
 *.swp
+/bench/package-cache

@@ -104,6 +104,7 @@ pub struct Context {
     pub packages: Vec<(String, String)>,
     sd_cache: RwLock<HashMap<String, Option<Arc<StructDef>>>>,
     pub(crate) vs_cache: RwLock<HashMap<String, Arc<crate::terminology::Expansion>>>,
+    pub(crate) cs_cache: RwLock<HashMap<(String, Option<String>), Option<Arc<crate::terminology::CodeSys>>>>,
     pub fhir_version: String,
 }
 
@@ -147,6 +148,7 @@ impl Context {
             self.push(e);
             self.sd_cache.write().unwrap().clear();
             self.vs_cache.write().unwrap().clear();
+            self.cs_cache.write().unwrap().clear();
         }
     }
 
@@ -385,6 +387,31 @@ impl Context {
     pub fn is_primitive_type(&self, code: &str) -> bool {
         is_primitive(code)
     }
+}
+
+/// Extract a package .tgz into a folder (keeps the package/ layout). Only regular files
+/// with safe relative paths are written.
+pub fn extract_tgz(bytes: &[u8], dest: &Path) -> Result<(), String> {
+    let gz = flate2::read::GzDecoder::new(bytes);
+    let mut ar = tar::Archive::new(gz);
+    for ent in ar.entries().map_err(|e| e.to_string())? {
+        let mut ent = ent.map_err(|e| e.to_string())?;
+        if !ent.header().entry_type().is_file() {
+            continue;
+        }
+        let path = ent.path().map_err(|e| e.to_string())?.to_path_buf();
+        if path.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
+            continue;
+        }
+        let out = dest.join(&path);
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let mut buf = Vec::new();
+        ent.read_to_end(&mut buf).map_err(|e| e.to_string())?;
+        std::fs::write(&out, buf).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 pub fn type_url(code: &str) -> String {
