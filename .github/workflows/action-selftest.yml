@@ -1,0 +1,19 @@
+name: Action self-test
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  selftest:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          files: web/examples/patient-valid.json
+          args: --no-tx
