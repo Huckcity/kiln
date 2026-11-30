@@ -13,6 +13,8 @@ use std::path::PathBuf;
 pub const PUBLIC_KEY: &str = "Tj3hhbjdM1JRq09ETNmTdB8UfFm7KIyMae2dBrKJbb8";
 const PREFIX: &str = "KLN1";
 pub const BUY_URL: &str = "https://huckcity.github.io/kiln/pro/";
+/// The licence service (refunded-key list). KILN_LICENCE_SERVICE overrides it; an empty value turns it off.
+pub const SERVICE_URL: &str = "https://kiln.algd.store";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Licence {
@@ -151,12 +153,16 @@ pub fn install(key: &str) -> Result<Licence, String> {
 /// Refresh the refunded-key list from the licence service (KILN_LICENCE_SERVICE, or the default
 /// service once it is live). Offline, or any error, keeps the cached list.
 pub fn refresh_revoked() {
-    let base = std::env::var("KILN_LICENCE_SERVICE").unwrap_or_default();
+    let base = std::env::var("KILN_LICENCE_SERVICE").unwrap_or_else(|_| SERVICE_URL.to_string());
     if base.is_empty() {
         return;
     }
     let url = format!("{}/api/licence/revoked", base.trim_end_matches('/'));
-    let Ok(mut resp) = ureq::get(&url).call() else {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs(4)))
+        .build()
+        .into();
+    let Ok(mut resp) = agent.get(&url).call() else {
         return;
     };
     let Ok(body) = resp.body_mut().read_to_string() else {
@@ -178,6 +184,15 @@ pub fn remove() {
 
 /// Fail with a helpful message unless Kiln Pro is licensed.
 pub fn require_pro(feature: &str) -> Result<Licence, String> {
+    // refresh the refunded-key list at most once a week; offline keeps the cached list
+    let cached = config_dir().join("revoked.json");
+    let stale = std::fs::metadata(&cached)
+        .and_then(|m| m.modified())
+        .map(|t| t.elapsed().map(|e| e.as_secs() > 7 * 86400).unwrap_or(true))
+        .unwrap_or(true);
+    if stale && current().is_some() {
+        refresh_revoked();
+    }
     match current() {
         Some(Ok(l)) => Ok(l),
         Some(Err(reason)) => Err(format!("{feature} is part of Kiln Pro, and the licence key isn't valid: {reason}")),

@@ -9,7 +9,8 @@
 .price { margin: 0; color: var(--muted); }
 .amount { font-size: 2.4rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin-right: .3rem; }
 .buy { display: inline-block; padding: .8rem 1.4rem; border-radius: 10px; background: var(--cobalt); color: #fff; font-weight: 600; text-decoration: none; }
-.buy[aria-disabled="true"] { background: var(--porcelain-deep); color: var(--muted); cursor: default; }
+.buy:hover { background: #163f82; }
+.buy:focus-visible { outline: 3px solid var(--celadon); outline-offset: 2px; }
 .fine { color: var(--muted); font-size: .92rem; margin: 1rem 0 0; }
 .sample {
   margin: 0; background: var(--slate); color: var(--code); border-radius: var(--radius-lg); padding: 1.3rem 1.4rem;
