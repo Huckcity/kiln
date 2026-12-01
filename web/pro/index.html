@@ -44,9 +44,25 @@
     <div class="pitch">
       <h1>Kiln Pro</h1>
       <p class="lede">Fast FHIR R4 validation built for production CI pipelines and commercial health-tech software. Inline GitHub SARIF annotations, JUnit &amp; HTML compliance reports, error baselines so builds only fail on regressions, and a commercial licence without AGPL obligations.</p>
-      <div class="price-row">
-        <p class="price"><span class="amount">£149</span> per developer, paid once</p>
-        <a class="buy" id="buy" href="https://kiln.algd.store/buy">Buy Kiln Pro — £149</a>
+      <div class="tiers">
+        <div class="tier-card">
+          <div>
+            <span class="tier-tag">Single developer</span>
+            <h2>Kiln Pro</h2>
+            <p class="price"><span class="amount">£149</span> once (qty 1–20)</p>
+            <p>All CI reports, baselines &amp; commercial licence for 1 developer. CI runners free.</p>
+          </div>
+          <a class="buy" id="buy" href="https://kiln.algd.store/buy">Buy Single — £149</a>
+        </div>
+        <div class="tier-card team">
+          <div>
+            <span class="tier-tag">Up to 10 developers · £89/dev</span>
+            <h2>Kiln Pro Team</h2>
+            <p class="price"><span class="amount">£890</span> once</p>
+            <p>One shared org key covering up to 10 developers + unlimited CI runners &amp; containers.</p>
+          </div>
+          <a class="buy secondary" id="buy-team" href="https://kiln.algd.store/buy/team">Buy Team — £890</a>
+        </div>
       </div>
       <div class="reassure">
         <strong>Instant offline <code>KLN1</code> key</strong> on the next page &amp; by email · <strong>ALGD LTD</strong> Stripe invoice receipt · Lifetime updates · Free CI runners · <strong>14-day full refund</strong>.
@@ -139,9 +155,12 @@ observations/observation-example.json:8:13 ERROR  Observation.status — The val
     <div class="cta-band">
       <div>
         <h3>Ready to gate every FHIR commit in milliseconds?</h3>
-        <p>£149 one-time per developer · Lifetime updates · Unlimited CI runners · 14-day full refund.</p>
+        <p>£149 single dev or £890 Team (up to 10 devs) · Paid once · Lifetime updates · Unlimited CI runners · 14-day full refund.</p>
       </div>
-      <a class="buy" href="https://kiln.algd.store/buy">Buy Kiln Pro — £149</a>
+      <div style="display:flex;flex-wrap:wrap;gap:.75rem">
+        <a class="buy" href="https://kiln.algd.store/buy">Buy Single — £149</a>
+        <a class="buy" style="background:#fff;color:var(--cobalt);border:1.5px solid var(--cobalt)" href="https://kiln.algd.store/buy/team">Buy Team — £890</a>
+      </div>
     </div>
   </section>
 

@@ -9,6 +9,20 @@
 .offer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2.5rem; align-items: center; padding: 2rem 0 2.5rem; }
 .pitch h1 { font-size: clamp(2.4rem, 5.2vw, 3.8rem); line-height: 1.04; margin: 0 0 1rem; letter-spacing: -0.03em; }
 .lede { font-size: 1.12rem; color: #2f3e44; margin: 0 0 1.5rem; }
+.tiers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0 0 1rem; }
+.tier-card {
+  background: #fff; border: 1px solid #ccd6d0; border-radius: var(--radius-lg); padding: 1.1rem 1.2rem;
+  display: flex; flex-direction: column; justify-content: space-between; gap: .75rem;
+}
+.tier-card.team { border-color: var(--cobalt); box-shadow: 0 0 0 1px var(--cobalt); }
+.tier-tag { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--cobalt); }
+.tier-card h2 { font-size: 1.15rem; margin: .15rem 0 .25rem; }
+.tier-card p { margin: 0; font-size: .9rem; color: #33434a; }
+.tier-card .amount { font-size: 2rem; }
+.tier-card .buy { text-align: center; width: 100%; }
+.tier-card .buy.secondary { background: #fff; color: var(--cobalt); border: 1.5px solid var(--cobalt); }
+.tier-card .buy.secondary:hover { background: #eef3fb; }
+@media (max-width: 640px) { .tiers { grid-template-columns: minmax(0, 1fr); } }
 .price-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; }
 .price { margin: 0; color: var(--muted); }
 .amount { font-size: 2.4rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin-right: .3rem; }
