@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FHIR Validation in CI/CD: GitHub Action, SARIF &amp; Baselines | Kiln</title>
+<meta name="description" content="Validate FHIR R4 &amp; R5 resources in GitHub Actions, GitLab and Jenkins in milliseconds—no JVM. Inline SARIF PR annotations, JUnit, HTML reports &amp; baselines.">
+<link rel="canonical" href="https://kilnfhir.com/fhir-ci-validation/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Kiln">
+<meta property="og:url" content="https://kilnfhir.com/fhir-ci-validation/">
+<meta property="og:title" content="FHIR Validation in CI/CD: GitHub Action, SARIF &amp; Baselines | Kiln">
+<meta property="og:description" content="Run FHIR profile checks on every commit in milliseconds—with inline GitHub SARIF annotations, JUnit test results, HTML reports and error baselines.">
+<meta property="og:image" content="https://kilnfhir.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FHIR Validation in CI/CD: GitHub Action, SARIF &amp; Baselines | Kiln">
+<meta name="twitter:description" content="Zero-JVM FHIR validation for GitHub Actions, GitLab and Jenkins. 30 ms startup, SARIF/JUnit/HTML reports and baselines.">
+<meta name="twitter:image" content="https://kilnfhir.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../pro/pro.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 L27 29 H5 Z' fill='%231D4E9E'/%3E%3Cpath d='M16 3 L27 29 H16 Z' fill='%237FAF95'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="../" aria-label="Kiln home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L27 29 H5 Z" fill="var(--cobalt)"/><path d="M16 3 L27 29 H16 Z" fill="var(--celadon)"/></svg>
+    <span>Kiln</span>
+  </a>
+  <nav class="links">
+    <a href="../">Validator</a>
+    <a href="./" aria-current="page">CI Guide</a>
+    <a href="../vs-hl7-validator/">vs HL7</a>
+    <a href="../us-core-ips-validator/">US Core &amp; IPS</a>
+    <a href="../pro/" class="nav-cta">Kiln Pro — £149</a>
+  </nav>
+</header>
+
+<main class="pro vs">
+  <section class="vs-head">
+    <h1>FHIR validation in CI/CD — without JVM cold starts</h1>
+    <p class="lede">Teams skip FHIR validation on pull requests because booting HL7's Java validator takes ~9 seconds per run and 1.4–6.2 GB of RAM. Kiln is a single static Rust binary that starts in ~30 ms, validates hundreds of resources in under a second, and publishes native SARIF, JUnit and HTML reports.</p>
+  </section>
+
+  <section class="compare">
+    <h2>GitHub Actions workflow (with inline PR annotations)</h2>
+    <p>Drop <code>Huckcity/kiln-action</code> into your workflow. With a <a href="../pro/">Kiln Pro</a> key in <code>secrets.KILN_LICENSE</code>, every FHIR error appears directly on the changed JSON or XML line inside GitHub's PR diff, and legacy errors can be suppressed via <code>baseline</code>.</p>
+<pre class="sample"><span class="dim"># .github/workflows/fhir-validate.yml</span>
+name: FHIR validation
+on: [pull_request]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate FHIR fixtures against US Core
+        uses: Huckcity/kiln-action@v1
+        with:
+          files: "fixtures/fhir/"
+          ig: "hl7.fhir.us.core#7.0.0"
+          args: "--offline"
+          licence-key: ${{ secrets.KILN_LICENSE }}
+          baseline: "kiln-baseline.json"
+          report: "sarif:kiln.sarif junit:kiln.xml html:kiln-report.html"
+          fail-on: "error"
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: kiln.sarif</pre>
+  </section>
+
+  <section class="grid">
+    <div>
+      <h2>Adopt on legacy data safely</h2>
+      <p>Run <code>kiln validate fixtures/ --write-baseline kiln-baseline.json</code> once and commit the baseline file. From that commit forward, CI passes on existing debt and fails strictly when a PR introduces a new FHIR error.</p>
+    </div>
+    <div>
+      <h2>GitLab, Jenkins &amp; Azure DevOps</h2>
+      <p>Download the static binary in your container or runner and pass <code>--report junit:kiln.xml</code> to populate native test-result dashboards, plus <code>--report html:report.html</code> as a release artefact.</p>
+    </div>
+    <div>
+      <h2>Air-gapped &amp; HIPAA runners</h2>
+      <p>Pass <code>--offline</code> (or point <code>--tx</code> at your internal Ontoserver/Snowstorm) and set <code>KILN_LICENCE_SERVICE=""</code> so Kiln makes zero outbound network calls during validation.</p>
+    </div>
+  </section>
+
+  <section class="compare">
+    <div class="cta-band">
+      <div>
+        <h3>Unlock SARIF, JUnit, HTML reports &amp; baselines</h3>
+        <p>Kiln Pro is £149 one-time per developer — CI runners and build machines are free, lifetime updates included, 14-day full refund.</p>
+      </div>
+      <a class="buy" href="../pro/">Buy Kiln Pro — £149</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <nav class="foot-links" aria-label="Pages">
+    <a href="../">FHIR validator</a>
+    <a href="../fhirpath/">FHIRPath tester</a>
+    <a href="../convert/">XML &amp; JSON converter</a>
+    <a href="./" aria-current="page">FHIR CI validation</a>
+    <a href="../us-core-ips-validator/">US Core &amp; IPS</a>
+    <a href="../vs-hl7-validator/">vs HL7 validator</a>
+    <a href="../vs-firely-sdk/">vs Firely SDK</a>
+    <a href="../pro/">Kiln Pro</a>
+    <a href="https://github.com/Huckcity/kiln">GitHub</a>
+  </nav>
+  <p>Kiln is open source under the AGPL; <a href="../pro/">Kiln Pro</a> adds CI reports, baselines and a commercial licence. FHIR® is the registered trademark of Health Level Seven International.</p>
+</footer>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"06995c55049c44a690db2415803dc9a5"}'></script></body>
+</html>

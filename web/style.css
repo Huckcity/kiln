@@ -5,12 +5,12 @@
   --slate: #26343a;
   --slate-2: #31424a;
   --ink: #1a2327;
-  --muted: #5b6b70;
+  --muted: #4a595e;
   --cobalt: #1d4e9e;
   --celadon: #7faf95;
-  --celadon-deep: #4f8a6c;
+  --celadon-deep: #366b50;
   --copper: #b3243b;
-  --amber: #b97a12;
+  --amber: #945f08;
   --code: #e6ece8;
   --radius-lg: 14px;
   --radius-sm: 6px;
@@ -39,7 +39,12 @@ a:hover { text-decoration-thickness: 2px; }
   padding: .4rem 1rem; border-radius: 999px; cursor: pointer;
 }
 .modes button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(38, 52, 58, .18); }
-.gh { margin-left: auto; font-weight: 500; }
+.gh {
+  margin-left: auto; font-weight: 600; font-size: .92rem; white-space: nowrap;
+  padding: .45rem .95rem; border-radius: 8px; background: var(--cobalt); color: #fff; text-decoration: none;
+}
+.gh:hover { background: #163f82; text-decoration: none; }
+.gh:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .gh2 { font-weight: 500; }
 
 /* workbench */
@@ -68,7 +73,7 @@ main { padding: 0 clamp(1rem, 4vw, 3rem) 3rem; }
   margin: 0; padding: 14px 0;
 }
 .gutter {
-  width: 3.4rem; text-align: right; padding-right: .7rem; color: #7f9198; background: var(--slate-2);
+  width: 3.4rem; text-align: right; padding-right: .7rem; color: #9db0b7; background: var(--slate-2);
   overflow: hidden; user-select: none; white-space: pre;
 }
 .gutter .hit-error { color: #ffb3bf; background: rgba(179, 36, 59, .45); display: inline-block; width: 100%; }
@@ -137,21 +142,37 @@ main { padding: 0 clamp(1rem, 4vw, 3rem) 3rem; }
 }
 
 /* intro */
-.intro { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4rem 2rem; align-items: baseline; margin: .2rem 0 1.1rem; }
-.intro-title { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1; margin: 0; letter-spacing: -0.025em; white-space: nowrap; }
-.intro-lede { margin: 0; color: #33434a; }
+.intro { margin: .1rem 0 .95rem; }
+.intro-title { font-size: clamp(1.5rem, 2.6vw, 1.95rem); line-height: 1.15; margin: 0 0 .3rem; letter-spacing: -0.025em; }
+.intro-lede { margin: 0; color: #33434a; font-size: .98rem; }
+
+/* post-validation Pro strip */
+.pro-strip {
+  margin-top: .85rem; padding: .7rem .95rem; background: #fff; border: 1px solid #cdd8d1;
+  border-left: 4px solid var(--cobalt); border-radius: var(--radius-sm);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem;
+  font-size: .9rem; color: #2b3a40;
+}
+.pro-strip strong { color: var(--ink); }
+.pro-strip a { font-weight: 600; white-space: nowrap; }
 
 /* about */
 .about {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 3rem;
-  margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid #ccd6d0;
+  margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #ccd6d0;
 }
 .about h2 { font-size: 1.2rem; margin: 0 0 .5rem; letter-spacing: -0.01em; }
-.about p { margin: 0 0 .8rem; color: #33434a; max-width: 38rem; }
+.about p { margin: 0 0 .8rem; color: #33434a; }
 .cmd {
   font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; background: var(--slate); color: var(--code);
-  padding: .8rem 1rem; border-radius: var(--radius-sm); overflow-x: auto; margin: 0 0 .8rem;
+  padding: .8rem 1rem; border-radius: var(--radius-sm); overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 .8rem;
 }
+.airgap-note {
+  margin-top: 2rem; padding: 1.1rem 1.35rem; background: #fff; border: 1px solid #cdd8d1;
+  border-radius: var(--radius-lg); color: #2b3a40; font-size: .95rem;
+}
+.airgap-note h2 { font-size: 1.08rem; margin: 0 0 .35rem; color: var(--ink); }
+.airgap-note p { margin: 0; }
 .cheats { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid #ccd6d0; }
 .cheats h2 { font-size: 1.2rem; margin: 0 0 .4rem; letter-spacing: -0.01em; }
 .cheats > p { margin: 0 0 1rem; color: #33434a; }
@@ -170,10 +191,10 @@ main { padding: 0 clamp(1rem, 4vw, 3rem) 3rem; }
 @media (max-width: 900px) {
   .workbench { grid-template-columns: minmax(0, 1fr); }
   .about { grid-template-columns: minmax(0, 1fr); }
-  .intro { grid-template-columns: minmax(0, 1fr); }
   .cheats td:first-child { width: auto; }
-  .top { flex-wrap: wrap; gap: 1rem; }
-  .gh { margin-left: 0; }
+  .top { flex-wrap: wrap; gap: .75rem 1rem; }
+  .modes { order: 3; }
+  .gh { margin-left: auto; }
   .editor { min-height: 20rem; }
 }
 @media (prefers-reduced-motion: reduce) {

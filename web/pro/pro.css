@@ -1,46 +1,108 @@
-.links { display: flex; gap: 1.4rem; margin-left: auto; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-left: auto; }
 .links a { color: var(--ink); text-decoration: none; font-weight: 500; }
 .links a[aria-current="page"] { color: var(--cobalt); text-decoration: underline; text-underline-offset: 6px; }
-.pro { max-width: 76rem; }
-.offer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2.5rem; align-items: center; padding: 2rem 0 3rem; }
-.pitch h1 { font-size: clamp(2.6rem, 6vw, 4.2rem); line-height: 1; margin: 0 0 1rem; letter-spacing: -0.03em; }
-.lede { font-size: 1.15rem; max-width: 36rem; color: #2f3e44; margin: 0 0 1.6rem; }
+.links a.nav-cta {
+  padding: .42rem .9rem; border-radius: 8px; background: var(--cobalt); color: #fff; font-weight: 600; font-size: .92rem; text-decoration: none;
+}
+.links a.nav-cta:hover { background: #163f82; }
+.pro { max-width: 76rem; margin: 0 auto; }
+.offer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2.5rem; align-items: center; padding: 2rem 0 2.5rem; }
+.pitch h1 { font-size: clamp(2.4rem, 5.2vw, 3.8rem); line-height: 1.04; margin: 0 0 1rem; letter-spacing: -0.03em; }
+.lede { font-size: 1.12rem; color: #2f3e44; margin: 0 0 1.5rem; }
 .price-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; }
 .price { margin: 0; color: var(--muted); }
 .amount { font-size: 2.4rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin-right: .3rem; }
-.buy { display: inline-block; padding: .8rem 1.4rem; border-radius: 10px; background: var(--cobalt); color: #fff; font-weight: 600; text-decoration: none; }
+.buy { display: inline-block; padding: .82rem 1.45rem; border-radius: 10px; background: var(--cobalt); color: #fff; font-weight: 600; text-decoration: none; }
 .buy:hover { background: #163f82; }
-.buy:focus-visible { outline: 3px solid var(--celadon); outline-offset: 2px; }
-.fine { color: var(--muted); font-size: .92rem; margin: 1rem 0 0; }
+.buy:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.fine { color: var(--muted); font-size: .92rem; margin: .9rem 0 0; }
+.reassure {
+  margin: .85rem 0 0; padding: .65rem .85rem; background: #fff; border: 1px solid #d3dcd6;
+  border-radius: var(--radius-sm); font-size: .88rem; color: #2f3e44; line-height: 1.45;
+}
 .sample {
   margin: 0; background: var(--slate); color: var(--code); border-radius: var(--radius-lg); padding: 1.3rem 1.4rem;
   font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
   box-shadow: 0 1px 0 #ffffff inset;
 }
-.sample .dim { color: #8fa3aa; }
+.sample .dim { color: #9db0b7; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 3rem; padding: 2rem 0; border-top: 1px solid #ccd6d0; }
-.grid h2, .compare h2, .faq h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
+.grid h2, .compare h2, .faq h2, .previews h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
 .grid p { margin: 0; color: #33434a; }
+.previews { padding: 2rem 0; border-top: 1px solid #ccd6d0; }
+.previews > p { margin: 0 0 1.25rem; color: #33434a; }
+.preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.preview-card {
+  background: #fff; border: 1px solid #ccd6d0; border-radius: var(--radius-lg); overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.preview-head {
+  padding: .65rem 1rem; background: var(--porcelain-deep); border-bottom: 1px solid #ccd6d0;
+  display: flex; justify-content: space-between; align-items: center; gap: .75rem;
+  font-size: .86rem; font-weight: 600; color: var(--ink);
+}
+.preview-badge {
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .76rem; font-weight: 600;
+  padding: .15rem .5rem; border-radius: 999px; background: #fff; color: var(--cobalt); border: 1px solid #c5d1df;
+}
+.preview-badge.err { color: var(--copper); border-color: #e6c4ca; }
+.preview-body { padding: 1rem 1.1rem; font-size: .9rem; color: #2f3e44; }
+.report-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-bottom: .9rem; }
+.kpi { padding: .55rem .65rem; border-radius: var(--radius-sm); background: var(--porcelain); }
+.kpi strong { display: block; font-size: 1.2rem; color: var(--ink); line-height: 1.15; }
+.kpi span { font-size: .76rem; color: var(--muted); }
+.kpi.err strong { color: var(--copper); }
+.kpi.ok strong { color: var(--celadon-deep); }
+.report-row {
+  display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); gap: .25rem .7rem;
+  padding: .55rem .7rem; border-left: 3px solid var(--copper); background: #fafcfb;
+  border-radius: 4px; margin-bottom: .5rem; font-size: .85rem;
+}
+.report-row.base { border-left-color: var(--celadon-deep); }
+.report-row .sev-err { color: var(--copper); font-weight: 600; }
+.report-row .sev-ok { color: var(--celadon-deep); font-weight: 600; }
+.report-row code { font-size: .82rem; background: transparent; padding: 0; color: var(--slate); }
+.sarif-code {
+  background: var(--slate); color: var(--code); border-radius: var(--radius-sm); padding: .75rem .9rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.6; overflow-x: auto; margin: 0 0 .75rem;
+}
+.sarif-code .ln { color: #9db0b7; user-select: none; margin-right: .8rem; }
+.sarif-code .hl { display: block; background: rgba(179, 36, 59, .35); margin: 0 -.9rem; padding: 0 .9rem; }
+.sarif-callout {
+  border: 1px solid #e6c4ca; border-left: 4px solid var(--copper); border-radius: var(--radius-sm);
+  padding: .65rem .85rem; background: #fff7f8; font-size: .85rem;
+}
+.sarif-callout strong { display: block; color: var(--copper); margin-bottom: .2rem; }
 .compare { padding: 2rem 0; border-top: 1px solid #ccd6d0; }
-.compare table { border-collapse: collapse; width: 100%; max-width: 48rem; background: #fff; border-radius: var(--radius-sm); overflow: hidden; }
+.compare table { border-collapse: collapse; width: 100%; background: #fff; border-radius: var(--radius-sm); overflow: hidden; }
 .compare th, .compare td { text-align: left; padding: .65rem 1rem; border-bottom: 1px solid #e3e9e5; }
 .compare th { background: var(--porcelain-deep); font-weight: 600; }
-.compare td:nth-child(n+2) { width: 9rem; }
-.faq { padding: 2rem 0; border-top: 1px solid #ccd6d0; max-width: 46rem; }
+.compare td:nth-child(n+2) { width: 10rem; }
+.cta-band {
+  margin-top: 1.5rem; padding: 1.25rem 1.5rem; background: #fff; border: 1px solid #ccd6d0;
+  border-left: 4px solid var(--cobalt); border-radius: var(--radius-lg);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem;
+}
+.cta-band h3 { margin: 0 0 .25rem; font-size: 1.12rem; }
+.cta-band p { margin: 0; color: #33434a; font-size: .95rem; }
+.faq { padding: 2rem 0; border-top: 1px solid #ccd6d0; }
 .faq h3 { font-size: 1.02rem; margin: 1.3rem 0 .3rem; }
 .faq p { margin: 0; color: #33434a; }
 code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .88em; background: #fff; padding: .05rem .3rem; border-radius: 4px; }
-.legal { max-width: 46rem; padding: 1rem 0 3rem; }
+.legal { padding: 1rem 0 3rem; }
 .legal h1 { font-size: 2rem; margin: 1rem 0; }
 .legal p { color: #2f3e44; }
 @media (max-width: 900px) {
-  .offer, .grid { grid-template-columns: minmax(0, 1fr); }
+  .offer, .grid, .preview-grid { grid-template-columns: minmax(0, 1fr); }
+  .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .links { margin-left: 0; }
+  .compare table { display: block; overflow-x: auto; max-width: 100%; }
+  .compare th, .compare td { padding: .55rem .65rem; font-size: .9rem; }
 }
 .sample-fig { margin: 0; }
 .sample-fig figcaption { color: var(--muted); font-size: .88rem; margin-top: .6rem; }
 .vs-head { padding: 1.5rem 0 1rem; }
-.vs-head h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05; margin: 0 0 1rem; letter-spacing: -0.03em; }
+.vs-head h1 { font-size: clamp(2.1rem, 4.8vw, 3.2rem); line-height: 1.08; margin: 0 0 .9rem; letter-spacing: -0.03em; }
 .compare > p { color: #33434a; margin: 0 0 1rem; }
 .compare .note { color: var(--muted); font-size: .95rem; margin: 1rem 0 0; }
 .vs .compare table { max-width: none; }
