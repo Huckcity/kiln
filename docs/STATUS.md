@@ -90,3 +90,7 @@ Pro features → refund → revoked. **Live since 30 Nov 2026** (Adam approved):
 
 See "Reproduce the numbers" in the README. Packages are cached in `bench/package-cache`
 (`KILN_PACKAGE_CACHE`), terminology responses in `bench/tx-cache`.
+
+## Community Outreach (2026-12-02)
+
+- Commented on `aktin/fhir-prototype#9` (offline hospital DWH validation without terminology server): https://github.com/aktin/fhir-prototype/issues/9#issuecomment-7344801980
